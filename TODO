@@ -31,6 +31,10 @@
 	die vom parameter abhängen (im rumpf), prädikate. setzt auf docs/three-valued-assignability.md auf
 	(abschnitt "Anschluss: Warnung bei unknown"), voraussetzung ist dort phase 2
 -language features für embedded languages: regex, ts, js
+-sprachkennungen vor dem § (html, js, regex, sql) stehen fest im parser (knownLanguages), eine unbekannte ist
+	JUL1013. offen: wie sprachen mit eigenen parsern von außen definiert und eingebunden werden
+-flags für regex§ (i, m, s, u): schreibweise offen. u ändert auch die regeln fürs escaping (escapeRegex) und
+	die analyse der gruppen (regex-analysis.ts, z.b. \u{…} und \p{…})
 -positionen für .yaml/.json: der syntaxbaum entsteht aus dem geparsten wert (jsonValueToParsedExpressions),
 	alle knoten stehen auf 0:0. gehe zu definition auf einen schlüssel landet in zeile 1, ein json-fehler
 	hat keine stelle. bräuchte einen yaml-parser mit positionen (paket yaml statt js-yaml) und einen eigenen
