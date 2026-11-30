@@ -744,6 +744,7 @@ toJson = native(
 	§
 )
 #endregion JSON
+#region Regex
 # Erzeugt ein Regex aus einem Text, der erst zur Laufzeit feststeht. Die Gruppen sind unbekannt.
 # Liefert Error bei einem Syntaxfehler im Pattern.
 parseRegex = native(
@@ -791,6 +792,7 @@ matchRegex = native(
 		}
 	§
 )
+#endregion Regex
 #endregion Text
 #region Date
 addDate = native(
