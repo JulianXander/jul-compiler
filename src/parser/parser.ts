@@ -1611,7 +1611,7 @@ function textParser(
 /**
  * Die Sprachen, die vor einem Text stehen dürfen. Nur `regex` ändert den Typ des Literals.
  */
-const knownLanguages: ReadonlySet<string> = new Set(['html', 'js', 'regex', 'sql']);
+export const knownLanguages: ReadonlySet<string> = new Set(['html', 'js', 'regex', 'sql']);
 
 /**
  * Ein Name direkt vor einem §.
