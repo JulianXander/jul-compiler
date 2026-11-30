@@ -662,3 +662,9 @@
 2026-11-30 11:08:45	2a6f012+	-	ADV-DEV-56627	yugioh	parse+check	5	23662.18	24156.70	24156.70	nach: mehrzeilige Aufrufkette
 2026-11-30 11:08:45	2a6f012+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1353.96	1391.95	1391.95	nach: mehrzeilige Aufrufkette
 2026-11-30 11:08:45	2a6f012+	-	ADV-DEV-56627	yugioh	parse	5	104.86	107.15	107.15	nach: mehrzeilige Aufrufkette
+2026-11-30 12:08:17	8547373+	-	ADV-DEV-56627	yugioh	parse+check	5	22648.50	23597.00	23597.00	vor regex-pattern
+2026-11-30 12:08:17	8547373+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1420.40	1465.67	1465.67	vor regex-pattern
+2026-11-30 12:08:17	8547373+	-	ADV-DEV-56627	yugioh	parse	5	110.99	118.87	118.87	vor regex-pattern
+2026-11-30 12:38:54	8547373+	-	ADV-DEV-56627	yugioh	parse+check	5	22376.89	24379.44	24379.44	nach regex-pattern
+2026-11-30 12:38:54	8547373+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1359.51	1388.38	1388.38	nach regex-pattern
+2026-11-30 12:38:54	8547373+	-	ADV-DEV-56627	yugioh	parse	5	105.19	151.05	151.05	nach regex-pattern

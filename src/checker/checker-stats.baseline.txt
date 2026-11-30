@@ -1,4 +1,4 @@
-inferType: 7014
-resolvePlaceholders: 8286
-getTypeError: 6649
-foldableCall: 407
+inferType: 7022
+resolvePlaceholders: 8316
+getTypeError: 6696
+foldableCall: 397

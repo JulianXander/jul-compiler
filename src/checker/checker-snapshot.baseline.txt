@@ -91,18 +91,19 @@ valueImport: 15
 yamlImport: §hello yaml§
   error 1151 at 20:3 Expected a nested key
 === core-lib/regex/regex.jul ===
-beforeHash: [§abc § §abc §]
-date: [   year: §2026§   month: §10§   day: §10§ ]
-dateMultiline: [   year: §2026§   month: §10§   day: §10§ ]
-dateWithSeparator: Or(Empty List(Text))
-noMatch: false
-separator: §-§
+beforeHash: Or(Empty [Text Text])
+date: Or(   Empty   [     year: Text     month: Text     day: Text   ] )
+dateMultiline: Or(   Empty   [     year: Text     month: Text     day: Text   ] )
+datePattern: Regex(year month day)
+dateWithSeparator: Or(Empty [Text Text Text Text])
+noMatch: Or(   Empty   [     namedCaptures: Empty     unnamedCaptures: [Text]   ] )
+separator: Regex()
 === core-lib/regex/regex.test.jul ===
-beforeHash: [§abc § §abc §]
-date: [   year: §2026§   month: §10§   day: §10§ ]
-dateMultiline: [   year: §2026§   month: §10§   day: §10§ ]
-dateWithSeparator: Or(Empty List(Text))
-noMatch: false
+beforeHash: Or(Empty [Text Text])
+date: Or(   Empty   [     year: Text     month: Text     day: Text   ] )
+dateMultiline: Or(   Empty   [     year: Text     month: Text     day: Text   ] )
+dateWithSeparator: Or(Empty [Text Text Text Text])
+noMatch: Or(   Empty   [     namedCaptures: Empty     unnamedCaptures: [Text]   ] )
 === fibonacci/fibonacci.jul ===
 fibonacci: (x: Integer) -> Any
 fibonacciHelper: (   countdown: Integer   current: Integer   previous: Integer ) -> Any

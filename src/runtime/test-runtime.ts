@@ -212,6 +212,9 @@ function valueToString(value: unknown): string {
 	if (value instanceof Date) {
 		return value.toISOString();
 	}
+	if (value instanceof RegExp) {
+		return `regex§${value.source.replaceAll('§', '§§')}§`;
+	}
 	if (value instanceof _StreamClass) {
 		return 'Stream';
 	}
@@ -271,6 +274,8 @@ function typeToString(type: RuntimeType, indent: number): string {
 						return 'Empty';
 					case 'error':
 						return 'Error';
+					case 'regex':
+						return 'Regex';
 					case 'float':
 						return 'Float';
 					case 'function':

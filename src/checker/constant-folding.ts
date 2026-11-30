@@ -12,9 +12,11 @@ import { CheckResult, getAliasSymbolType, getTypeInfo } from './check-result.js'
 import { _julTypeSymbol } from '../runtime/runtime.js';
 import { functionLiteralToEvaluableJs } from '../compiler/emitter.js';
 import { escapeReservedJsVariableName } from '../util.js';
+import { analyzeRegex } from './regex-analysis.js';
 import {
 	builtinEmpty,
 	builtinError,
+	createRegexType,
 	CompileTimeDictionary,
 	toRequiredFields,
 	CompileTimeFunctionType,
@@ -249,6 +251,9 @@ export function constantValueToType(
 	}
 	if (value instanceof Error) {
 		return builtinError;
+	}
+	if (value instanceof RegExp) {
+		return createRegexType(analyzeRegex([value.source]).groups);
 	}
 	switch (typeof value) {
 		case 'bigint':

@@ -1150,6 +1150,13 @@ function branchTestToJs(test: BranchTest, argumentJs: string): string {
 	}
 }
 
+const jsKindClasses = {
+	date: 'Date',
+	blob: 'Blob',
+	error: 'Error',
+	regex: 'RegExp',
+};
+
 function jsKindTestToJs(kind: JsKind, argumentJs: string, negated: boolean): string {
 	switch (kind) {
 		case 'undefined':
@@ -1164,8 +1171,9 @@ function jsKindTestToJs(kind: JsKind, argumentJs: string, negated: boolean): str
 			return `${negated ? '!' : ''}Array.isArray(${argumentJs})`;
 		case 'date':
 		case 'blob':
-		case 'error': {
-			const instanceTestJs = `${argumentJs} instanceof ${kind === 'date' ? 'Date' : kind === 'blob' ? 'Blob' : 'Error'}`;
+		case 'error':
+		case 'regex': {
+			const instanceTestJs = `${argumentJs} instanceof ${jsKindClasses[kind]}`;
 			return negated
 				? `!(${instanceTestJs})`
 				: instanceTestJs;
@@ -2082,7 +2090,67 @@ function parametersToJs(checkResult: CheckResult, parameters: ParseParameterFiel
 	return dictionaryToJs(parametersFieldsJs, indent);
 }
 
+/**
+ * Ein gültiges Pattern ohne Interpolation wird ein JS-Regex-Literal. Ein ungültiges (vom Checker
+ * gemeldet) wird new RegExp, als Literal wäre es ein Syntaxfehler im ganzen Bundle. Mit Interpolation
+ * setzt die Runtime das Pattern zusammen, bei unbekannten Gruppen ohne zu werfen.
+ */
+function regexLiteralToJs(checkResult: CheckResult, regexLiteral: ParseTextLiteral, indent: number): string {
+	const strings: string[] = [''];
+	const patternsJs: string[] = [];
+	regexLiteral.values.forEach(value => {
+		if (value.type === 'textToken') {
+			strings[strings.length - 1] += value.value;
+			return;
+		}
+		patternsJs.push(expressionToJs(checkResult, value, indent));
+		strings.push('');
+	});
+	if (patternsJs.length) {
+		// Ohne Typen (constant folding) der Helfer, der nicht wirft
+		const literalType = useTypeInfo
+			? getTypeInfo(checkResult, regexLiteral)?.type
+			: undefined;
+		const helper = literalType?.julType === 'regex'
+			? '_createRegex'
+			: '_tryCreateRegex';
+		return `${helper}([${strings.map(stringToJs).join(', ')}], [${patternsJs.join(', ')}])`;
+	}
+	const source = strings[0]!;
+	try {
+		new RegExp(source);
+	}
+	catch {
+		return `new RegExp(${stringToJs(source)})`;
+	}
+	return source
+		? `/${escapeRegexLiteralSlashes(source)}/`
+		// Zwei Schrägstriche wären ein Kommentar
+		: '/(?:)/';
+}
+
+/**
+ * Ein / außerhalb eines Escapes beendete das Literal. \/ ist ohne Flag u überall ein Identitäts-Escape,
+ * auch in einer Zeichenklasse, und source bleibt gleich.
+ */
+function escapeRegexLiteralSlashes(source: string): string {
+	let escaped = '';
+	for (let index = 0; index < source.length; index++) {
+		const character = source[index]!;
+		if (character === '\\') {
+			escaped += character + (source[index + 1] ?? '');
+			index++;
+			continue;
+		}
+		escaped += character === '/' ? '\\/' : character;
+	}
+	return escaped;
+}
+
 function textLiteralToJs(checkResult: CheckResult, stringLiteral: ParseTextLiteral, indent: number): string {
+	if (stringLiteral.language === 'regex') {
+		return regexLiteralToJs(checkResult, stringLiteral, indent);
+	}
 	const stringValue = stringLiteral.values.map(value => {
 		if (value.type === 'textToken') {
 			return escapeStringForBacktickJs(value.value);

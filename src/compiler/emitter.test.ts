@@ -2117,3 +2117,51 @@ describe('Emitter mit Fehlern im Code', () => {
 });
 
 //#endregion Fehler im Code
+
+//#region Regex
+
+/**
+ * Emittiert nach dem Check, mit Typen, und liefert die Zeile der letzten Definition.
+ */
+function emitLastDefinition(code: string): string {
+	const parsed = parseCode(code, 'dummy.jul');
+	checkTypes(parsed, {});
+	const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul', '');
+	return withoutImports(compiled).split('\n').at(-1)!;
+}
+
+const expectRegexEmit = reportAtCaller((code: string, lastDefinitionJs: string) => {
+	expect(emitLastDefinition(code)).to.equal(lastDefinitionJs);
+});
+
+describe('Emitter regex', () => {
+	it('ohne Interpolation ein Regex-Literal', () => {
+		expectRegexEmit('p = regex§^(?<year>[0-9]{4})$§', 'export const p = /^(?<year>[0-9]{4})$/;');
+	});
+	it('ein Schrägstrich wird escaped', () => {
+		expectRegexEmit('p = regex§a/b[/]§', 'export const p = /a\\/b[\\/]/;');
+	});
+	it('ein escapter Schrägstrich bleibt', () => {
+		expectRegexEmit('p = regex§a\\/b§', 'export const p = /a\\/b/;');
+	});
+	it('ein leeres Pattern ist kein Kommentar', () => {
+		expectRegexEmit('p = regex§§', 'export const p = /(?:)/;');
+	});
+	it('ein ungültiges Pattern wird new RegExp', () => {
+		expectRegexEmit('p = regex§(a§', 'export const p = new RegExp(\'(a\');');
+	});
+	it('mit Interpolation setzt die Runtime das Pattern zusammen', () => {
+		expectRegexEmit('inner = regex§x§\np = regex§^§(inner)+$§', 'export const p = _createRegex([\'^\', \'+$\'], [inner]);');
+	});
+	it('mit unbekannten Gruppen ohne zu werfen', () => {
+		expect(emitCheckedFunctionBody('f = (inner: Regex) => regex§^§(inner)$§'))
+			.to.equal('\n\t\treturn _tryCreateRegex([\'^\', \'$\'], [inner])');
+	});
+	it('das erzeugte Literal matcht wie das Pattern', () => {
+		const js = emitLastDefinition('p = regex§^a/(?<rest>.*)$§').replace('export const p = ', 'return ').replace(/;$/, '');
+		const pattern = new Function(js)() as RegExp;
+		expect('a/bc'.match(pattern)?.groups).to.deep.equal({ rest: 'bc' });
+	});
+});
+
+//#endregion Regex

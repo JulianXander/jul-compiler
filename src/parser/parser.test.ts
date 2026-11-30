@@ -58,13 +58,13 @@ describe('Parser', () => {
 		expectParse('§\n\t12\n§');
 	});
 	it('text-multiline-regex-joins-lines', () => {
-		expectTextValue('§regex\n\t^(a)\n\t\t(b)\n§', '^(a)(b)');
+		expectTextValue('regex§\n\t^(a)\n\t\t(b)\n§', '^(a)(b)');
 	});
 	it('text-multiline-regex-single-line-has-no-trailing-newline', () => {
-		expectTextValue('§regex\n\t^([^#]*)\n§', '^([^#]*)');
+		expectTextValue('regex§\n\t^([^#]*)\n§', '^([^#]*)');
 	});
 	it('text-multiline-regex-skips-comment-lines', () => {
-		expectTextValue('§regex\n\t^(a)\n\t# Kommentar\n\t(b)\n§', '^(a)(b)');
+		expectTextValue('regex§\n\t^(a)\n\t# Kommentar\n\t(b)\n§', '^(a)(b)');
 	});
 	it('text-multiline-skips-comment-lines', () => {
 		expectTextValue('§\n\ta\n\t# Kommentar\n\tb\n§', 'a\nb');
@@ -79,7 +79,39 @@ describe('Parser', () => {
 		expectTextValue('§\n\ta\n\n§', 'a\n');
 	});
 	it('text-multiline-js-keeps-newlines', () => {
-		expectTextValue('§js\n\ta\n\tb\n§', 'a\nb');
+		expectTextValue('js§\n\ta\n\tb\n§', 'a\nb');
+	});
+	it('text-inline-with-language', () => {
+		expectTextValue('regex§^a b§', '^a b');
+	});
+	it('text-inline-with-language-and-interpolation', () => {
+		expectParse('x = 1\nhtml§<b>§(x)</b>§');
+	});
+	it('text-inline-with-language-starts-at-language', () => {
+		const text = parseCode('regex§^a§', 'dummy.jul').syntax.expressions?.[0];
+		expect(text).to.deep.include({
+			type: 'text',
+			language: 'regex',
+			startRowIndex: 0,
+			startColumnIndex: 0,
+			endRowIndex: 0,
+			endColumnIndex: 9,
+		});
+	});
+	it('text-multiline-with-language-starts-at-language', () => {
+		const text = parseCode('regex§\n\t^a\n§', 'dummy.jul').syntax.expressions?.[0];
+		expect(text).to.deep.include({
+			type: 'text',
+			language: 'regex',
+			startRowIndex: 0,
+			startColumnIndex: 0,
+			endRowIndex: 2,
+			endColumnIndex: 1,
+		});
+	});
+	it('text-inline-regex-keeps-spaces', () => {
+		// Nur mehrzeilig werden die Zeilen ohne Einrückung verbunden
+		expectTextValue('regex§\t^a§', '\t^a');
 	});
 	it('definition-with-literal-type-guard', () => {
 		expectParse('a: 4 = 4');
@@ -1147,7 +1179,7 @@ describe('Mehrzeiliger Funktionskopf', () => {
 		});
 	});
 	it('PA3 bedingter Typ im Funktionskopf von native', () => {
-		expectMultilineHead('f = native(\n\t(a: Integer)\n\t\t->\n\t\t\t:?(TypeOf(a))\n\t\t\t\t[Integer] => Integer\n\t\t\t\t() => Text\n\t§js\n\t\t(a) => a\n\t§\n)', {
+		expectMultilineHead('f = native(\n\t(a: Integer)\n\t\t->\n\t\t\t:?(TypeOf(a))\n\t\t\t\t[Integer] => Integer\n\t\t\t\t() => Text\n\tjs§\n\t\t(a) => a\n\t§\n)', {
 			check: expression => {
 				const call = definedValue(expression) as ParseFunctionCall;
 				expect(call.type).to.equal('functionCall');
@@ -1452,6 +1484,35 @@ describe('Mehrzeiliger Funktionskopf', () => {
 				endRowIndex: 0,
 				endColumnIndex: 8,
 			}],
+		});
+	});
+	// Eine unbekannte Sprachkennung ist ein Fehler, der Text wird trotzdem gelesen.
+	it('text-with-unknown-language', () => {
+		const syntax = parseCode('a = abc§x§', 'dummy.jul').syntax;
+		expect(syntax.errors).to.deep.equal([{
+			code: ErrorCode.invalidLanguageIdentifier,
+			message: 'Unknown language identifier abc. Expected one of: html, js, regex, sql.',
+			startRowIndex: 0,
+			startColumnIndex: 4,
+			endRowIndex: 0,
+			endColumnIndex: 7,
+		}]);
+		const definition = syntax.expressions?.[0];
+		expect(definition?.type === 'definition' && definition.value).to.deep.include({
+			type: 'text',
+			language: 'abc',
+		});
+	});
+	// Die Kennung hinter dem öffnenden § ist keine Kennung mehr, sondern Text ohne schließendes §.
+	it('text-with-language-after-marker', () => {
+		const errors = parseCode('a = §js\n\tb\n§', 'dummy.jul').syntax.errors;
+		expect(errors[0]).to.deep.equal({
+			code: ErrorCode.closingTextMarkerMissing,
+			message: 'Expected closing §.',
+			startRowIndex: 0,
+			startColumnIndex: 7,
+			endRowIndex: 0,
+			endColumnIndex: 7,
 		});
 	});
 	// Öffnende Klammer ohne jedes Feld dahinter (beim Tippen der erste Zustand)

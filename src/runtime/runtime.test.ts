@@ -6,7 +6,7 @@ import * as runtime from './runtime.js';
 import {
 	_assertCall, _assertFailed, _branch, _checkAssume, _checkAssumeTest, _combineObject, _createFunction, _takeAssertCall, _takeAssertionViolation, add, addDate, and, combine$, combineTexts, compareOrdinal, complete, splitText, toLowerCase,
 	completed$, create$, deepEqual, getCurrentValue, delay$, divide, equal, findFirstIndex, findLastIndex, flatten, getElement, GreaterInteger, httpTextRequest$, Integer, LessInteger, multiply, or, parseJson, push, rationalToFloat, removeField, roundUp, floatToInteger, parseInteger, parseFloat,
-	regex, setElement, sort, subscribe, subtract, take$, takeUntil$, interval$, toJson, _julTypeSymbol, _optionalField, _Text, Or,
+	matchRegex, parseRegex, escapeRegex, _createRegex, _tryCreateRegex, setElement, sort, subscribe, subtract, take$, takeUntil$, interval$, toJson, _julTypeSymbol, _optionalField, _Text, Or,
 	_addInteger, _subtractInteger, _multiplyInteger, _toCanonicalInteger, _isInteger, _fromTs, _isOfType, Float, length, range, modulo, KeyOf, hasField,
 } from './runtime.js';
 
@@ -916,19 +916,81 @@ describe('removeField', () => {
 
 //#region Text
 
-describe('regex', () => {
-	it('reports a match with captures', () => {
-		const result: any = regex('2024-01-02', '(?<year>\\d+)-(?<month>\\d+)-(?<day>\\d+)');
-		expect(result.isMatch).to.equal(true);
-		expect(result.namedCaptures).to.deep.equal({ year: '2024', month: '01', day: '02' });
+describe('matchRegex', () => {
+	it('liefert die Captures eines Matches', () => {
+		expect(matchRegex('2024-01', /(?<year>\d+)-(\d+)/)).to.deep.equal({
+			namedCaptures: { year: '2024' },
+			unnamedCaptures: ['2024-01', '2024', '01'],
+		});
 	});
-	it('reports no match', () => {
-		const result: any = regex('abc', '\\d+');
-		expect(result.isMatch).to.equal(false);
+	it('ohne benannte Gruppen sind die benannten Captures Empty', () => {
+		expect(matchRegex('a', /(a)/)).to.deep.equal({
+			namedCaptures: undefined,
+			unnamedCaptures: ['a', 'a'],
+		});
 	});
-	it('returns an Error for an invalid pattern', () => {
-		const result = regex('abc', '(');
-		expect(result).to.be.instanceOf(Error);
+	it('eine Gruppe ohne Beteiligung ist Empty', () => {
+		expect(matchRegex('b', /(a)?b/)?.unnamedCaptures).to.deep.equal(['b', undefined]);
+	});
+	it('ohne Match Empty', () => {
+		expect(matchRegex('abc', /\d+/)).to.equal(undefined);
+	});
+});
+
+describe('parseRegex', () => {
+	it('erzeugt ein RegExp', () => {
+		expect(parseRegex('a+')).to.deep.equal(/a+/);
+	});
+	it('liefert Error bei einem ungültigen Pattern', () => {
+		expect(parseRegex('(')).to.be.instanceOf(Error);
+	});
+});
+
+describe('escapeRegex', () => {
+	it('matcht genau den Text', () => {
+		const pattern = escapeRegex('a.b\\c)');
+		expect(pattern.test('a.b\\c)')).to.equal(true);
+		expect(pattern.test('axb\\c)')).to.equal(false);
+	});
+	it('hat keine Gruppen', () => {
+		expect(matchRegex('(x)', escapeRegex('(x)'))?.unnamedCaptures).to.deep.equal(['(x)']);
+	});
+});
+
+describe('_createRegex', () => {
+	it('ein Quantor gilt für das ganze Teilmuster', () => {
+		const pattern = _createRegex(['^', '+$'], [/ab/]);
+		expect(pattern.source).to.equal('^(?:ab)+$');
+		expect(pattern.test('abab')).to.equal(true);
+	});
+	it('ein Rückverweis verschmilzt nicht mit einer folgenden Ziffer', () => {
+		expect(_createRegex(['(a)\\1', ''], [/0/]).test('aa0')).to.equal(true);
+	});
+	it('ein escaptes Teilmuster wird literal eingesetzt', () => {
+		expect(_createRegex(['^', '$'], [escapeRegex('a.b')]).test('axb')).to.equal(false);
+	});
+});
+
+describe('_tryCreateRegex', () => {
+	it('liefert Error bei doppelten Gruppennamen', () => {
+		expect(_tryCreateRegex(['', ''], [/(?<a>x)/, /(?<a>y)/])).to.be.instanceOf(Error);
+	});
+	it('liefert das RegExp ohne Fehler', () => {
+		expect(_tryCreateRegex(['^', ''], [/x/])).to.deep.equal(/^(?:x)/);
+	});
+});
+
+describe('Regex als Wert', () => {
+	it('deepEqual vergleicht das Pattern', () => {
+		expect(deepEqual(/a/, /a/)).to.equal(true);
+		expect(deepEqual(/a/, /b/)).to.equal(false);
+	});
+	it('toJson liefert das Pattern als Text', () => {
+		expect(toJson(/a+/ as unknown as runtime.RuntimeType)).to.equal('"a+"');
+	});
+	it('_isOfType erkennt ein RegExp', () => {
+		expect(_isOfType(/a/, runtime._Regex)).to.equal(true);
+		expect(_isOfType('a', runtime._Regex)).to.equal(false);
 	});
 });
 

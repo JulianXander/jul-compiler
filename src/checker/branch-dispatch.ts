@@ -32,6 +32,7 @@ export type JsKind =
 	| 'date'
 	| 'blob'
 	| 'error'
+	| 'regex'
 	| 'object'
 	;
 
@@ -479,6 +480,7 @@ function getKindsCost(kinds: Set<JsKind>): number | undefined {
 			case 'date':
 			case 'blob':
 			case 'error':
+			case 'regex':
 				cost += 2;
 				break;
 			case 'object':
@@ -669,6 +671,8 @@ function getJsKinds(type: CompileTimeType): Set<JsKind> | undefined {
 			return new Set(['blob']);
 		case 'error':
 			return new Set(['error']);
+		case 'regex':
+			return new Set(['regex']);
 		case 'dictionary':
 		case 'dictionaryLiteral':
 		case 'stream':

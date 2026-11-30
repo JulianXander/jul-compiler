@@ -10,7 +10,7 @@ Type = native(Type §Type§)
 # Ein Element wird über seinen Index angesprochen, einen 1-basierten PositiveInteger.
 List = native(
 	(ElementType: Type) -> Type
-	§js
+	js§
 		(ElementType) => {
 			return {
 				[_julTypeSymbol]: 'list',
@@ -22,7 +22,7 @@ List = native(
 # IntersectionType
 And = native(
 	(...ChoiceTypes: List(Type)) -> Type
-	§js
+	js§
 		(...ChoiceTypes) => {
 			return {
 				[_julTypeSymbol]: 'and',
@@ -34,7 +34,7 @@ And = native(
 # UnionType
 Or = native(
 	(...ChoiceTypes: List(Type)) -> Type
-	§js
+	js§
 		(...ChoiceTypes) => {
 			return {
 				[_julTypeSymbol]: 'or',
@@ -46,7 +46,7 @@ Or = native(
 # ComplementType
 Not = native(
 	(T: Type) -> Type
-	§js
+	js§
 		(T) => {
 			return {
 				[_julTypeSymbol]: 'not',
@@ -64,7 +64,7 @@ Without = (
 # The Type that only contains the given value.
 TypeOf = native(
 	(value: Any) -> Type
-	§js
+	js§
 		(value) => {
 			return {
 				[_julTypeSymbol]: 'typeOf',
@@ -92,21 +92,21 @@ NonZeroInteger = Integer.Without(0)
 # Die ganzen Zahlen größer als value.
 GreaterInteger = native(
 	(value: Integer) -> Type
-	§js
+	js§
 		GreaterInteger
 	§
 )
 # Die ganzen Zahlen kleiner als value.
 LessInteger = native(
 	(value: Integer) -> Type
-	§js
+	js§
 		LessInteger
 	§
 )
 # Die Fließkommazahlen größer als value.
 GreaterFloat = native(
 	(value: Float) -> Type
-	§js
+	js§
 		GreaterFloat
 	§
 )
@@ -134,15 +134,19 @@ Error = native(
 # Erzeugt einen Error mit der gegebenen Meldung. Der Error ist ein gewöhnlicher Wert, kein Wurf.
 error = native(
 	(message: Text) -> Error
-	§js
+	js§
 		(message) => new Error(message)
 	§
 )
+# Ein Regex-Pattern ohne Flags, geschrieben als regex§…§ oder erzeugt mit parseRegex und escapeRegex.
+# Zur Laufzeit ein JavaScript-RegExp. Die Captures eines Matches stehen im Typ, gelesen über
+# TypeOf(pattern)/NamedCaptures und TypeOf(pattern)/UnnamedCaptures.
+Regex = native(Type §_Regex§)
 # Datenstruktur mit 1 oder mehr Feldern, deren Werte den Typ ElementType haben.
 # Ein Feld wird über seinen Key angesprochen, einen Text.
 Dictionary = native(
 	(ElementType: Type) -> Type
-	§js
+	js§
 		(ElementType) => {
 			return {
 				[_julTypeSymbol]: 'dictionary',
@@ -157,7 +161,7 @@ Dictionary = native(
 # Zur Laufzeit wird ValueType nicht geprüft, nur ob es ein Stream ist.
 Stream = native(
 	(ValueType: Type) -> Type
-	§js
+	js§
 		(ValueType) => {
 			return {
 				[_julTypeSymbol]: 'stream',
@@ -170,7 +174,7 @@ Stream = native(
 # Zur Laufzeit nicht von Stream unterscheidbar, geprüft wird nur, ob es ein Stream ist.
 FiniteStream = native(
 	(ValueType: Type) -> Type
-	§js
+	js§
 		(ValueType) => {
 			return {
 				[_julTypeSymbol]: 'stream',
@@ -189,7 +193,7 @@ ElementAt = native(
 		# 1 basiert
 		Index: Or(Integer Type)
 	) -> Type
-	§js
+	js§
 		(Source, Index) => ElementAt(Source, Index)
 	§
 )
@@ -199,7 +203,7 @@ LengthOf = native(
 	(
 		Source: Type
 	) -> Type
-	§js
+	js§
 		(Source) => LengthOf(Source)
 	§
 )
@@ -212,7 +216,7 @@ WithElementAt = native(
 		index: Integer
 		Value: Type
 	) -> Type
-	§js
+	js§
 		(Source, index, Value) => WithElementAt(Source, index, Value)
 	§
 )
@@ -225,7 +229,7 @@ IndexRange = native(
 		start: Integer
 		end: Or([] Integer)
 	) -> Type
-	§js
+	js§
 		(start, end) => IndexRange(start, end)
 	§
 )
@@ -237,7 +241,7 @@ MapElements = native(
 		Source: Type
 		Callback: Type
 	) -> Type
-	§js
+	js§
 		(Source, Callback) => MapElements(Source, Callback)
 	§
 )
@@ -248,7 +252,7 @@ Concat = native(
 	(
 		...Sources: List(Type)
 	) -> Type
-	§js
+	js§
 		(...Sources) => Concat(...Sources)
 	§
 )
@@ -257,7 +261,7 @@ Concat = native(
 # Hat jedes Argument eine untere Grenze, ist die Summe größer als deren Summe.
 Add = native(
 	(ArgsType: Type) -> Type
-	§js
+	js§
 		(ArgsType) => Add(ArgsType)
 	§
 )
@@ -265,7 +269,7 @@ Add = native(
 # Hat der Minuend eine untere und der Subtrahend eine obere Grenze, ist die Differenz größer als deren Differenz.
 Subtract = native(
 	(MinuendType: Type SubtrahendType: Type) -> Type
-	§js
+	js§
 		(MinuendType, SubtrahendType) => Subtract(MinuendType, SubtrahendType)
 	§
 )
@@ -273,7 +277,7 @@ Subtract = native(
 # Parameter value liegt in ValueType, false, dass er nicht darin liegt.
 Is = native(
 	(value: Any ValueType: Type) -> Type
-	§js
+	js§
 		(value, ValueType) => Is(value, ValueType)
 	§
 )
@@ -305,14 +309,14 @@ Is = native(
 # Für Wertgleichheit von Collections: stattdessen deepEqual verwenden
 equal = native(
 	(first second) -> Is(first TypeOf(second))
-	§js
+	js§
 		(first, second) => first === second
 	§
 )
 # Wertgleichheit
 deepEqual = native(
 	(first second) -> Boolean
-	§js
+	js§
 		function deepEqual(first, second) {
 			if (first === second) {
 				return true;
@@ -344,7 +348,7 @@ deepEqual = native(
 # Liefert die Negation des value
 not = native(
 	(value: Boolean) -> Is(value false)
-	§js
+	js§
 		value => !value
 	§
 )
@@ -354,7 +358,7 @@ not = native(
 # Bei Spread (and(...list)) und wenn and als Wert weitergereicht wird, sind alle args schon ausgewertet.
 and = native(
 	(...args: List(Boolean)) -> Boolean
-	§js
+	js§
 		(...args) => !args.includes(false)
 	§
 )
@@ -364,7 +368,7 @@ and = native(
 # Bei Spread (or(...list)) und wenn or als Wert weitergereicht wird, sind alle args schon ausgewertet.
 or = native(
 	(...args: List(Boolean)) -> Boolean
-	§js
+	js§
 		(...args) => args.includes(true)
 	§
 )
@@ -378,7 +382,7 @@ add = native(
 			:?(TypeOf(args))
 				[List(Integer)] => Add(TypeOf(args))
 				() => Rational
-	§js
+	js§
 		(...args) => args.reduce(
 			(accumulator, current) => {
 				if (typeof accumulator === 'bigint') {
@@ -407,7 +411,7 @@ add = native(
 # Liefert die Summe der args.
 addFloat = native(
 	(...args: List(Float)) -> Or(Float Error)
-	§js
+	js§
 		(...args) => {
 			const result = args.reduce(
 				(accumulator, current) =>
@@ -429,7 +433,7 @@ subtract = native(
 				[Integer Fraction] => Fraction
 				[Fraction Integer] => Fraction
 				() => Rational
-	§js
+	js§
 		(minuend, subtrahend) => {
 			if (typeof minuend === 'bigint') {
 				if (typeof subtrahend === 'bigint') {
@@ -455,7 +459,7 @@ subtract = native(
 # minuend - subtrahend
 subtractFloat = native(
 	(minuend: Float subtrahend: Float) -> Or(Float Error)
-	§js
+	js§
 		(minuend, subtrahend) => {
 			const result = minuend - subtrahend;
 			if (!Number.isFinite(result)) {
@@ -472,7 +476,7 @@ multiply = native(
 			:?(TypeOf(args))
 				[List(Integer)] => Integer
 				() => Rational
-	§js
+	js§
 		(...args) => args.reduce(
 			(accumulator, current) => {
 				if (typeof accumulator === 'bigint') {
@@ -494,7 +498,7 @@ multiply = native(
 # Liefert das Produkt der args
 multiplyFloat = native(
 	(...args: List(Float)) -> Or(Float Error)
-	§js
+	js§
 		(...args) => {
 			const result = args.reduce(
 				(accumulator, current) =>
@@ -510,7 +514,7 @@ multiplyFloat = native(
 # dividend / divisor, exakt als Rational (ein ganzzahliges Ergebnis ist ein Integer).
 divide = native(
 	(dividend: Rational divisor: NonZeroRational) -> Rational
-	§js
+	js§
 		(dividend, divisor) => {
 			const dividendNumerator = typeof dividend === 'bigint' ? dividend : dividend.numerator;
 			const dividendDenominator = typeof dividend === 'bigint' ? 1n : dividend.denominator;
@@ -525,7 +529,7 @@ divide = native(
 # dividend / divisor
 divideFloat = native(
 	(dividend: Float divisor: NonZeroFloat) -> Float
-	§js
+	js§
 		(dividend, divisor) => dividend / divisor
 	§
 )
@@ -533,14 +537,14 @@ divideFloat = native(
 #TODO moduloFloat?
 modulo = native(
 	(dividend: Integer divisor: NonZeroInteger) -> Integer
-	§js
+	js§
 		(dividend, divisor) => dividend % divisor
 	§
 )
 # Rundet value auf dem Zahlenstrahl nach oben zur nächsten ganzen Zahl (roundUp(1.5) ist 2, roundUp(-1.5) ist -1).
 roundUp = native(
 	(value: Rational) -> Integer
-	§js
+	js§
 		(value) => {
 			if (typeof value === 'bigint') {
 				return value;
@@ -563,7 +567,7 @@ floatToInteger = native(
 		value: Float
 		rounding: Or(§down§ §up§ §towardZero§ §nearest§)
 	) -> Integer
-	§js
+	js§
 		(value, rounding) => {
 			switch (rounding) {
 				case 'down':
@@ -586,7 +590,7 @@ greaterInteger = native(
 		first: Integer
 		second: Integer
 	) -> Is(first GreaterInteger(second))
-	§js
+	js§
 		(first, second) => first > second
 	§
 )
@@ -596,14 +600,14 @@ greaterFloat = native(
 		first: Float
 		second: Float
 	) -> Is(first GreaterFloat(second))
-	§js
+	js§
 		(first, second) => first > second
 	§
 )
 #TODO support Rational values
 maxInteger = native(
 	(...args: List(Integer)) -> Integer
-	§js
+	js§
 		(...args) {
 			let max = args[0];
 			for (let index = 1; index < args.length; index++) {
@@ -618,13 +622,13 @@ maxInteger = native(
 )
 maxFloat = native(
 	(...args: List(Float)) -> Float
-	§js
+	js§
 		(...args) => Math.max(...args)
 	§
 )
 rationalToFloat = native(
 	(rational: Rational) -> Float
-	§js
+	js§
 		(rational) => {
 			return typeof rational === 'bigint'
 				? Number(rational)
@@ -639,7 +643,7 @@ combineTexts = native(
 		texts: Or([] List(Text))
 		separator: Or([] Text)
 	) -> Text
-	§js
+	js§
 		String.join
 	§
 )
@@ -650,14 +654,14 @@ splitText = native(
 		text: Text
 		separator: Text
 	) -> List(Text)
-	§js
+	js§
 		(text, separator) => text.split(separator)
 	§
 )
 # Liefert Error, wenn die gegebene TextNumber keine valide Zahl ist.
 parseFloat = native(
 	(textNumber: Text) -> Or(Float Error)
-	§js
+	js§
 		(textNumber) => {
 			if (textNumber.trim() === '') {
 				return new Error('Invalid number.');
@@ -674,7 +678,7 @@ parseFloat = native(
 # Liefert Error bei jedem anderen Text, auch bei leerem Text, Leerzeichen, Nachkommastellen oder Exponent.
 parseInteger = native(
 	(text: Text) -> Or(Integer Error)
-	§js
+	js§
 		(text) => /^-?[0-9]+$/.test(text)
 			? BigInt(text)
 			: new Error('Invalid integer.')
@@ -686,7 +690,7 @@ Ordering = Or(§less§ §equal§ §greater§)
 # Großbuchstaben stehen damit vor Kleinbuchstaben (§B§ vor §a§), §a10§ steht vor §a2§.
 compareOrdinal = native(
 	(first: Text second: Text) -> Ordering
-	§js
+	js§
 		(first, second) => first < second
 			? 'less'
 			: first > second
@@ -698,7 +702,7 @@ compareOrdinal = native(
 # Für einen Vergleich ohne Unterscheidung von Groß- und Kleinschreibung: compareOrdinal(toLowerCase(first) toLowerCase(second)).
 toLowerCase = native(
 	(text: Text) -> Text
-	§js
+	js§
 		(text) => text.toLowerCase()
 	§
 )
@@ -708,13 +712,13 @@ JsonValue = Or(JsonPrimitive List(JsonValue) Dictionary(JsonValue))
 # Liefert Error, wenn das gegebene json kein valides JSON ist.
 parseJson = native(
 	(json: Text) -> Or(JsonValue Error)
-	§js
+	js§
 		_parseJson
 	§
 )
 toJson = native(
 	(value: JsonValue) -> Text
-	§js
+	js§
 		function toJson(value) {
 			switch (typeof value) {
 				case 'bigint':
@@ -740,33 +744,50 @@ toJson = native(
 	§
 )
 #endregion JSON
-# Gibt die capture groups zurück
-# unnamedCaptures enthält als ersten Eintrag das gesamte Match
-#TODO stattdessen ganzes match in extra feld?
-# Liefert Error bei Syntaxfehler in regex.
-#TODO validate regex Text mit TypeChecker, regex Syntax Highlighting
-regex = native(
-	(
-		text: Text
-		pattern: Text
-	) -> [
-		isMatch: Boolean
-		namedCaptures: Or([] Dictionary(Text))
-		unnamedCaptures: Or([] List(Text))
-	]
-	§js
-		(text, pattern) => {
+# Erzeugt ein Regex aus einem Text, der erst zur Laufzeit feststeht. Die Gruppen sind unbekannt.
+# Liefert Error bei einem Syntaxfehler im Pattern.
+parseRegex = native(
+	(text: Text) -> Or(Regex Error)
+	js§
+		(text) => {
 			try {
-				const match = text.match(pattern);
-				return {
-					isMatch: !!match,
-					unnamedCaptures: match ? Array.from(match) : undefined,
-					namedCaptures: match?.groups,
-				};
+				return new RegExp(text);
 			}
 			catch (error) {
 				return error;
 			}
+		}
+	§
+)
+# Ein Regex, das genau den Text matcht, ohne Gruppen.
+escapeRegex = native(
+	(text: Text) -> TypeOf(regex§§)
+	js§
+		(text) => new RegExp(text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))
+	§
+)
+# Sucht das erste Match des Patterns im Text. Empty, wenn es keins gibt.
+# unnamedCaptures enthält als ersten Eintrag das ganze Match, danach jede Gruppe.
+matchRegex = native(
+	(
+		text: Text
+		pattern: Regex
+	) -> Or(
+		[]
+		[
+			namedCaptures: TypeOf(pattern)/NamedCaptures
+			unnamedCaptures: TypeOf(pattern)/UnnamedCaptures
+		]
+	)
+	js§
+		(text, pattern) => {
+			const match = text.match(pattern);
+			return match
+				? {
+					namedCaptures: match.groups,
+					unnamedCaptures: Array.from(match),
+				}
+				: undefined;
 		}
 	§
 )
@@ -783,7 +804,7 @@ addDate = native(
 		seconds: Or([] Integer)
 		milliseconds: Or([] Integer)
 	) -> Date
-	§js
+	js§
 		(date, years, months, days, hours, minutes, seconds, milliseconds) => new Date(
 			date.getFullYear() + Number(years ?? 0),
 			date.getMonth() + Number(months ?? 0),
@@ -797,14 +818,14 @@ addDate = native(
 )
 currentDate = native(
 	() ~> Date
-	§js
+	js§
 		() => new Date()
 	§
 )
 # ISO 8601
 toIsoDateText = native(
 	(date: Date) -> Text
-	§js
+	js§
 		date => date.toISOString()
 	§
 )
@@ -817,7 +838,7 @@ length = native(
 	(
 		values: Or([] List(Any))
 	) -> LengthOf(TypeOf(values))
-	§js
+	js§
 		(values) => {
 			if (!values) {
 				return 0n;
@@ -834,7 +855,7 @@ getElement = native(
 		# 1 basiert
 		index: PositiveInteger
 	) -> ElementAt(TypeOf(values) index)
-	§js
+	js§
 		(values, index) => values?.[Number(index) - 1]
 	§
 )
@@ -846,7 +867,7 @@ setElement = native(
 		index: PositiveInteger
 		value: Any
 	) -> WithElementAt(TypeOf(values) index TypeOf(value))
-	§js
+	js§
 		(values, index, value) => {
 			const copy = values
 				? [...values]
@@ -869,7 +890,7 @@ map = native(
 			)
 		) :> Any
 	) :> MapElements(TypeOf(values) TypeOf(transform))
-	§js
+	js§
 		(values, transform) => {
 			if (!values) {
 				return;
@@ -895,7 +916,7 @@ filter = native(
 			)
 		) :> Boolean
 	) :> Or([] List(And(TypeOf(values)/ElementType TypeOf(predicate)/PredicateIfTrue)))
-	§js
+	js§
 		(values, predicate) => {
 			if (!values) {
 				return;
@@ -921,7 +942,7 @@ filterMap = native(
 			)
 		) :> Any
 	) :> Or([] List(Without(TypeOf(transform)/ReturnType [])))
-	§js
+	js§
 		(values, transform) => {
 			if (!values) {
 				return;
@@ -943,7 +964,7 @@ filterMap = native(
 # Leere innere Listen tragen nichts bei; ist das Ergebnis leer, liefert flatten Empty.
 flatten = native(
 	(values: Or([] List(Or([] List(Any))))) -> Or([] List(TypeOf(values)/ElementType/ElementType))
-	§js
+	js§
 		values => {
 			if (!values) {
 				return;
@@ -972,7 +993,7 @@ sort = native(
 			second: TypeOf(values)/ElementType
 		) :> Ordering
 	) :> Or([] List(TypeOf(values)/ElementType))
-	§js
+	js§
 		(values, compare) => {
 			if (!values) {
 				return;
@@ -999,7 +1020,7 @@ slice = native(
 		start: Integer
 		end: Or([] Integer)
 	) -> ElementAt(TypeOf(values) IndexRange(start end))
-	§js
+	js§
 		(values, start, end) => {
 			if (!values) {
 				return;
@@ -1026,7 +1047,7 @@ range = native(
 		# <= end
 		Or(end LessInteger(end))
 	)))
-	§js
+	js§
 		(start, end) => {
 			if (start > end) {
 				return;
@@ -1051,7 +1072,7 @@ findFirst = native(
 			)
 		) :> Boolean
 	) :> Or([] And(TypeOf(values)/ElementType TypeOf(predicate)/PredicateIfTrue))
-	§js
+	js§
 		(values, predicate) => {
 			return values?.find((value, index) => {
 				return predicate(value, BigInt(index + 1));
@@ -1071,7 +1092,7 @@ findFirstIndex = native(
 			)
 		) :> Boolean
 	) :> Or([] And(PositiveInteger Not(GreaterInteger(length(values)))))
-	§js
+	js§
 		(values, predicate) => {
 			if (!values) {
 				return;
@@ -1097,7 +1118,7 @@ findLast = native(
 			)
 		) :> Boolean
 	) :> Or([] And(TypeOf(values)/ElementType TypeOf(predicate)/PredicateIfTrue))
-	§js
+	js§
 		(values, predicate) => {
 			return values?.findLast((value, index) => {
 				return predicate(value, BigInt(index + 1));
@@ -1117,7 +1138,7 @@ findLastIndex = native(
 			)
 		) :> Boolean
 	) :> Or([] And(PositiveInteger Not(GreaterInteger(length(values)))))
-	§js
+	js§
 		(values, predicate) => {
 			if (!values) {
 				return;
@@ -1133,7 +1154,7 @@ findLastIndex = native(
 )
 lastElement = native(
 	(values: Or([] List(Any))) -> ElementAt(TypeOf(values) length(values))
-	§js
+	js§
 		values => values?.[values.length - 1]
 	§
 )
@@ -1148,7 +1169,7 @@ forEach = native(
 			)
 		) ~> Any
 	) ~> []
-	§js
+	js§
 		(values, callback) => {
 			values?.forEach((value, index) => {
 				return callback(value, BigInt(index + 1));
@@ -1168,7 +1189,7 @@ exists = native(
 			)
 		) :> Any
 	) :> Boolean
-	§js
+	js§
 		(values, predicate) => {
 			if (!values) {
 				return false;
@@ -1191,7 +1212,7 @@ all = native(
 			)
 		) :> Boolean
 	) :> Boolean
-	§js
+	js§
 		(values, predicate) => {
 			if (!values) {
 				return true;
@@ -1220,7 +1241,7 @@ toDictionary = native(
 			)
 		) :> Any
 	) :> Or([] Dictionary(TypeOf(getValue)/ReturnType))
-	§js
+	js§
 		(values, getKey, getValue) => {
 			if (!values) {
 				return;
@@ -1257,7 +1278,7 @@ aggregate = native(
 			)
 		) :> AccumulatorType
 	) :> AccumulatorType
-	§js
+	js§
 		(values, accumulatorType, initialValue, callback) => {
 			if (!values) {
 				return initialValue;
@@ -1277,7 +1298,7 @@ aggregate = native(
 # Ein Text wird zum Schlüssel über hasField oder ?(key) [KeyOf(dictionary)].
 KeyOf = native(
 	(dictionary: Or([] Dictionary(Any))) -> Type
-	§js
+	js§
 		(dictionary) => KeyOf(dictionary)
 	§
 )
@@ -1287,7 +1308,7 @@ hasField = native(
 		dictionary: Or([] Dictionary(Any))
 		key: Text
 	) -> Is(key KeyOf(dictionary))
-	§js
+	js§
 		(dictionary, key) => dictionary != null && Object.hasOwn(dictionary, key)
 	§
 )
@@ -1303,7 +1324,7 @@ getField = native(
 			:?(TypeOf(key))
 				[KeyOf(dictionary)] => TypeOf(dictionary)/ElementType
 				() => Or([] TypeOf(dictionary)/ElementType)
-	§js
+	js§
 		(dictionary, key) => dictionary?.[key]
 	§
 )
@@ -1317,7 +1338,7 @@ setField = native(
 		Without(TypeOf(dictionary)/ElementType [])
 		TypeOf(value)
 	))
-	§js
+	js§
 		(dictionary, key, value) => {
 			return {
 				...dictionary,
@@ -1333,7 +1354,7 @@ removeField = native(
 		dictionary: Or([] Dictionary(Any))
 		key: Text
 	) -> Or([] Dictionary(TypeOf(dictionary)/ElementType))
-	§js
+	js§
 		(dictionary, key) => {
 			if (!dictionary) {
 				return;
@@ -1356,7 +1377,7 @@ toList = native(
 	(
 		dictionary: Or([] Dictionary(Any))
 	) -> Or([] List(TypeOf(dictionary)/ElementType))
-	§js
+	js§
 		dictionary => {
 			if (!dictionary) {
 				return;
@@ -1374,7 +1395,7 @@ mapDictionary = native(
 			key: KeyOf(dictionary)
 		) :> Any
 	) :> MapElements(And(TypeOf(dictionary) Or([] Dictionary(Any))) TypeOf(transform))
-	§js
+	js§
 		(dictionary, transform) => {
 			if (!dictionary) {
 				return;
@@ -1398,7 +1419,7 @@ findField = native(
 			key: KeyOf(dictionary)
 		) :> Boolean
 	) :> Or([] And(TypeOf(dictionary)/ElementType TypeOf(predicate)/PredicateIfTrue))
-	§js
+	js§
 		(dictionary, predicate) => {
 			if (!dictionary) {
 				return;
@@ -1422,7 +1443,7 @@ findKey = native(
 			key: KeyOf(dictionary)
 		) :> Boolean
 	) :> Or([] KeyOf(dictionary))
-	§js
+	js§
 		(dictionary, predicate) => {
 			if (!dictionary) {
 				return;
@@ -1441,7 +1462,7 @@ findKey = native(
 # Beendet den Stream.
 complete = native(
 	(stream$: Stream(Any)) ~> []
-	§js
+	js§
 		(stream$) => {
 			stream$.complete();
 		}
@@ -1452,7 +1473,7 @@ push = native(
 		stream$: Stream(Any)
 		value: TypeOf(stream$)/ValueType
 	) ~> []
-	§js
+	js§
 		(stream$, value) => {
 			processId++;
 			stream$.push(value, processId);
@@ -1464,7 +1485,7 @@ subscribe = native(
 		stream$: Stream(Any)
 		listener: (value: TypeOf(stream$)/ValueType) :> Any
 	) ~> []
-	§js
+	js§
 		(stream$, listener) => {
 			const listenerFunction = (value) => {
 				_callFunction(listener, [value]);
@@ -1476,7 +1497,7 @@ subscribe = native(
 # Der zuletzt eingetragene Wert. Ein Stream hat immer einen.
 getCurrentValue = native(
 	(stream$: Stream(Any)) ~> TypeOf(stream$)/ValueType
-	§js
+	js§
 		(stream$) => stream$.getValue()
 	§
 )
@@ -1488,7 +1509,7 @@ create$ = native(
 		ValueType: Type
 		initialValue: ValueType
 	) ~> Stream(ValueType)
-	§js
+	js§
 		(ValueType, initialValue) => {
 			const stream$ = new StreamClass(() => stream$.lastValue);
 			stream$.push(initialValue, processId);
@@ -1501,7 +1522,7 @@ completed$ = native(
 	(
 		initialValue: Any
 	) ~> FiniteStream(TypeOf(initialValue))
-	§js
+	js§
 		(initialValue) => {
 			const stream$ = new StreamClass(() => stream$.lastValue);
 			stream$.push(initialValue, processId);
@@ -1522,7 +1543,7 @@ httpTextRequest$ = native(
 		headers: Or([] Dictionary(Text))
 		body: Any
 	) ~> FiniteStream(Or([] Text Error))
-	§js
+	js§
 		(url, method, timeoutMs, headers, body) => httpRequest$(url, method, timeoutMs, headers, body, 'text')
 	§
 )
@@ -1538,7 +1559,7 @@ httpBlobRequest$ = native(
 		headers: Or([] Dictionary(Text))
 		body: Any
 	) ~> FiniteStream(Or([] Blob Error))
-	§js
+	js§
 		(url, method, timeoutMs, headers, body) => httpRequest$(url, method, timeoutMs, headers, body, 'blob')
 	§
 )
@@ -1550,7 +1571,7 @@ delay$ = native(
 		delayMs: Float
 		value: Any
 	) ~> FiniteStream(Or([] TypeOf(value)))
-	§js
+	js§
 		(delayMs, value) => _delay$(delayMs, value)
 	§
 )
@@ -1567,7 +1588,7 @@ interval$ = native(
 			:?(TypeOf(count))
 				[Integer] => FiniteStream(Or(0 PositiveInteger))
 				() => Stream(Or(0 PositiveInteger))
-	§js
+	js§
 		(delayMs, count) => _interval$(delayMs, count)
 	§
 )
@@ -1587,7 +1608,7 @@ map$ = native(
 			:?(TypeOf(source$))
 				[FiniteStream(Any)] => FiniteStream(TypeOf(transform$)/ReturnType)
 				() => Stream(TypeOf(transform$)/ReturnType)
-	§js
+	js§
 		(source$, transform$) => _map$(source$, transform$)
 	§
 )
@@ -1605,7 +1626,7 @@ flatMergeMap$ = native(
 			:?(TypeOf(source$) TypeOf(transform$)/ReturnType)
 				[FiniteStream(Any) FiniteStream(Any)] => FiniteStream(TypeOf(transform$)/ReturnType/ValueType)
 				() => Stream(TypeOf(transform$)/ReturnType/ValueType)
-	§js
+	js§
 		(source$, transform$) => flatMap$(source$, transform$, true)
 	§
 )
@@ -1623,7 +1644,7 @@ flatSwitchMap$ = native(
 			:?(TypeOf(source$) TypeOf(transform$)/ReturnType)
 				[FiniteStream(Any) FiniteStream(Any)] => FiniteStream(TypeOf(transform$)/ReturnType/ValueType)
 				() => Stream(TypeOf(transform$)/ReturnType/ValueType)
-	§js
+	js§
 		(source$, transform$) => flatMap$(source$, transform$, false)
 	§
 )
@@ -1639,7 +1660,7 @@ combine$ = native(
 			:?(TypeOf(sources))
 				[List(FiniteStream(Any))] => FiniteStream(sources.map((value) => TypeOf(value)/ValueType))
 				() => Stream(sources.map((value) => TypeOf(value)/ValueType))
-	§js
+	js§
 		(...sources) => _combine$(...sources)
 	§
 )
@@ -1650,7 +1671,7 @@ take$ = native(
 		source$: Stream(Any)
 		count: NonZeroInteger
 	) ~> FiniteStream(TypeOf(source$)/ValueType)
-	§js
+	js§
 		(source$, count) => _take$(source$, count)
 	§
 )
@@ -1662,7 +1683,7 @@ takeUntil$ = native(
 		source$: Stream(Any)
 		notifier$: Stream(Any)
 	) ~> FiniteStream(TypeOf(source$)/ValueType)
-	§js
+	js§
 		(source$, notifier$) => _takeUntil$(source$, notifier$)
 	§
 )
@@ -1680,14 +1701,14 @@ import = native(
 		path: Text
 		ValueType: Or([] Type)
 	) ~> Any
-	§js
+	js§
 		require
 	§
 )
 # Gibt die args in der Konsole aus.
 log = native(
 	(...args: Or([] List(Any))) ~> []
-	§js
+	js§
 		console.log
 	§
 )
@@ -1700,7 +1721,7 @@ repeat = native(
 			Or(count LessInteger(count))
 		)) ~> Any
 	) ~> []
-	§js
+	js§
 		repeat
 	§
 )
@@ -1708,7 +1729,7 @@ repeat = native(
 # Führt den gegebenen Text als JavaScript aus und liefert dessen Rückgabe.
 runJs = native(
 	(js: Text) ~> Any
-	§js
+	js§
 		eval
 	§
 )
@@ -1733,7 +1754,7 @@ test = native(
 		name: Text
 		callback: () :> []
 	) ~> []
-	§js
+	js§
 		test
 	§
 )
@@ -1741,7 +1762,7 @@ test = native(
 # what the static type of the value leaves open. Make sure the Type fits under all circumstances.
 assume = native(
 	(value: Any ValueType: Type) -> ValueType
-	§js
+	js§
 		(value) => value
 	§
 )
@@ -1751,7 +1772,7 @@ assume = native(
 # ausgewertet. Nur direkt aufrufbar.
 assert = native(
 	(message: Text condition: Boolean) -> []
-	§js
+	js§
 		() => undefined
 	§
 )

@@ -939,6 +939,7 @@ export type CompileTimeType =
 	| DateType
 	| BlobType
 	| ErrorType
+	| RegexType
 	| TypeType
 	| CompileTimeBoundType
 	| CompileTimeLengthOfType
@@ -1131,6 +1132,26 @@ export interface BlobType extends CompileTimeTypeBase {
 
 export interface ErrorType extends CompileTimeTypeBase {
 	readonly julType: 'error';
+}
+
+export interface RegexGroup {
+	readonly name?: string;
+	/**
+	 * Die Gruppe ist nicht sicher am Match beteiligt, ihr Capture kann Empty sein.
+	 */
+	readonly optional: boolean;
+}
+
+/**
+ * Ein Regex-Pattern ohne Flags, zur Laufzeit ein RegExp. Die Captures leiten sich aus Groups ab
+ * (NamedCaptures, UnnamedCaptures).
+ */
+export interface RegexType extends CompileTimeTypeBase {
+	readonly julType: 'regex';
+	/**
+	 * In der Reihenfolge der öffnenden Klammern. undefined: allgemeiner Regex, Gruppen unbekannt.
+	 */
+	readonly Groups: readonly RegexGroup[] | undefined;
 }
 
 export interface TypeType extends CompileTimeTypeBase {
@@ -2123,6 +2144,7 @@ export function forEachChildType(type: CompileTimeType, callback: (child: Compil
 		case 'integer':
 		case 'integerLiteral':
 		case 'never':
+		case 'regex':
 		case 'text':
 		case 'textLiteral':
 		case 'type':
@@ -2211,6 +2233,14 @@ export const builtinDate: DateType = { julType: 'date', isDeferred: false, id: c
 export const builtinBlob: BlobType = { julType: 'blob', isDeferred: false, id: createTypeId() };
 export const builtinType: TypeType = { julType: 'type', isDeferred: false, id: createTypeId() };
 export const builtinError: ErrorType = { julType: 'error', isDeferred: false, id: createTypeId() };
+export const builtinRegex: RegexType = { julType: 'regex', Groups: undefined, isDeferred: false, id: createTypeId() };
+
+export function createRegexType(groups: readonly RegexGroup[]): RegexType {
+	// Jede Gruppe mit Trennzeichen, auch eine ohne Namen: sonst hätten [] und eine unbenannte Gruppe
+	// denselben Schlüssel.
+	const key = groups.map(group => `${group.optional ? '?' : '!'}${group.name ?? ''};`).join('');
+	return internType(`regex:${key}`, id => ({ julType: 'regex', Groups: groups, isDeferred: false, id: id }));
+}
 
 export function createBooleanLiteral(value: boolean): BooleanLiteralType {
 	return internType(`boolean-literal:${value}`, id => ({ julType: 'booleanLiteral', value, isDeferred: false, id: id }));

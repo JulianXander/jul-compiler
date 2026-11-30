@@ -107,6 +107,14 @@ export enum ErrorCode {
 	escapedNameIsMultilineText = 2300,
 	escapedNameHasInterpolation = 2301,
 	invalidEscapableName = 2302,
+	// Regex-Literal
+	invalidRegex = 2350,
+	/**
+	 * Ein Teilmuster ist an einer Stelle interpoliert, an der kein Atom stehen darf: in einer
+	 * Zeichenklasse, in einem Quantor, nach \ oder in einem Gruppenkopf.
+	 */
+	invalidRegexInterpolationPosition = 2351,
+	duplicateRegexGroupName = 2352,
 	// Parameter
 	invalidParameterSource = 2400,
 	restArgumentNotLast = 2401,
@@ -349,6 +357,11 @@ export enum ErrorCode {
 	 */
 	circularTypeDefinition = 5170,
 	/**
+	 * In einem regex§-Literal ist nur ein Regex interpolierbar. Text wird nicht still escaped, er kommt
+	 * ausdrücklich über escapeRegex hinein.
+	 */
+	regexInterpolationNotRegex = 5180,
+	/**
 	 * Ein assert in *.test.jul hat eine statisch falsche Bedingung: Der Checker hat sie gefaltet, der
 	 * Test schlägt in jedem Lauf fehl. Außerhalb von Testdateien ist das JUL2507.
 	 */
@@ -422,6 +435,9 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.escapedNameIsMultilineText]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.escapedNameHasInterpolation]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.invalidEscapableName]: { type: 'semantic', severity: 'error' },
+	[ErrorCode.invalidRegex]: { type: 'semantic', severity: 'error' },
+	[ErrorCode.invalidRegexInterpolationPosition]: { type: 'semantic', severity: 'error' },
+	[ErrorCode.duplicateRegexGroupName]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.invalidParameterSource]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.restArgumentNotLast]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.discardedValue]: { type: 'semantic', severity: 'warning' },
@@ -481,6 +497,7 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.isOutsideNativeSignature]: { type: 'type', severity: 'error' },
 	[ErrorCode.dereferenceFailed]: { type: 'type', severity: 'error' },
 	[ErrorCode.circularTypeDefinition]: { type: 'type', severity: 'error' },
+	[ErrorCode.regexInterpolationNotRegex]: { type: 'type', severity: 'error' },
 	[ErrorCode.testFails]: { type: 'type', severity: 'error' },
 };
 

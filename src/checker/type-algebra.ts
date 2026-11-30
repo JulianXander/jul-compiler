@@ -7,6 +7,8 @@ import {
 	CompileTimeCollection,
 	CompileTimeComplementType,
 	CompileTimeFields,
+	RegexGroup,
+	RegexType,
 	CompileTimeOperationType,
 	getOperands,
 	getOwnLiteralField,
@@ -256,11 +258,109 @@ export const typePropertyAccess: NamedAccessTable = {
 		// Die Union der Elemente lässt sich nicht auf die einzelnen Positionen zurückverteilen.
 		set: () => undefined,
 	},
+	regex: {
+		get: (type, name) => {
+			switch (name) {
+				case 'NamedCaptures':
+					return getRegexNamedCaptures(type);
+				case 'UnnamedCaptures':
+					return getRegexUnnamedCaptures(type);
+				default:
+					return undefined;
+			}
+		},
+		// Die Captures folgen aus den Gruppen, nicht umgekehrt.
+		set: () => undefined,
+	},
 	// Signatur und Werttyp sind Eigenschaften des Typs, derselbe Zugriff wie über einen Wert.
 	function: valueFieldAccess.function,
 	parameters: valueFieldAccess.parameters,
 	stream: valueFieldAccess.stream,
 };
+
+function getRegexCaptureType(group: RegexGroup): CompileTimeType {
+	return group.optional
+		? createNormalizedUnionType([builtinEmpty, builtinText])
+		: builtinText;
+}
+
+/**
+ * Die benannten Captures eines Matches: ein Record mit einem Feld je benannter Gruppe, Empty ohne
+ * benannte Gruppen (match.groups ist dann undefined).
+ */
+export function getRegexNamedCaptures(type: RegexType): CompileTimeType {
+	if (!type.Groups) {
+		return createNormalizedUnionType([
+			builtinEmpty,
+			createCompileTimeDictionaryType(createNormalizedUnionType([builtinEmpty, builtinText])),
+		]);
+	}
+	const fields: CompileTimeFields = {};
+	type.Groups.forEach(group => {
+		if (group.name !== undefined) {
+			fields[group.name] = { type: getRegexCaptureType(group), optional: false };
+		}
+	});
+	return Object.keys(fields).length
+		? createCompileTimeDictionaryLiteralType(fields, true)
+		: builtinEmpty;
+}
+
+/**
+ * Die Captures eines Matches nach Position: das ganze Match, dann jede Gruppe in der Reihenfolge der
+ * öffnenden Klammern, benannte eingeschlossen.
+ */
+export function getRegexUnnamedCaptures(type: RegexType): CompileTimeType {
+	if (!type.Groups) {
+		return createCompileTimeListType(createNormalizedUnionType([builtinEmpty, builtinText]));
+	}
+	return createCompileTimeTupleType([builtinText, ...type.Groups.map(getRegexCaptureType)]);
+}
+
+function regexGroupsEqual(
+	first: readonly RegexGroup[] | undefined,
+	second: readonly RegexGroup[] | undefined,
+): boolean {
+	if (!first || !second) {
+		return first === second;
+	}
+	return first.length === second.length
+		&& first.every((group, index) =>
+			group.name === second[index]!.name
+			&& group.optional === second[index]!.optional);
+}
+
+/**
+ * Jeder Regex passt zum allgemeinen. Zwei konkrete passen, wenn ihre Captures passen.
+ */
+function isRegexAssignable(argumentsType: RegexType, targetType: RegexType): TypeAssignability {
+	if (!targetType.Groups || regexGroupsEqual(argumentsType.Groups, targetType.Groups)) {
+		return { assignable: true };
+	}
+	if (!argumentsType.Groups) {
+		return getDefaultTypeError(argumentsType, targetType);
+	}
+	const named = isTypeAssignable(getRegexNamedCaptures(argumentsType), getRegexNamedCaptures(targetType));
+	if (named.assignable !== true) {
+		return getDefaultTypeError(argumentsType, targetType);
+	}
+	const unnamed = isTypeAssignable(getRegexUnnamedCaptures(argumentsType), getRegexUnnamedCaptures(targetType));
+	return unnamed.assignable === true
+		? unnamed
+		: getDefaultTypeError(argumentsType, targetType);
+}
+
+/**
+ * `Regex` für den allgemeinen, sonst die Gruppen in Klammern: der Name, `_` ohne Namen, `?` bei einer
+ * optionalen Gruppe.
+ */
+function regexTypeToString(type: RegexType): string {
+	if (!type.Groups) {
+		return 'Regex';
+	}
+	const groups = type.Groups.map(group => `${group.name ?? '_'}${group.optional ? '?' : ''}`);
+	return `Regex(${groups.join(' ')})`;
+}
 
 export function getNamedAccess(table: NamedAccessTable, type: ResolvedType): NamedAccess<ResolvedType> | undefined {
 	return table[type.julType] as NamedAccess<ResolvedType> | undefined;
@@ -611,6 +711,7 @@ function dereferenceUnknownKeyFromObject(
 		case 'dictionary':
 		case 'dictionaryLiteral':
 		case 'error':
+		case 'regex':
 		case 'float':
 		case 'floatLiteral':
 		case 'function':
@@ -704,6 +805,7 @@ function hasKnownTypeProperties(rawType: CompileTimeType): boolean {
 		case 'dictionary':
 		case 'empty':
 		case 'error':
+		case 'regex':
 		case 'float':
 		case 'floatLiteral':
 		case 'function':
@@ -774,6 +876,7 @@ export function canHaveFields(rawType: CompileTimeType): boolean {
 		case 'integerLiteral':
 		case 'list':
 		case 'text':
+		case 'regex':
 		case 'textLiteral':
 		case 'tuple':
 			return false;
@@ -906,6 +1009,7 @@ export function dereferenceNameFromObject(
 		case 'not':
 		case 'indexRange':
 		case 'text':
+		case 'regex':
 		case 'textLiteral':
 		case 'mapElements':
 		case 'type':
@@ -1019,6 +1123,7 @@ function dereferenceNameFromObjectType(
 		case 'function':
 		case 'list':
 		case 'parameters':
+		case 'regex':
 		case 'stream':
 		case 'tuple': {
 			// Die Tabelle liefert den Typ selbst, der Ausdruck bezeichnet ihn aber als Wert:
@@ -1198,6 +1303,7 @@ export function dereferenceIndexFromObject(
 		case 'date':
 		case 'dictionary':
 		case 'error':
+		case 'regex':
 		case 'float':
 		case 'floatLiteral':
 		case 'function':
@@ -1484,6 +1590,7 @@ function traversePlaceholdersUncached(
 		case 'integer':
 		case 'integerLiteral':
 		case 'never':
+		case 'regex':
 		case 'text':
 		case 'textLiteral':
 		case 'type':
@@ -4480,6 +4587,9 @@ function typeEqualsAtDepth(first: CompileTimeType, second: CompileTimeType): boo
 		case 'text':
 		case 'type':
 			return first.julType === second.julType;
+		case 'regex':
+			return second.julType === 'regex'
+				&& regexGroupsEqual(first.Groups, second.Groups);
 		case 'booleanLiteral':
 		case 'integerLiteral':
 		case 'floatLiteral':
@@ -4836,6 +4946,7 @@ export function valueOf(type: CompileTimeType | undefined): CompileTimeType {
 		case 'date':
 		case 'empty':
 		case 'error':
+		case 'regex':
 		case 'float':
 		case 'floatLiteral':
 		case 'bound':
@@ -5398,6 +5509,11 @@ function isTypeAssignableByStructure(
 			}
 			break;
 		case 'error':
+			break;
+		case 'regex':
+			if (argumentsType.julType === 'regex') {
+				return isRegexAssignable(argumentsType, targetType);
+			}
 			break;
 		case 'float':
 			switch (argumentsType.julType) {
@@ -6368,6 +6484,8 @@ export function typeToString(type: CompileTimeType, indent: number, depth: numbe
 			return 'Empty';
 		case 'error':
 			return 'Error';
+		case 'regex':
+			return regexTypeToString(type);
 		case 'float':
 			return 'Float';
 		case 'floatLiteral':

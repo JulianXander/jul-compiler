@@ -174,7 +174,7 @@ FiniteStream = native(… StreamFields)
 # Der zuletzt eingetragene Wert. Ein Stream hat immer einen.
 getCurrentValue = native(
 	(stream$: Stream(Any)) ~> TypeOf(stream$)/ValueType
-	§js
+	js§
 		(stream$) => stream$.getValue()
 	§
 )

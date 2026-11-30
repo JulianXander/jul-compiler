@@ -72,6 +72,8 @@ import {
 	builtinFloat,
 	builtinDate,
 	builtinError,
+	builtinRegex,
+	createRegexType,
 	builtinType,
 	createBooleanLiteral,
 	createIntegerLiteral,
@@ -93,6 +95,7 @@ import { FieldSymbolLocation, getFieldSymbolsFromDictionaryType, ReferenceIndex,
 import { collectCompletedNames, collectCompletedNamesByBody, reportStreamsWithoutEnd } from './stream-lifetime.js';
 import { applyIgnoreComments } from '../parser/comment-directives.js';
 import { checkerStats } from './checker-stats.js';
+import { analyzeRegex, InvalidInterpolationReason, RegexPart } from './regex-analysis.js';
 import { CheckResult, createCheckResult, getAliasSymbolType, getDeclaredSignature, getExpectedType, getFunctionRef, getSymbolTypeInfo, getSymbolUse, getTypeInfo, markSymbolUsed, setCalledFunctionType, setCalledParameterNames, setDeclaredSignature, setExpectedType, setFunctionRef, setSymbolTypeInfo, setTypeInfo } from './check-result.js';
 import {
 	applyBranchHead,
@@ -326,6 +329,7 @@ const coreBuiltInSymbolTypes: { [key: string]: CompileTimeType; } = Object.assig
 	Date: createCompileTimeTypeOfType(builtinDate),
 	Blob: createCompileTimeTypeOfType(builtinBlob),
 	Error: createCompileTimeTypeOfType(builtinError),
+	Regex: createCompileTimeTypeOfType(builtinRegex),
 	List: (() => {
 		const parameterReference = createParameterReference('ElementType', 0);
 		const functionType = createCompileTimeFunctionType(
@@ -3966,6 +3970,9 @@ function inferType(
 			return { type: narrowedType ?? type };
 		}
 		case 'text': {
+			if (expression.language === 'regex') {
+				return { type: inferRegexLiteralType(expression, typeContext, checkContext) };
+			}
 			// TODO string template type?
 			if (expression.values.every((part): part is TextToken => part.type === 'textToken')) {
 				// string literal type
@@ -3987,6 +3994,91 @@ function inferType(
 		}
 	}
 }
+
+/**
+ * Ein `regex§`-Literal ist ein Regex mit den Gruppen seines Patterns. Interpolierbar ist nur ein
+ * Regex. Mit einem interpolierten allgemeinen Regex sind die Gruppen unbekannt, und erst die Laufzeit
+ * stellt doppelte Namen fest: Or(Regex Error). Ein ungültiges Pattern ist gemeldet und ergibt den
+ * allgemeinen Regex, damit an den Aufrufstellen keine Folgefehler entstehen.
+ */
+function inferRegexLiteralType(
+	expression: ParseTextLiteral,
+	typeContext: TypeContext,
+	checkContext: CheckContext,
+): CompileTimeType {
+	const errors = checkContext.file.errors;
+	const parts: RegexPart[] = [];
+	const interpolations: ParseValueExpression[] = [];
+	expression.values.forEach(part => {
+		if (part.type === 'textToken') {
+			const previous = parts.at(-1);
+			if (typeof previous === 'string') {
+				parts[parts.length - 1] = previous + part.value;
+			}
+			else {
+				parts.push(part.value);
+			}
+			return;
+		}
+		setInferredType(part, typeContext, undefined, checkContext);
+		const partType = getTypeInfo(checkContext.result, part)!.type;
+		interpolations.push(part);
+		if (isTypeAssignable(partType, builtinRegex).assignable !== true) {
+			errors.push({
+				code: ErrorCode.regexInterpolationNotRegex,
+				message: `Only a Regex can be interpolated in a regex literal, got ${typeToString(partType, 0, 0)}. Use escapeRegex for a Text.`,
+				startRowIndex: part.startRowIndex,
+				startColumnIndex: part.startColumnIndex,
+				endRowIndex: part.endRowIndex,
+				endColumnIndex: part.endColumnIndex,
+			});
+			// Ohne Gruppen weiter, das Literal bleibt sonst bis auf diese Stelle prüfbar.
+			parts.push({ groups: [] });
+			return;
+		}
+		const resolved = resolveAlias(resolvePlaceholders(partType));
+		parts.push({ groups: resolved.julType === 'regex' ? resolved.Groups : undefined });
+	});
+	const analysis = analyzeRegex(parts);
+	const reportAtLiteral = (code: ErrorCode, message: string) => {
+		errors.push({
+			code: code,
+			message: message,
+			startRowIndex: expression.startRowIndex,
+			startColumnIndex: expression.startColumnIndex,
+			endRowIndex: expression.endRowIndex,
+			endColumnIndex: expression.endColumnIndex,
+		});
+	};
+	analysis.invalidInterpolations.forEach(invalid => {
+		const part = interpolations[invalid.index]!;
+		errors.push({
+			code: ErrorCode.invalidRegexInterpolationPosition,
+			message: `A pattern can not be interpolated ${regexPositionDescriptions[invalid.reason]}.`,
+			startRowIndex: part.startRowIndex,
+			startColumnIndex: part.startColumnIndex,
+			endRowIndex: part.endRowIndex,
+			endColumnIndex: part.endColumnIndex,
+		});
+	});
+	analysis.duplicateNames.forEach(name => {
+		reportAtLiteral(ErrorCode.duplicateRegexGroupName, `Duplicate group name ${name}.`);
+	});
+	if (analysis.syntaxError !== undefined) {
+		reportAtLiteral(ErrorCode.invalidRegex, analysis.syntaxError);
+		return builtinRegex;
+	}
+	return analysis.isDynamic
+		? createNormalizedUnionType([builtinRegex, builtinError])
+		: createRegexType(analysis.groups);
+}
+
+const regexPositionDescriptions: { [Reason in InvalidInterpolationReason]: string; } = {
+	escape: 'after \\',
+	characterClass: 'in a character class',
+	quantifier: 'in a quantifier',
+	groupHead: 'in a group head',
+};
 
 function isTypeCombinatorCall(functionCall: ParseFunctionCall): boolean {
 	const functionExpression = functionCall.functionExpression;
@@ -4582,6 +4674,7 @@ function getArgumentPurity(rawArgType: CompileTimeType, ownFunctionType: Functio
 		case 'date':
 		case 'blob':
 		case 'error':
+		case 'regex':
 			return 'pure';
 		// Ein Typ als Wert (Integer in aggregate(values Integer ...)) ist ein Beschreibungsobjekt und
 		// nicht aufrufbar, die Weitergabe kann nichts Unreines auslösen.
@@ -4918,6 +5011,7 @@ function typeMayContainFloat(rawType: CompileTimeType, visited: Set<CompileTimeT
 		case 'date':
 		case 'blob':
 		case 'error':
+		case 'regex':
 			return false;
 		case 'list':
 		case 'dictionary':
@@ -5945,6 +6039,7 @@ function classifyTypenessOnPath(
 		case 'date':
 		case 'blob':
 		case 'error':
+		case 'regex':
 		case 'empty':
 		case 'stream':
 		case 'bound':

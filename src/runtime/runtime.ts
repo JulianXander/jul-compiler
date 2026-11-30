@@ -172,6 +172,11 @@ export function _isOfType(value: any, type: RuntimeType): boolean {
 							return true;
 						}
 						break;
+					case 'regex':
+						if (value instanceof RegExp) {
+							return true;
+						}
+						break;
 					case 'dictionary': {
 						if (!isDictionary(value)) {
 							return false;
@@ -617,6 +622,12 @@ function isDeepEqual(value1: any, value2: any): boolean {
 			else if (value1 instanceof StreamClass || value2 instanceof StreamClass) {
 				return false;
 			}
+			else if (value1 instanceof RegExp || value2 instanceof RegExp) {
+				return value1 instanceof RegExp
+					&& value2 instanceof RegExp
+					&& value1.source === value2.source
+					&& value1.flags === value2.flags;
+			}
 			else if (Array.isArray(value1) || Array.isArray(value2)) {
 				if (!Array.isArray(value1)
 					|| !Array.isArray(value2)
@@ -802,6 +813,7 @@ function isPlainRecord(value: unknown): value is { [field: string]: unknown; } {
 		&& !Array.isArray(value)
 		&& !(value instanceof Error)
 		&& !(value instanceof Date)
+		&& !(value instanceof RegExp)
 		&& !(_julTypeSymbol in value);
 }
 
@@ -910,6 +922,7 @@ export type BuiltInType =
 	| DateType
 	| BlobType
 	| ErrorType
+	| RegexType
 	| ListType
 	| TupleType
 	| DictionaryType
@@ -973,6 +986,10 @@ interface BlobType {
 
 interface ErrorType {
 	readonly [_julTypeSymbol]: 'error';
+}
+
+interface RegexType {
+	readonly [_julTypeSymbol]: 'regex';
 }
 
 interface ListType {
@@ -1409,6 +1426,9 @@ function _toJson(value: RuntimeType): string | Error {
 			if (Array.isArray(value)) {
 				return `[${value.map(_toJson).join()}]`;
 			}
+			if (value instanceof RegExp) {
+				return JSON.stringify(value.source);
+			}
 			return `{${Object.entries(value).map(([key, innerValue]) => {
 				return `${_toJson(key)}:${_toJson(innerValue)}`;
 			}).join()}}`;
@@ -1808,6 +1828,7 @@ export const _Text: TextType = { [_julTypeSymbol]: 'text' };
 export const _Date: DateType = { [_julTypeSymbol]: 'date' };
 export const _Blob: BlobType = { [_julTypeSymbol]: 'blob' };
 export const _Error: ErrorType = { [_julTypeSymbol]: 'error' };
+export const _Regex: RegexType = { [_julTypeSymbol]: 'regex' };
 export const Dictionary = /*#__PURE__*/ _createFunction(
 	function Dictionary(ElementType: RuntimeType): DictionaryType {
 		return {
@@ -2463,19 +2484,46 @@ export const toJson = /*#__PURE__*/ _createFunction(
 		]
 	}
 );
-export const regex = /*#__PURE__*/ _createFunction(
-	function regex(text: string, pattern: string) {
+export const parseRegex = /*#__PURE__*/ _createFunction(
+	function parseRegex(text: string): RegExp | Error {
 		try {
-			const match = text.match(pattern);
-			return {
-				isMatch: !!match,
-				unnamedCaptures: match ? Array.from(match) : undefined,
-				namedCaptures: match?.groups,
-			};
+			return new RegExp(text);
 		}
 		catch (error) {
-			return error;
+			return error as Error;
 		}
+	},
+	{
+		singleNames: [
+			{
+				name: 'text',
+				type: _Text,
+			},
+		]
+	}
+);
+export const escapeRegex = /*#__PURE__*/ _createFunction(
+	function escapeRegex(text: string): RegExp {
+		return new RegExp(text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'));
+	},
+	{
+		singleNames: [
+			{
+				name: 'text',
+				type: _Text,
+			},
+		]
+	}
+);
+export const matchRegex = /*#__PURE__*/ _createFunction(
+	function matchRegex(text: string, pattern: RegExp) {
+		const match = text.match(pattern);
+		return match
+			? {
+				namedCaptures: match.groups,
+				unnamedCaptures: Array.from(match),
+			}
+			: undefined;
 	},
 	{
 		singleNames: [
@@ -2485,11 +2533,40 @@ export const regex = /*#__PURE__*/ _createFunction(
 			},
 			{
 				name: 'pattern',
-				type: _Text,
+				type: _Regex,
 			},
 		]
 	}
 );
+/**
+ * Das Pattern eines interpolierten regex§-Literals: Jedes Teilmuster wird als (?:source) eingesetzt,
+ * damit ein Quantor dahinter für das ganze Teilmuster gilt und nichts mit dem Gerüst verschmilzt.
+ */
+function regexSource(strings: readonly string[], patterns: readonly RegExp[]): string {
+	let source = strings[0]!;
+	patterns.forEach((pattern, index) => {
+		source += `(?:${pattern.source})${strings[index + 1]}`;
+	});
+	return source;
+}
+/**
+ * Ein interpoliertes regex§-Literal, dessen Gültigkeit der Checker bewiesen hat.
+ */
+export function _createRegex(strings: readonly string[], patterns: readonly RegExp[]): RegExp {
+	return new RegExp(regexSource(strings, patterns));
+}
+/**
+ * Ein interpoliertes regex§-Literal mit Teilmustern, deren Gruppen erst zur Laufzeit feststehen:
+ * Doppelte Gruppennamen ergeben einen Error.
+ */
+export function _tryCreateRegex(strings: readonly string[], patterns: readonly RegExp[]): RegExp | Error {
+	try {
+		return _createRegex(strings, patterns);
+	}
+	catch (error) {
+		return error as Error;
+	}
+}
 //#endregion Text
 //#region Date
 export const addDate = /*#__PURE__*/ _createFunction(

@@ -1590,12 +1590,13 @@ function textParser(
 	startRowIndex: number,
 	startColumnIndex: number,
 	indent: number,
+	language?: string,
 ): ParserResult<ParseTextLiteral> {
 	const inlineResult = inlineTextParser(rows, startRowIndex, startColumnIndex, indent);
 	if (inlineResult.hasParsed) {
 		return inlineResult;
 	}
-	const multilineResult = multilineTextParser(rows, startRowIndex, startColumnIndex, indent);
+	const multilineResult = multilineTextParser(rows, startRowIndex, startColumnIndex, indent, language);
 	if (multilineResult.hasParsed) {
 		return multilineResult;
 	}
@@ -1605,6 +1606,56 @@ function textParser(
 		return unclosedResult;
 	}
 	return expectedOneOfResult(startRowIndex, startColumnIndex, 'Expected a text.');
+}
+
+/**
+ * Die Sprachen, die vor einem Text stehen dürfen. Nur `regex` ändert den Typ des Literals.
+ */
+const knownLanguages: ReadonlySet<string> = new Set(['html', 'js', 'regex', 'sql']);
+
+/**
+ * Ein Name direkt vor einem §.
+ */
+const languagePrefixRegex = /[a-zA-Z][0-9a-zA-Z]*(?=§)/y;
+
+/**
+ * Text mit Sprachkennung davor: `regex§^a§`, mehrzeilig mit Zeilenumbruch nach `html§`.
+ * Die Startposition liegt auf der Kennung. Eine unbekannte Kennung ist ein Fehler, der Text wird
+ * trotzdem gelesen.
+ */
+function languageTextParser(
+	rows: string[],
+	startRowIndex: number,
+	startColumnIndex: number,
+	indent: number,
+	language: string,
+): ParserResult<ParseTextLiteral> {
+	const textResult = textParser(rows, startRowIndex, startColumnIndex + language.length, indent, language);
+	if (!textResult.hasParsed) {
+		return textResult;
+	}
+	const errors = knownLanguages.has(language)
+		? textResult.errors
+		: [
+			{
+				code: ErrorCode.invalidLanguageIdentifier,
+				message: `Unknown language identifier ${language}. Expected one of: ${[...knownLanguages].join(', ')}.`,
+				startRowIndex: startRowIndex,
+				startColumnIndex: startColumnIndex,
+				endRowIndex: startRowIndex,
+				endColumnIndex: startColumnIndex + language.length,
+			},
+			...(textResult.errors ?? []),
+		];
+	return {
+		...textResult,
+		parsed: {
+			...textResult.parsed!,
+			language: language,
+			startColumnIndex: startColumnIndex,
+		},
+		errors: errors,
+	};
 }
 
 /**
@@ -1633,6 +1684,13 @@ function simpleExpressionStartParser(
 		}
 		if (character === '§') {
 			return textParser(rows, startRowIndex, startColumnIndex, indent);
+		}
+		if (nameStartRegex.test(character)) {
+			languagePrefixRegex.lastIndex = startColumnIndex;
+			const languageMatch = languagePrefixRegex.exec(rows[startRowIndex]!);
+			if (languageMatch) {
+				return languageTextParser(rows, startRowIndex, startColumnIndex, indent, languageMatch[0]);
+			}
 		}
 		if (nameStartRegex.test(character)
 			|| character === discardName) {
@@ -1998,23 +2056,19 @@ function unclosedInlineTextParser(
 }
 
 /**
- * §, Sprachkennung, Zeilenumbruch, eingerückte Zeilen, Zeilenumbruch, Einrückung, §.
+ * §, Zeilenumbruch, eingerückte Zeilen, Zeilenumbruch, Einrückung, §.
  */
 function multilineTextHeadParser(
 	rows: string[],
 	startRowIndex: number,
 	startColumnIndex: number,
 	indent: number,
-): ParserResult<{ languageIdentifier: string; lines: ((TextToken | ParseValueExpression)[] | string | undefined)[]; }> {
+): ParserResult<((TextToken | ParseValueExpression)[] | string | undefined)[]> {
 	if (!rows[startRowIndex]?.startsWith('§', startColumnIndex)) {
 		return tokenFailure(rows, startRowIndex, startColumnIndex, '§');
 	}
-	// language identifier
-	// TODO nur unterstützte sprachen? validieren?
-	languageIdentifierRegex.lastIndex = startColumnIndex + 1;
-	const languageIdentifier = languageIdentifierRegex.exec(rows[startRowIndex]!)![0];
 	let errors: CompilerError[] | undefined;
-	const opened = newLineParser(rows, startRowIndex, startColumnIndex + 1 + languageIdentifier.length, indent);
+	const opened = newLineParser(rows, startRowIndex, startColumnIndex + 1, indent);
 	errors = mergeErrors(errors, opened.errors);
 	if (!opened.hasParsed) {
 		return { hasParsed: false, endRowIndex: opened.endRowIndex, endColumnIndex: opened.endColumnIndex, errors: errors };
@@ -2047,18 +2101,20 @@ function multilineTextHeadParser(
 		hasParsed: true,
 		endRowIndex: indentResult.endRowIndex,
 		endColumnIndex: indentResult.endColumnIndex + 1,
-		parsed: { languageIdentifier: languageIdentifier, lines: linesResult.parsed! },
+		parsed: linesResult.parsed!,
 		errors: errors,
 	};
 }
 
-const languageIdentifierRegex = /[a-z]*/y;
-
+/**
+ * @param language Sprachkennung vor dem §. Bei `regex` werden die Zeilen ohne Umbruch verbunden.
+ */
 function multilineTextParser(
 	rows: string[],
 	startRowIndex: number,
 	startColumnIndex: number,
 	indent: number,
+	language?: string,
 ): ParserResult<ParseTextLiteral> {
 	const head = multilineTextHeadParser(rows, startRowIndex, startColumnIndex, indent);
 	if (!head.hasParsed) {
@@ -2066,14 +2122,12 @@ function multilineTextParser(
 	}
 	const result = head;
 	const values: (TextToken | ParseValueExpression)[] = [];
-	let languageIdentifier: string | undefined;
 	if (result.parsed) {
-		languageIdentifier = result.parsed.languageIdentifier;
-		const isRegex = languageIdentifier === 'regex';
+		const isRegex = language === 'regex';
 		// Zeilen werden durch Umbrüche getrennt, der Umbruch vor dem schließenden § gehört nicht zum
 		// Text. Eine Leerzeile davor ergibt einen Umbruch am Ende.
 		let isFirstLine = true;
-		result.parsed.lines.forEach(line => {
+		result.parsed.forEach(line => {
 			if (isRegex) {
 				// Ein Regex ist ein Pattern, kein Text mit Zeilen: Zeilen ohne Umbruch und ohne
 				// Einrückung verbinden. Kommentar- und Leerzeilen tragen nichts bei.
@@ -2117,7 +2171,7 @@ function multilineTextParser(
 			? undefined
 			: {
 				type: 'text',
-				language: languageIdentifier,
+				language: language,
 				values: values,
 				startRowIndex: startRowIndex,
 				startColumnIndex: startColumnIndex,

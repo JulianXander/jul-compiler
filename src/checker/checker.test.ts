@@ -8496,8 +8496,8 @@ R = TypeOf(f)/ReturnType`)).to.equal('TypeOf(Or(Text Empty))');
 	it('Text mit §§ ist ein Literal ohne Zeilenumbruch', () => {
 		expect(typeOfLastDefinition('x = §a§§b§')).to.equal('§a§§b§');
 	});
-	it('mehrzeiliger regex Text ist ein Literal ohne Zeilenumbruch', () => {
-		expect(typeOfLastDefinition('x = §regex\n\t^(a)\n\t(b)\n§')).to.equal('§^(a)(b)§');
+	it('mehrzeiliges regex-Literal ist ein Regex mit den Gruppen aller Zeilen', () => {
+		expect(typeOfLastDefinition('x = regex§\n\t^(a)\n\t(b)\n§')).to.equal('Regex(_ _)');
 	});
 	it('Parametertyp List-Alias faltet', () => {
 		expect(typeOfLastDefinition('Numbers = List(Integer)\nf = (n: Numbers) -> Integer => n.length()\nr = f([1 2 3])')).to.equal('3');
@@ -8609,7 +8609,7 @@ r = (x: Integer) => double(x)`)).to.equal('(x: Integer) -> Integer');
 		// Umgebungsaufbau scheitern: myFn trägt weder literal noch einen Runtime-Export-Namen.
 		expect(typeOfLastDefinition(`myFn = native(
 	(a: Integer) -> Integer
-	§js
+	js§
 		(a) => a
 	§
 )
@@ -9892,3 +9892,104 @@ f = () => make(1).mapDictionary((value key) => key)`, []);
 });
 
 //#endregion KeyOf
+
+//#region Regex
+
+describe('Regex', () => {
+	it('ein regex-Literal trägt die Gruppen seines Patterns', () => {
+		expectLastTypeString('p = regex§^(?<year>[0-9]{4})(-(?<day>[0-9]{2}))?$§', 'Regex(year _? day?)');
+	});
+	it('ein regex-Literal ohne Gruppen', () => {
+		expectLastTypeString('p = regex§^abc$§', 'Regex()');
+	});
+	it('ein Regex ohne Gruppen und eins mit einer unbenannten Gruppe sind verschiedene Typen', () => {
+		expectLastTypeString('empty = regex§a§\np = regex§(a)§', 'Regex(_)');
+	});
+	it('ein benanntes Capture ist Text', () => {
+		expectLastTypeString('p = regex§^(?<year>[0-9]{4})$§\nC = TypeOf(p)/NamedCaptures', 'TypeOf([year: Text])');
+	});
+	it('ein optionales benanntes Capture kann Empty sein', () => {
+		expectLastTypeString('p = regex§^(?<year>[0-9]{4})?$§\nC = TypeOf(p)/NamedCaptures', 'TypeOf([year: Or(Empty Text)])');
+	});
+	it('ohne benannte Gruppen sind die benannten Captures Empty', () => {
+		expectLastTypeString('p = regex§^(a)$§\nC = TypeOf(p)/NamedCaptures', 'TypeOf(Empty)');
+	});
+	it('matchRegex liefert die Captures des Patterns', () => {
+		expectLastTypeString('p = regex§^(?<year>[0-9]{4})$§\nf = (text: Text) => matchRegex(text p)', `(text: Text) -> Or(
+  Empty
+  [
+    namedCaptures: [year: Text]
+    unnamedCaptures: [Text Text]
+  ]
+)`);
+	});
+	it('ein Tippfehler im Gruppennamen ist ein Fehler', () => {
+		expectErrorCodes(`p = regex§^(?<year>[0-9]{4})$§
+f = (text: Text) => ?(matchRegex(text p))
+	([]) => §§
+	(captures: Any) => captures/namedCaptures/yaer`, [ErrorCode.dereferenceFailed]);
+	});
+	it('die Captures nach Position sind ein Tupel aus Match und Gruppen', () => {
+		expectLastTypeString(`p = regex§^(a)(b)?$§
+f = (text: Text) => ?(matchRegex(text p))
+	([]) => []
+	(captures: Any) => captures/unnamedCaptures`, '(text: Text) -> Or(Empty [Text Text Or(Empty Text)])');
+	});
+	it('ein interpolierter Text ist ein Fehler', () => {
+		expectErrorCodes('prefix = §a§\np = regex§^§(prefix)§', [ErrorCode.regexInterpolationNotRegex]);
+	});
+	it('ein interpolierter Wert vom Typ Any ist ein Fehler', () => {
+		expectErrorCodes('f = (x: Any) => regex§^§(x)§', [ErrorCode.regexInterpolationNotRegex]);
+	});
+	it('Text kommt über escapeRegex hinein', () => {
+		expectLastTypeString('prefix = §a.b§\np = regex§^§(escapeRegex(prefix))(?<rest>.*)$§', 'Regex(rest)');
+	});
+	it('ein interpoliertes Regex bringt seine Gruppen mit', () => {
+		expectLastTypeString('inner = regex§(?<a>x)§\np = regex§^§(inner)?(b)$§', 'Regex(a? _)');
+	});
+	it('ein interpoliertes Regex aus parseRegex ergibt Or(Regex Error)', () => {
+		expectLastTypeString(`f = (text: Text) => ?(parseRegex(text))
+	(failure: Error) => failure
+	(inner: Regex) => regex§^§(inner)$§`, '(text: Text) -> Or(Error Regex)');
+	});
+	it('ein ungültiges Pattern ist ein Fehler und ergibt den allgemeinen Regex', () => {
+		expectLastTypeString('p = regex§(a§', 'Regex', [{
+			code: ErrorCode.invalidRegex,
+			message: 'Invalid regular expression: /(a/: Unterminated group',
+			startRowIndex: 0,
+			startColumnIndex: 4,
+			endRowIndex: 0,
+			endColumnIndex: 13,
+		}]);
+	});
+	it('ein Pattern in einer Zeichenklasse ist ein Fehler an der Interpolation', () => {
+		expectLastTypeString('inner = regex§x§\np = regex§[§(inner)]§', 'Regex()', [{
+			code: ErrorCode.invalidRegexInterpolationPosition,
+			message: 'A pattern can not be interpolated in a character class.',
+			startRowIndex: 1,
+			startColumnIndex: 13,
+			endRowIndex: 1,
+			endColumnIndex: 18,
+		}]);
+	});
+	it('ein doppelter Gruppenname über Teilmuster hinweg ist ein Fehler', () => {
+		expectErrorCodes('inner = regex§(?<a>x)§\np = regex§(?<a>y)§(inner)§', [ErrorCode.duplicateRegexGroupName]);
+	});
+	it('jedes Regex passt zum allgemeinen', () => {
+		expectErrorCodes('p: Regex = regex§(?<a>x)§', []);
+	});
+	it('ein Regex mit anderen Gruppen passt nicht', () => {
+		expectErrorCodes('p: TypeOf(regex§(?<a>x)§) = regex§(?<b>x)§', [ErrorCode.definitionTypeMismatch]);
+	});
+	it('ein Regex mit Pflichtgruppe passt, wo die Gruppe optional ist', () => {
+		expectErrorCodes('p: TypeOf(regex§(?<a>x)?§) = regex§(?<a>x)§', []);
+	});
+	it('der allgemeine Regex hat optionale Captures nach Position', () => {
+		expectLastTypeString('C = Regex/UnnamedCaptures', 'TypeOf(List(Or(Empty Text)))');
+	});
+	it('der allgemeine Regex hat optionale benannte Captures', () => {
+		expectLastTypeString('C = Regex/NamedCaptures', 'TypeOf(Or(Empty Dictionary(Or(Empty Text))))');
+	});
+});
+
+//#endregion Regex
