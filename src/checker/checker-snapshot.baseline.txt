@@ -318,8 +318,8 @@ myVarIsText: Invalid
   error 1050 at 45:3 Expected a bracket, number, text or reference.
   error 1102 at 50:14 Unexpected '<'. Expected end of row.
   error 2103 at 48:1 definition not allowed for valueExpression
-  error 1000 at 59:23 Unexpected character: ) while looking for: (
-  error 1000 at 59:44 Unexpected character: ) while looking for: (
+  error 1120 at 59:19 A function call in a chain needs an argument list, e.g. .length().
+  error 1120 at 59:38 A function call in a chain needs an argument list, e.g. .length().
   error 3200 at 8:1 myVar is already defined
   error 3200 at 10:1 myVar is already defined
   error 3200 at 29:1 myVar is already defined

@@ -108,6 +108,16 @@ Optional `jul format [--write]` in der CLI.
 
 Bench vor und nach Schritt 1, `multilineBlock` liegt im heißen Pfad.
 
+## Aufrufketten (erledigt)
+
+Dasselbe Muster für mehrzeilige Aufrufketten (`mehrzeilige-aufrufkette-plan.md`): Ein Umbruch
+direkt hinter der Basis (alles vor dem ersten `.`) macht die Kette mehrzeilig, jedes Glied in
+einer eigenen Zeile, eine Ebene tiefer als die Zeile, in der die Kette beginnt. Sonst stehen alle
+Glieder in der Zeile der Basis. Kommentarzeilen zwischen den Gliedern bleiben erhalten und
+erzwingen die mehrzeilige Form, Leerzeilen fallen weg. Ein Glied mit mehrzeiligem Argument wird mit
+seinen Folgezeilen verschoben. Nur beim Formatieren des ganzen Dokuments, `FormatOptions.at` meint
+weiterhin eine Klammerliste.
+
 ## Später nach demselben Muster
 
 - JUL1104 Windows-Zeilenende: `\r` entfernen.

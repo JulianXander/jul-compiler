@@ -159,4 +159,43 @@ describe('Formatter', () => {
 		expect(getFormatEdits('x = [1 2]', 'dummy.jul')).to.deep.equal([]);
 	});
 	//#endregion Edits
+
+	//#region Aufrufkette
+	it('Kette: Umbruch hinter der Basis bricht jedes Glied um', () => {
+		expectFormat('x = arr\n\t.filter(a).map(b)', 'x = arr\n\t.filter(a)\n\t.map(b)');
+	});
+	it('Kette: ohne Umbruch hinter der Basis wird sie zusammengezogen', () => {
+		expectFormat('x = arr.filter(a)\n\t.map(b)', 'x = arr.filter(a).map(b)');
+	});
+	it('Kette: falsch eingerückte Glieder', () => {
+		expectFormat('f = (arr) =>\n\tx = arr\n\t.filter(a)\n\t\t\t.map(b)\n\tx', 'f = (arr) =>\n\tx = arr\n\t\t.filter(a)\n\t\t.map(b)\n\tx');
+	});
+	it('Kette: Leerzeile zwischen Gliedern fällt weg', () => {
+		expectFormat('x = arr\n\t.filter(a)\n\n\t.map(b)', 'x = arr\n\t.filter(a)\n\t.map(b)');
+	});
+	it('Kette: Kommentarzeile bleibt und wird eingerückt', () => {
+		expectFormat('x = arr\n\t.filter(a)\n# c\n\t.map(b)', 'x = arr\n\t.filter(a)\n\t# c\n\t.map(b)');
+	});
+	it('Kette: Kommentarzeile verhindert das Zusammenziehen', () => {
+		expectFormat('x = arr.filter(a)\n\t# c\n\t.map(b)', 'x = arr\n\t.filter(a)\n\t# c\n\t.map(b)');
+	});
+	it('Kette: Glied mit mehrzeiligem Argument wird mit eingerückt', () => {
+		expectFormat('x = arr.map(\n\t(v) =>\n\t\tv\n)\n\t.filter(b)', 'x = arr.map(\n\t(v) =>\n\t\tv\n).filter(b)');
+	});
+	it('Kette: Glied mit mehrzeiligem Argument beim Umbrechen', () => {
+		expectFormat('x = arr\n\t.filter(b).map(\n\t\t(v) =>\n\t\t\tv\n\t)', 'x = arr\n\t.filter(b)\n\t.map(\n\t\t(v) =>\n\t\t\tv\n\t)');
+	});
+	it('Kette: Glied mit Verschachtelung', () => {
+		expectFormat('x = load(p)/items\n\t.find(isMain)/name.length()', 'x = load(p)/items\n\t.find(isMain)/name\n\t.length()');
+	});
+	it('Kette: Kette in einem Argument', () => {
+		expectFormat('x = arr\n\t.map(b.f(c)\n\t\t.g(d))', 'x = arr\n\t.map(b.f(c).g(d))');
+	});
+	it('Kette: in Form bleibt sie unverändert', () => {
+		expectFormat('x = arr\n\t.filter(a)\n\t# c\n\t.map(b)\ny = arr.filter(a).map(b)');
+	});
+	it('Kette: beim Tippen ohne Funktionsnamen unverändert', () => {
+		expectFormat('x = arr.filter(a)\n\t.');
+	});
+	//#endregion Aufrufkette
 });

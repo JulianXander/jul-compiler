@@ -1665,25 +1665,75 @@ function simpleExpressionBaseParser(
 	}
 	const parsed1 = baseResult.parsed!;
 	// Kette aus Verschachtelung (/), Aufruf und Infix-Aufruf, so oft es passt. Ein Fehlschlag
-	// beendet die Kette ohne Folgen, die Fehler des Versuchs gehen verloren.
+	// innerhalb einer Zeile beendet die Kette ohne Folgen, die Fehler des Versuchs gehen verloren.
+	// Am Zeilenende kann ein Infix-Aufruf die Kette in der nächsten Zeile fortsetzen.
 	let endRowIndex = baseResult.endRowIndex;
 	let endColumnIndex = baseResult.endColumnIndex;
 	let mergedErrors = baseResult.errors;
 	const parsed2: SimpleExpressionChainLink[] = [];
+	/** Die Infix-Aufrufe der Kette, für die Regel „ein Glied pro Zeile“. */
+	const infixLinks: { startsRow: boolean; startRowIndex: number; startColumnIndex: number; endRowIndex: number; endColumnIndex: number; }[] = [];
+	/** Tiefe der Zeile des aktuellen Glieds einer Folgezeile, undefined in der Zeile der Basis. */
+	let linkRowIndent: number | undefined;
 	while (endRowIndex < rows.length) {
 		const row = rows[endRowIndex]!;
+		if (endColumnIndex === row.length) {
+			const continuation = findChainContinuation(rows, endRowIndex, indent);
+			if (!continuation) {
+				break;
+			}
+			mergedErrors = mergeErrors(mergedErrors, continuation.errors);
+			linkRowIndent = continuation.columnIndex;
+			const linkResult = infixFunctionArgumentsParser(rows, continuation.rowIndex, continuation.columnIndex, linkRowIndent);
+			mergedErrors = mergeErrors(mergedErrors, linkResult.errors);
+			endRowIndex = linkResult.endRowIndex;
+			endColumnIndex = linkResult.endColumnIndex;
+			parsed2.push(linkResult.parsed!);
+			infixLinks.push({
+				startsRow: true,
+				startRowIndex: continuation.rowIndex,
+				startColumnIndex: continuation.columnIndex,
+				endRowIndex: endRowIndex,
+				endColumnIndex: endColumnIndex,
+			});
+			continue;
+		}
 		const character = row[endColumnIndex];
+		const linkIndent = linkRowIndent ?? indent;
 		const linkResult: ParserResult<SimpleExpressionChainLink> | undefined = character === '/'
-			? nestedReferenceKeyParser(rows, endRowIndex, endColumnIndex, indent)
+			? nestedReferenceKeyParser(rows, endRowIndex, endColumnIndex, linkIndent)
 			: character === '('
-				? functionArgumentsParser(rows, endRowIndex, endColumnIndex, indent)
+				? functionArgumentsParser(rows, endRowIndex, endColumnIndex, linkIndent)
 				: character === '.'
-					? infixFunctionArgumentsParser(rows, endRowIndex, endColumnIndex, indent)
+					? infixFunctionArgumentsParser(rows, endRowIndex, endColumnIndex, linkIndent)
 					: undefined;
 		if (!linkResult?.hasParsed) {
+			if (linkRowIndent !== undefined && character === '(') {
+				// Die Argumentliste eines Glieds in einer Folgezeile ist kaputt (etwa eine mehrzeilige
+				// Liste ohne schließende Klammer). Das Glied bleibt mit der Meldung im Baum, die Zeilen
+				// der Liste werden übersprungen, damit die Kette mit dem nächsten Glied weiterläuft.
+				// Scheitert die Argumentliste direkt hinter einem Infix-Aufruf, hat dieser ihre Fehler
+				// schon übernommen.
+				const lastLink = parsed2[parsed2.length - 1];
+				if (!(lastLink?.type === 'infixFunctionArgs' && !lastLink.arguments)) {
+					mergedErrors = mergeErrors(mergedErrors, linkResult?.errors);
+				}
+				endRowIndex = getLastDeeperRowIndex(rows, endRowIndex, linkRowIndent);
+				endColumnIndex = rows[endRowIndex]!.length;
+				continue;
+			}
 			break;
 		}
 		mergedErrors = mergeErrors(mergedErrors, linkResult.errors);
+		if (character === '.') {
+			infixLinks.push({
+				startsRow: false,
+				startRowIndex: endRowIndex,
+				startColumnIndex: endColumnIndex,
+				endRowIndex: linkResult.endRowIndex,
+				endColumnIndex: linkResult.endColumnIndex,
+			});
+		}
 		endRowIndex = linkResult.endRowIndex;
 		endColumnIndex = linkResult.endColumnIndex;
 		parsed2.push(linkResult.parsed!);
@@ -1691,6 +1741,21 @@ function simpleExpressionBaseParser(
 	const errors = mergedErrors
 		? [...mergedErrors]
 		: [];
+	if (infixLinks.some(link => link.startsRow)) {
+		// Sobald die Kette umbricht, steht jedes Glied in einer eigenen Zeile.
+		for (const link of infixLinks) {
+			if (!link.startsRow) {
+				errors.push({
+					code: ErrorCode.multipleChainLinksInRow,
+					message: 'Each link of a multiline call chain must be on its own row.',
+					startRowIndex: link.startRowIndex,
+					startColumnIndex: link.startColumnIndex,
+					endRowIndex: link.endRowIndex,
+					endColumnIndex: link.endColumnIndex,
+				});
+			}
+		}
+	}
 	let expression: SimpleExpression = parsed1;
 	if (parsed2.length) {
 		// (Nested Ref/Function Call) Chain
@@ -2118,7 +2183,6 @@ const textContentRegex = new RegExp('([^§]+|§§|§#)', 'y');
 //#endregion String
 
 /**
- * TODO multiline mit Kommentaren
  * Parst den Teil hinter dem . (infixFunctionToken)
  * Also FunctionReference und weitere Args, aber nicht das erste Arg vor dem .
  */
@@ -2154,6 +2218,29 @@ function infixFunctionArgumentsParser(
 	if (functionReferenceResult.hasParsed) {
 		endRowIndex = functionReferenceResult.endRowIndex;
 		endColumnIndex = functionReferenceResult.endColumnIndex;
+		if (rows[endRowIndex]![endColumnIndex] !== '(') {
+			// Ohne Argumentliste bleibt das Glied im Baum, die Kette läuft dahinter weiter.
+			errors.push({
+				code: ErrorCode.chainLinkArgumentsMissing,
+				message: 'A function call in a chain needs an argument list, e.g. .length().',
+				startRowIndex: functionReferenceResult.parsed!.startRowIndex,
+				startColumnIndex: functionReferenceResult.parsed!.startColumnIndex,
+				endRowIndex: endRowIndex,
+				endColumnIndex: endColumnIndex,
+			});
+			return {
+				hasParsed: true,
+				endRowIndex: endRowIndex,
+				endColumnIndex: endColumnIndex,
+				parsed: {
+					type: 'infixFunctionArgs',
+					infixFunctionReference: functionReferenceResult.parsed,
+					endRowIndex: endRowIndex,
+					endColumnIndex: endColumnIndex,
+				},
+				errors: errors,
+			};
+		}
 		const argumentsResult = functionArgumentsParser(rows, endRowIndex, endColumnIndex, indent);
 		if (argumentsResult.errors) {
 			errors.push(...argumentsResult.errors);
@@ -2516,6 +2603,105 @@ function findArrowLine(
 			arrow: arrow,
 			operandColumnIndex: operandColumnIndex,
 			indentErrors: errors,
+		};
+	}
+	return undefined;
+}
+
+/**
+ * Beginnt die Zeile ab columnIndex mit einem Glied einer Aufrufkette? Das ist ein `.`, auf das kein
+ * weiterer folgt (`...` ist ein Spread). Ein Name muss nicht folgen, damit beim Tippen von `.` ein
+ * Glied ohne Namen entsteht. Eine Zeile beginnt sonst nie mit `.`, deshalb ist so eine Zeile immer
+ * als Glied gemeint.
+ */
+function isChainLinkStart(row: string, columnIndex: number): boolean {
+	return row[columnIndex] === '.'
+		&& row[columnIndex + 1] !== '.';
+}
+
+function getTabCount(row: string): number {
+	let tabCount = 0;
+	while (row[tabCount] === '\t') {
+		tabCount++;
+	}
+	return tabCount;
+}
+
+/**
+ * Setzt sich die Kette eines Ausdrucks, der am Ende von rowIndex steht, in einer Folgezeile fort?
+ * Richtig ist ein Glied genau eine Ebene tiefer als indent, dazwischen Kommentarzeilen auf
+ * derselben Ebene. Abweichungen (Glied oder Kommentar auf anderer Tiefe, Leerzeilen) werden
+ * gemeldet, das Glied gehört trotzdem zur Kette: Eine Zeile mit `.` am Anfang ist nie etwas
+ * anderes. Eine Zeile flacher als indent gehört zu einem umschließenden Block.
+ */
+function findChainContinuation(
+	rows: string[],
+	rowIndex: number,
+	indent: number,
+): { rowIndex: number; columnIndex: number; errors?: CompilerError[]; } | undefined {
+	// Vorabtest ohne Schleife für den Regelfall: Die nächste Zeile ist weder Glied noch Kommentar
+	// noch leer.
+	const nextRow = rows[rowIndex + 1];
+	if (nextRow === undefined) {
+		return undefined;
+	}
+	const nextTabCount = getTabCount(nextRow);
+	if (nextRow !== '' && nextRow[nextTabCount] !== '.' && nextRow[nextTabCount] !== '#') {
+		return undefined;
+	}
+	const linkIndent = indent + 1;
+	let firstEmptyRowIndex: number | undefined;
+	let lastEmptyRowIndex: number | undefined;
+	const indentErrors: CompilerError[] = [];
+	for (let currentRowIndex = rowIndex + 1; currentRowIndex < rows.length; currentRowIndex++) {
+		const row = rows[currentRowIndex]!;
+		if (row === '') {
+			firstEmptyRowIndex ??= currentRowIndex;
+			lastEmptyRowIndex = currentRowIndex;
+			continue;
+		}
+		const tabCount = getTabCount(row);
+		if (tabCount < indent) {
+			return undefined;
+		}
+		const isComment = row[tabCount] === '#';
+		if (!isComment && !isChainLinkStart(row, tabCount)) {
+			return undefined;
+		}
+		if (tabCount !== linkIndent) {
+			indentErrors.push({
+				code: ErrorCode.chainLinkIndentation,
+				message: isComment
+					? 'A comment between call chain links must be indented like the links, one level deeper than the start of the expression.'
+					: tabCount === indent
+						? 'A call chain link must be indented one level deeper than the start of the expression.'
+						: `Call chain link is indented ${tabCount - indent} levels deeper than the start of the expression, expected one level.`,
+				startRowIndex: currentRowIndex,
+				startColumnIndex: 0,
+				endRowIndex: currentRowIndex,
+				endColumnIndex: tabCount,
+			});
+		}
+		if (isComment) {
+			continue;
+		}
+		const errors = firstEmptyRowIndex === undefined
+			? indentErrors
+			: [
+				{
+					code: ErrorCode.emptyRowInChain,
+					message: 'A blank line ends the call chain. Remove the blank line before the link.',
+					startRowIndex: firstEmptyRowIndex,
+					startColumnIndex: 0,
+					endRowIndex: lastEmptyRowIndex!,
+					endColumnIndex: 0,
+				},
+				...indentErrors,
+			];
+		return {
+			rowIndex: currentRowIndex,
+			columnIndex: tabCount,
+			errors: errors.length ? errors : undefined,
 		};
 	}
 	return undefined;
@@ -3132,6 +3318,24 @@ function checkOrphanArrowLine<T>(
 	let arrowColumnIndex = startColumnIndex;
 	while (row[arrowColumnIndex] === '\t') {
 		arrowColumnIndex++;
+	}
+	if (isChainLinkStart(row, arrowColumnIndex)) {
+		// Ein Glied einer Aufrufkette, das kein Ausdruck darüber aufgenommen hat: erste Zeile eines
+		// Blocks, unter einer Zeile ohne Ausdruck am Ende oder flacher als der Ausdruck darüber.
+		const lastRowIndex = getLastDeeperRowIndex(rows, startRowIndex, arrowColumnIndex);
+		return {
+			hasParsed: false,
+			endRowIndex: lastRowIndex,
+			endColumnIndex: rows[lastRowIndex]!.length,
+			errors: [{
+				code: ErrorCode.chainLinkWithoutExpression,
+				message: 'A call chain link must follow an expression on the row above.',
+				startRowIndex: startRowIndex,
+				startColumnIndex: arrowColumnIndex,
+				endRowIndex: startRowIndex,
+				endColumnIndex: row.length,
+			}],
+		};
 	}
 	if (!getArrowAt(row, arrowColumnIndex)) {
 		return parser(rows, startRowIndex, startColumnIndex, indent);

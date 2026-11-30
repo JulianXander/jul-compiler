@@ -780,10 +780,10 @@ describe('Parser', () => {
 		expectParse('a = x.import', {
 			errors: [
 				{
-					code: ErrorCode.endOfCode,
-					message: 'End of code reached while looking for (',
+					code: ErrorCode.chainLinkArgumentsMissing,
+					message: 'A function call in a chain needs an argument list, e.g. .length().',
 					startRowIndex: 0,
-					startColumnIndex: 12,
+					startColumnIndex: 6,
 					endRowIndex: 0,
 					endColumnIndex: 12,
 				},
@@ -2153,3 +2153,212 @@ describe('Parser default-Export', () => {
 	it('JSON mit {} hat einen default-Export', () => expectHasDefaultExport('{}', 'a.json', true));
 	it('yaml hat einen default-Export', () => expectHasDefaultExport('a: b', 'a.yaml', true));
 });
+
+//#region Mehrzeilige Aufrufkette
+
+const expectChain = reportAtCaller((code: string, { equivalentTo, errors, check }: {
+	/** Gleiche AST-Struktur wie diese Form, Positionen und parent ausgenommen. */
+	equivalentTo?: string;
+	/** Genau diese Fehler, je Code, Zeile und Spalte des Beginns. */
+	errors?: [code: ErrorCode, row: number, column: number][];
+	/** Zusätzliche Prüfung am ersten Ausdruck. */
+	check?: (expression: ParseExpression) => void;
+} = {}) => {
+	const parsed = parseCode(code, 'dummy.jul').syntax;
+	expect(parsed.errors.map(error => [error.code, error.startRowIndex, error.startColumnIndex])).to.deep.equal(errors ?? []);
+	if (equivalentTo !== undefined) {
+		const equivalent = parseCode(equivalentTo, 'dummy.jul').syntax;
+		expect(equivalent.errors, 'Entsprechung muss fehlerfrei sein').to.deep.equal([]);
+		expect(stripPositions(parsed.expressions)).to.deep.equal(stripPositions(equivalent.expressions));
+	}
+	if (check) {
+		check(parsed.expressions![0]!);
+	}
+});
+
+/** Namen der Infix-Aufrufe einer Kette, vom ersten bis zum letzten Glied. */
+function chainFunctionNames(expression: ParseValueExpression | undefined): (string | undefined)[] {
+	const names: (string | undefined)[] = [];
+	let current = expression;
+	while (current?.type === 'functionCall' && current.prefixArgument) {
+		const functionExpression = current.functionExpression;
+		names.unshift(functionExpression?.type === 'reference' ? functionExpression.name.name : undefined);
+		current = current.prefixArgument;
+	}
+	return names;
+}
+
+describe('Mehrzeilige Aufrufkette', () => {
+	it('drei Glieder', () => {
+		expectChain('x = arr\n\t.filter(a)\n\t.filter(b)\n\t.map(c)', {
+			equivalentTo: 'x = arr.filter(a).filter(b).map(c)',
+		});
+	});
+	it('Positionen reichen über die Zeilen', () => {
+		expectChain('x = arr\n\t.filter(a)\n\t.map(b)', {
+			check: expression => {
+				const value = definedValue(expression);
+				expect([value.startRowIndex, value.startColumnIndex, value.endRowIndex, value.endColumnIndex]).to.deep.equal([0, 4, 2, 8]);
+			},
+		});
+	});
+	it('Definition im Funktionsrumpf', () => {
+		expectChain('f = (arr) =>\n\tx = arr\n\t\t.filter(a)\n\t\t.map(b)\n\tx', {
+			equivalentTo: 'f = (arr) =>\n\tx = arr.filter(a).map(b)\n\tx',
+		});
+	});
+	it('letzte Zeile eines Funktionsrumpfs', () => {
+		expectChain('f = (arr) =>\n\tarr\n\t\t.filter(a)', {
+			equivalentTo: 'f = (arr) =>\n\tarr.filter(a)',
+		});
+	});
+	it('Basis mit Verschachtelung und Aufruf, Glied mit Verschachtelung', () => {
+		expectChain('x = load(p)/items\n\t.find(isMain)/name\n\t.length()', {
+			equivalentTo: 'x = load(p)/items.find(isMain)/name.length()',
+		});
+	});
+	it('Kommentarzeile zwischen zwei Gliedern', () => {
+		expectChain('x = arr\n\t.filter(a)\n\t# .filter(b)\n\t.map(c)', {
+			equivalentTo: 'x = arr.filter(a).map(c)',
+		});
+	});
+	it('Kommentarzeile hinter dem letzten Glied gehört zum Block', () => {
+		expectChain('x = arr\n\t.filter(a)\n# Beschreibung\ny = 1', {
+			equivalentTo: 'x = arr.filter(a)\n# Beschreibung\ny = 1',
+		});
+	});
+	it('Leerzeile hinter dem letzten Glied beendet die Kette', () => {
+		expectChain('x = arr\n\t.filter(a)\n\ny = 1', {
+			equivalentTo: 'x = arr.filter(a)\n\ny = 1',
+		});
+	});
+	it('mehrzeiliges Argument mit folgendem Glied', () => {
+		expectChain('x = arr\n\t.map(\n\t\t(v) =>\n\t\t\tv\n\t)\n\t.filter(b)', {
+			equivalentTo: 'x = arr.map(\n\t(v) =>\n\t\tv\n).filter(b)',
+		});
+	});
+	it('Basis über mehrere Zeilen', () => {
+		expectChain('x = [\n\t1\n]\n\t.map(f)', {
+			equivalentTo: 'x = [\n\t1\n].map(f)',
+		});
+	});
+	it('Feld einer mehrzeiligen Liste', () => {
+		expectChain('x = [\n\tarr\n\t\t.filter(a)\n\tb\n]', {
+			equivalentTo: 'x = [\n\tarr.filter(a)\n\tb\n]',
+		});
+	});
+	it('Rumpf eines Branchs', () => {
+		expectChain('f = (v) =>\n\t?(v)\n\t\t(a: Integer) => a\n\t\t\t.add(1)\n\t\t(a: Text) => a', {
+			equivalentTo: 'f = (v) =>\n\t?(v)\n\t\t(a: Integer) => a.add(1)\n\t\t(a: Text) => a',
+		});
+	});
+	it('in einer einzeiligen Argumentliste', () => {
+		expectChain('x = f(arr\n\t.filter(a)\n\t.map(b))', {
+			equivalentTo: 'x = f(arr.filter(a).map(b))',
+		});
+	});
+	it('Spread in der Folgezeile einer mehrzeiligen Liste bleibt ein Feld', () => {
+		expectChain('x = [\n\ta\n\t...b\n]', {
+			check: expression => {
+				expect(argumentCount(definedValue(expression) as BracketedExpression)).to.equal(2);
+			},
+		});
+	});
+
+	//#region Fehler
+	it('Glied in der Zeile der Basis', () => {
+		expectChain('x = arr.filter(a)\n\t.map(b)', {
+			errors: [[ErrorCode.multipleChainLinksInRow, 0, 7]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('zwei Glieder in einer Folgezeile', () => {
+		expectChain('x = arr\n\t.filter(a).map(b)', {
+			errors: [[ErrorCode.multipleChainLinksInRow, 1, 11]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('Glied auf der Ebene des Ausdrucks hängt am Ausdruck', () => {
+		expectChain('f = (arr) =>\n\tx = arr\n\t.filter(a)\n\tx', {
+			errors: [[ErrorCode.chainLinkIndentation, 2, 0]],
+			check: expression => {
+				const body = (definedValue(expression) as ParseFunctionLiteral).body!;
+				expect(body.length).to.equal(2);
+				expect(chainFunctionNames((body[0] as ParseSingleDefinition).value)).to.deep.equal(['filter']);
+			},
+		});
+	});
+	it('Glied zwei Ebenen tiefer', () => {
+		expectChain('x = arr\n\t\t.filter(a)', {
+			errors: [[ErrorCode.chainLinkIndentation, 1, 0]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter']),
+		});
+	});
+	it('Kommentarzeile auf falscher Tiefe zwischen zwei Gliedern', () => {
+		expectChain('x = arr\n\t.filter(a)\n# c\n\t.map(b)', {
+			errors: [[ErrorCode.chainLinkIndentation, 2, 0]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('Leerzeile zwischen zwei Gliedern', () => {
+		expectChain('x = arr\n\t.filter(a)\n\n\t.map(b)', {
+			errors: [[ErrorCode.emptyRowInChain, 2, 0]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('Leerzeile und Kommentarzeile zwischen zwei Gliedern', () => {
+		expectChain('x = arr\n\t.filter(a)\n\n\t# c\n\t.map(b)', {
+			errors: [[ErrorCode.emptyRowInChain, 2, 0]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('Glied als erste Zeile eines Funktionsrumpfs', () => {
+		expectChain('f = (arr) =>\n\t.filter(a)\n\tarr', {
+			errors: [[ErrorCode.chainLinkWithoutExpression, 1, 1]],
+		});
+	});
+	it('Glied unter einem Branching', () => {
+		expectChain('f = (v) =>\n\t?(v)\n\t\t.add(1)\n\t\t(a: Integer) => a', {
+			errors: [[ErrorCode.chainLinkWithoutExpression, 2, 2]],
+		});
+	});
+	it('Glied flacher als der Ausdruck darüber', () => {
+		expectChain('f = (v) =>\n\t?(v)\n\t\t(a: Integer) =>\n\t\t\ta\n\t\t.add(1)', {
+			errors: [[ErrorCode.chainLinkWithoutExpression, 4, 2]],
+		});
+	});
+	it('mehrzeilige Argumentliste ohne schließende Klammer, danach ein Glied', () => {
+		expectChain('x = arr\n\t.map(\n\t\ta\n\t.filter(b)', {
+			// Die Meldung kommt aus der mehrzeiligen Klammerliste, die eine fehlende Klammer noch
+			// nicht als solche erkennt. Hier zählt, dass sie nur einmal kommt und die Kette weiterläuft.
+			errors: [[ErrorCode.unexpectedCharacter, 3, 1]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['map', 'filter']),
+		});
+	});
+	it('Glied ohne Argumentliste am Zeilenende', () => {
+		expectChain('x = a.filter', {
+			errors: [[ErrorCode.chainLinkArgumentsMissing, 0, 6]],
+		});
+	});
+	it('Glied ohne Argumentliste, Kette läuft weiter', () => {
+		expectChain('x = a.filter.map(b)', {
+			errors: [[ErrorCode.chainLinkArgumentsMissing, 0, 6]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('Glied ohne Argumentliste in einer Folgezeile', () => {
+		expectChain('x = arr\n\t.filter\n\t.map(b)', {
+			errors: [[ErrorCode.chainLinkArgumentsMissing, 1, 2]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal(['filter', 'map']),
+		});
+	});
+	it('beim Tippen: Punkt ohne Namen in einer Folgezeile', () => {
+		expectChain('x = arr\n\t.', {
+			errors: [[ErrorCode.invalidName, 1, 2]],
+			check: expression => expect(chainFunctionNames(definedValue(expression))).to.deep.equal([undefined]),
+		});
+	});
+	//#endregion Fehler
+});
+
+//#endregion Mehrzeilige Aufrufkette

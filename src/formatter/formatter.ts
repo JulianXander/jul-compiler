@@ -9,6 +9,9 @@ import { forEachChild, ParseExpression, PositionedExpression } from '../syntax-t
  *   Klammer direkt hinter dem letzten Feld.
  * Ein Feld mit Blockrumpf (Lambda, Branching) erzwingt die mehrzeilige Form, weil es keine
  * einzeilige gibt. Felder werden wörtlich aus dem Quelltext übernommen und nur ein- oder ausgerückt.
+ *
+ * Aufrufketten nach demselben Muster: Ein Umbruch hinter der Basis (alles vor dem ersten `.`) macht
+ * sie mehrzeilig, ein Glied je Zeile, sonst stehen alle Glieder in der Zeile der Basis.
  */
 
 //#region API
@@ -143,12 +146,32 @@ interface Region {
 function getPassEdits(rows: string[], expressions: ParseExpression[], region: Region | undefined): FormatEdit[] {
 	const edits: FormatEdit[] = [];
 	let addedRowCount = 0;
+	/** Knoten innerhalb einer schon betrachteten Kette, sie sind kein eigener Kettenanfang. */
+	const chainNodes = new Set<PositionedExpression>();
 	const visit = (expression: PositionedExpression): undefined => {
 		if (region && !isInRegion(expression, region)) {
 			if (overlapsRegion(expression, region)) {
 				forEachChild(expression, visit);
 			}
 			return undefined;
+		}
+		// Ketten nur beim Formatieren des ganzen Dokuments, FormatOptions.at meint eine Klammerliste.
+		if (!region && !chainNodes.has(expression)) {
+			const chain = getChain(expression);
+			if (chain) {
+				chain.nodes.forEach(node => chainNodes.add(node));
+				const newText = renderChain(expression, chain, rows);
+				if (newText !== undefined) {
+					edits.push({
+						startRowIndex: expression.startRowIndex,
+						startColumnIndex: expression.startColumnIndex,
+						endRowIndex: expression.endRowIndex,
+						endColumnIndex: expression.endColumnIndex,
+						newText: newText,
+					});
+					return undefined;
+				}
+			}
 		}
 		if (isBracketList(expression, rows)) {
 			const forceMultiline = !!region?.multiline
@@ -493,6 +516,120 @@ function hasBlockBody(field: PositionedExpression): boolean {
 }
 
 //#endregion Klammerliste
+
+//#region Aufrufkette
+
+/**
+ * Ein Infix-Aufruf einer Kette, vom `.` bis vor den nächsten `.` bzw. bis zum Ende der Kette, also
+ * samt `/key` und `(args)` dahinter.
+ */
+interface ChainLink {
+	startRowIndex: number;
+	startColumnIndex: number;
+	endRowIndex: number;
+	endColumnIndex: number;
+}
+
+interface Chain {
+	/** Alles vor dem ersten `.`. */
+	base: PositionedExpression;
+	links: ChainLink[];
+	/** Die Knoten der Kette unterhalb des obersten. */
+	nodes: PositionedExpression[];
+}
+
+/**
+ * Die Kette, deren oberster Knoten expression ist, undefined ohne Infix-Aufruf oder wenn einem
+ * Glied der Funktionsname fehlt (beim Tippen).
+ */
+function getChain(expression: PositionedExpression): Chain | undefined {
+	const infixCalls: (PositionedExpression & { prefixArgument: PositionedExpression; functionExpression: PositionedExpression; })[] = [];
+	const nodes: PositionedExpression[] = [];
+	let current: PositionedExpression | undefined = expression;
+	while (current) {
+		if (current !== expression) {
+			nodes.push(current);
+		}
+		if (current.type === 'functionCall') {
+			if (current.prefixArgument) {
+				if (!current.functionExpression) {
+					return undefined;
+				}
+				infixCalls.unshift(current as typeof infixCalls[number]);
+				current = current.prefixArgument;
+				continue;
+			}
+			current = current.functionExpression;
+			continue;
+		}
+		if (current.type === 'nestedReference') {
+			current = current.source;
+			continue;
+		}
+		break;
+	}
+	const firstCall = infixCalls[0];
+	if (!firstCall) {
+		return undefined;
+	}
+	const links = infixCalls.map((call, index): ChainLink => {
+		const end = infixCalls[index + 1]?.prefixArgument ?? expression;
+		return {
+			startRowIndex: call.functionExpression.startRowIndex,
+			startColumnIndex: call.functionExpression.startColumnIndex - 1,
+			endRowIndex: end.endRowIndex,
+			endColumnIndex: end.endColumnIndex,
+		};
+	});
+	return {
+		base: firstCall.prefixArgument,
+		links: links,
+		nodes: nodes,
+	};
+}
+
+/**
+ * Neuer Text der Kette, undefined, wenn sie schon in ihrer Form steht oder sich nicht umstellen
+ * lässt. Ein Umbruch direkt hinter der Basis macht sie mehrzeilig: jedes Glied in einer eigenen
+ * Zeile, eine Ebene tiefer als die Zeile, in der die Kette beginnt. Sonst stehen alle Glieder direkt
+ * hinter der Basis. Kommentarzeilen zwischen den Gliedern bleiben erhalten und erzwingen die
+ * mehrzeilige Form, Leerzeilen fallen weg.
+ */
+function renderChain(expression: PositionedExpression, chain: Chain, rows: string[]): string | undefined {
+	const { base, links } = chain;
+	const indent = getTabCount(rows[expression.startRowIndex]!);
+	const linkIndentToken = getIndentToken(indent + 1);
+	const comments = links.map((link, index) => {
+		const previousEndRowIndex = index
+			? links[index - 1]!.endRowIndex
+			: base.endRowIndex;
+		return getGapLines(rows, previousEndRowIndex, link.startRowIndex, linkIndentToken)
+			.filter(line => line !== '');
+	});
+	const isMultiline = links[0]!.startRowIndex > base.endRowIndex
+		|| comments.some(lines => lines.length);
+	const baseText = getShiftedText(
+		{ ...base, startRowIndex: expression.startRowIndex, startColumnIndex: expression.startColumnIndex },
+		rows,
+		indent,
+	)!;
+	let text = baseText;
+	for (let index = 0; index < links.length; index++) {
+		const linkText = getShiftedText(links[index] as PositionedExpression, rows, isMultiline ? indent + 1 : indent);
+		if (linkText === undefined) {
+			return undefined;
+		}
+		text += isMultiline
+			? '\n' + comments[index]!.map(line => line + '\n').join('') + linkIndentToken + linkText
+			: linkText;
+	}
+	const originalText = getShiftedText(expression, rows, indent)!;
+	return text === originalText
+		? undefined
+		: text;
+}
+
+//#endregion Aufrufkette
 
 //#region Hilfsfunktionen
 

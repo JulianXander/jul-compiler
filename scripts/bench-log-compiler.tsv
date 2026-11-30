@@ -656,3 +656,9 @@
 2026-11-24 18:12:50	b3da4fb+	-	ADV-DEV-56627	yugioh	parse+check	5	22647.24	23629.81	23629.81	nach Fund 48: ueberzaehliges Feld mit Empty ist Fehler
 2026-11-24 18:12:50	b3da4fb+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1423.80	1455.43	1455.43	nach Fund 48: ueberzaehliges Feld mit Empty ist Fehler
 2026-11-24 18:12:50	b3da4fb+	-	ADV-DEV-56627	yugioh	parse	5	111.07	113.89	113.89	nach Fund 48: ueberzaehliges Feld mit Empty ist Fehler
+2026-11-30 11:00:43	2a6f012+	-	ADV-DEV-56627	yugioh	parse+check	5	23006.59	24604.55	24604.55	vor: mehrzeilige Aufrufkette
+2026-11-30 11:00:43	2a6f012+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1401.11	1579.23	1579.23	vor: mehrzeilige Aufrufkette
+2026-11-30 11:00:43	2a6f012+	-	ADV-DEV-56627	yugioh	parse	5	106.77	107.25	107.25	vor: mehrzeilige Aufrufkette
+2026-11-30 11:08:45	2a6f012+	-	ADV-DEV-56627	yugioh	parse+check	5	23662.18	24156.70	24156.70	nach: mehrzeilige Aufrufkette
+2026-11-30 11:08:45	2a6f012+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1353.96	1391.95	1391.95	nach: mehrzeilige Aufrufkette
+2026-11-30 11:08:45	2a6f012+	-	ADV-DEV-56627	yugioh	parse	5	104.86	107.15	107.15	nach: mehrzeilige Aufrufkette
