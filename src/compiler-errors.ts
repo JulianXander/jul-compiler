@@ -354,6 +354,11 @@ export enum ErrorCode {
 	 * billigen Test hergeben. Grund aus getBranchDispatchOrFallback (branch-dispatch.ts).
 	 */
 	branchingFallback = 5156,
+	/**
+	 * Ein Not(X) in einem And nimmt nichts heraus: X hat keinen Wert mit den übrigen Choices gemeinsam
+	 * (And(Float Not(0.5)), 0.5 ist eine Fraction). Meist ein Versehen im Typ.
+	 */
+	ineffectiveNot = 5157,
 	dereferenceFailed = 5160,
 	/**
 	 * Eine Definition nennt sich selbst, ohne dass ein datentragender Konstruktor dazwischenliegt.
@@ -501,6 +506,7 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.typeBranchHeadBinding]: { type: 'type', severity: 'error' },
 	[ErrorCode.isOutsideNativeSignature]: { type: 'type', severity: 'error' },
 	[ErrorCode.branchingFallback]: { type: 'type', severity: 'hint' },
+	[ErrorCode.ineffectiveNot]: { type: 'type', severity: 'warning' },
 	[ErrorCode.dereferenceFailed]: { type: 'type', severity: 'error' },
 	[ErrorCode.circularTypeDefinition]: { type: 'type', severity: 'error' },
 	[ErrorCode.regexInterpolationNotRegex]: { type: 'type', severity: 'error' },

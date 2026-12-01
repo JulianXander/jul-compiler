@@ -674,3 +674,6 @@
 2026-12-01 17:02:27	e85d219+	-	ADV-DEV-56627	yugioh	parse+check	5	21605.01	22540.62	22540.62	nach: Hinweis für _branch-Rückfall (nur mit Option)
 2026-12-01 17:02:27	e85d219+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1368.77	1417.97	1417.97	nach: Hinweis für _branch-Rückfall (nur mit Option)
 2026-12-01 17:02:27	e85d219+	-	ADV-DEV-56627	yugioh	parse	5	110.76	132.78	132.78	nach: Hinweis für _branch-Rückfall (nur mit Option)
+2026-12-01 19:20:14	ef36dc0+	-	ADV-DEV-56627	yugioh	parse+check	5	23767.89	24003.11	24003.11	nach: Warnung ineffectiveNot (JUL5157) bei And
+2026-12-01 19:20:14	ef36dc0+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1465.87	1497.79	1497.79	nach: Warnung ineffectiveNot (JUL5157) bei And
+2026-12-01 19:20:14	ef36dc0+	-	ADV-DEV-56627	yugioh	parse	5	115.41	127.80	127.80	nach: Warnung ineffectiveNot (JUL5157) bei And

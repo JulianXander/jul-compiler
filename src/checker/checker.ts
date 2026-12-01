@@ -4173,6 +4173,60 @@ function findUnproductiveSelfReference(
 
 //#region get Type from FunctionCall
 
+/**
+ * Warnung ineffectiveNot für jedes Not(X) in And(…), dessen X keinen Wert mit den übrigen Choices
+ * gemeinsam hat: Das Not nimmt dann nichts heraus (And(Float Not(0.5)), 0.5 ist eine Fraction).
+ * Nicht beurteilt wird, was erst am Aufrufort feststeht, und ein And aus lauter Not-Choices.
+ */
+function reportIneffectiveNots(
+	functionCall: ParseFunctionCall,
+	choiceTypes: CompileTimeType[],
+	errors: CompilerError[],
+): void {
+	if (choiceTypes.some(choiceType => isDeferredType(choiceType))) {
+		return;
+	}
+	const argumentExpressions = getWrittenArgumentExpressions(functionCall);
+	choiceTypes.forEach((choiceType, index) => {
+		const resolved = resolveAlias(choiceType);
+		if (resolved.julType !== 'not') {
+			return;
+		}
+		const otherTypes = choiceTypes.filter((_otherType, otherIndex) => otherIndex !== index);
+		if (!otherTypes.some(otherType => resolveAlias(otherType).julType !== 'not')) {
+			return;
+		}
+		const overlap = createNormalizedIntersectionType([...otherTypes, resolved.SourceType]);
+		if (resolveAlias(overlap).julType !== 'never') {
+			return;
+		}
+		const position: Positioned = argumentExpressions?.[index] ?? functionCall;
+		errors.push({
+			code: ErrorCode.ineffectiveNot,
+			message: `Not excludes nothing: ${typeToString(resolved.SourceType, 0, 1)} has no value in common with the other types of And.`,
+			startRowIndex: position.startRowIndex,
+			startColumnIndex: position.startColumnIndex,
+			endRowIndex: position.endRowIndex,
+			endColumnIndex: position.endColumnIndex,
+		});
+	});
+}
+
+/** Die Argumente eines Aufrufs in Reihenfolge (Empfänger zuerst), undefined bei Spread oder benannten Argumenten. */
+function getWrittenArgumentExpressions(functionCall: ParseFunctionCall): Positioned[] | undefined {
+	const args = functionCall.arguments;
+	if (args && args.type !== 'list') {
+		return undefined;
+	}
+	const values = args?.values ?? [];
+	if (values.some(value => value.type === 'spread')) {
+		return undefined;
+	}
+	return functionCall.prefixArgument
+		? [functionCall.prefixArgument, ...values]
+		: values;
+}
+
 function getReturnTypeFromFunctionCall(
 	functionCall: ParseFunctionCall,
 	functionExpression: SimpleExpression,
@@ -4228,7 +4282,9 @@ function getReturnTypeFromFunctionCall(
 					// TODO unknown?
 					return builtinAny;
 				}
-				return createCompileTimeTypeOfType(createNormalizedIntersectionType(argTypes.map(valueOf)));
+				const choiceTypes = argTypes.map(valueOf);
+				reportIneffectiveNots(functionCall, choiceTypes, errors);
+				return createCompileTimeTypeOfType(createNormalizedIntersectionType(choiceTypes));
 			}
 			case 'ElementAt': {
 				const argTypes = getAllArgTypes(boundArgsType);

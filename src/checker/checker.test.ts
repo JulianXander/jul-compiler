@@ -10070,3 +10070,48 @@ f = (value: Integer) :> Integer =>
 });
 
 //#endregion Hinweis branchingFallback
+
+//#region Warnung ineffectiveNot
+
+describe('Warnung ineffectiveNot', () => {
+	const getWarnings = (code: string): CompilerError[] => {
+		const parsed = parseCode(code, 'dummy.jul');
+		checkTypes(parsed, {});
+		return parsed.checked!.errors.filter(error => error.code === ErrorCode.ineffectiveNot);
+	};
+	// 0.5 ist eine Fraction, kein Float: das Not nimmt aus Float nichts heraus
+	it('Not einer Fraction neben Float', () => {
+		expectErrorCodes('T = And(Float Not(0.5))', [ErrorCode.ineffectiveNot]);
+	});
+	it('Not eines Floats neben Float wirkt', () => {
+		expectErrorCodes('T = And(Float Not(0.5f))', []);
+	});
+	it('Not einer anderen Laufzeitart', () => {
+		expectErrorCodes('T = And(Integer Not(Text))', [ErrorCode.ineffectiveNot]);
+	});
+	it('das Not vor den übrigen Choices', () => {
+		expectErrorCodes('T = And(Not(Text) Integer)', [ErrorCode.ineffectiveNot]);
+	});
+	it('Not einer Grenze wirkt', () => {
+		expectErrorCodes('T = And(PositiveInteger Not(GreaterInteger(5)))', []);
+	});
+	it('Not über einen Alias', () => {
+		expectErrorCodes('Excluded = Not(Text)\nT = And(Integer Excluded)', [ErrorCode.ineffectiveNot]);
+	});
+	it('ein Not, das alles herausnimmt, ist nicht wirkungslos', () => {
+		expectErrorCodes('T = And(Integer Not(Integer))', []);
+	});
+	it('nur Not-Choices: nichts, wogegen es wirken könnte', () => {
+		expectErrorCodes('T = And(Not(Text) Not(Integer))', []);
+	});
+	it('eine Grenze, die erst am Aufrufort feststeht, wird nicht beurteilt', () => {
+		expectErrorCodes('F = (n: Integer) => And(PositiveInteger Not(GreaterInteger(n)))', []);
+	});
+	it('Meldung und Position am Not', () => {
+		const warnings = getWarnings('T = And(Float Not(0.5))');
+		expect(warnings.map(warning => [warning.message, warning.startRowIndex, warning.startColumnIndex, warning.endRowIndex, warning.endColumnIndex]))
+			.to.deep.equal([['Not excludes nothing: [\n  numerator: 1\n  denominator: 2\n] has no value in common with the other types of And.', 0, 14, 0, 22]]);
+	});
+});
+
+//#endregion Warnung ineffectiveNot
