@@ -380,6 +380,34 @@ f = (x: Or(Text List(Integer))) =>
 		[1 Integer] => 1
 	2`);
 	});
+	// Ein Schlüssel ist ein Text, die Quelle des KeyOf spielt für die Laufzeitart keine Rolle.
+	it('KeyOf gegen Empty wird zu undefined-Vergleich', () => {
+		expectBranchingEmit(`f = (d: Dictionary(Integer) key: Or([] KeyOf(d))) =>
+	?(key)
+		[Empty] => 1
+	2`, `
+		return key === undefined
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	// Eine Länge ist eine positive ganze Zahl.
+	it('LengthOf gegen Literal wird zu Gleichheitsvergleich', () => {
+		expectBranchingEmit(`f = (values: List(Integer)) =>
+	?(values.length())
+		[1] => 1
+	2`, `
+		return ((_arg) => _arg === 1
+				? (() => {
+					return 1
+				})()
+				: (() => {
+					return 2
+				})())(length(values))`);
+	});
 	it('Rückfall: komplexe Typen, die sich nur tief in der Struktur unterscheiden', () => {
 		expectBranchingFallback(`f = (x: Or(List(Integer) List(Or(Integer Text)))) =>
 	?(x)

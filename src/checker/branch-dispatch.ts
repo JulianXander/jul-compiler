@@ -670,6 +670,11 @@ function findUncheckableType(type: CompileTimeType, visitedAliases: Set<CompileT
 		case 'blob':
 		case 'error':
 			return undefined;
+		// Ein Schlüssel bzw. eine Länge: Die Quelle bestimmt nur, welcher Wert es ist, nicht seine
+		// Laufzeitart. Kein Test schaut in sie hinein.
+		case 'keyOf':
+		case 'lengthOf':
+			return undefined;
 		case 'list':
 		case 'dictionary':
 			return findUncheckableType(type.ElementType, visitedAliases);
@@ -729,8 +734,13 @@ function getJsKinds(type: CompileTimeType): Set<JsKind> | undefined {
 			return resolved.Family === 'integer'
 				? new Set(['number', 'bigint'])
 				: new Set(['number']);
+		// Eine Länge ist eine positive ganze Zahl, wie PositiveInteger.
+		case 'lengthOf':
+			return new Set(['number', 'bigint']);
 		case 'text':
 		case 'textLiteral':
+		// Ein Schlüssel ist ein Text (isTypeAssignable, case 'keyOf').
+		case 'keyOf':
 			return new Set(['string']);
 		case 'function':
 			return new Set(['function']);

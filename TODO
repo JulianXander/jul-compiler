@@ -1,4 +1,5 @@
--test coverage reporten
+-test coverage reporten, siehe docs/test-coverage-plan.md
+	-später: statische Erreichbarkeit im Language Server, Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf)
 -multi target compilation paradigm
 	-config: targets: ["browser", "node", "exe", "etc"]
 	?default target: ["browser"]? oder immer explizit in jul config? explizit ist besser als implizit
@@ -180,8 +181,8 @@
 	 dispatch. prüfen, ob die teilmengenprüfung für regex belastbar ist. dasselbe für funktionstypen
 	 (default-zweig)
 	-JUL5156 in yugioh (01.12.2026, 106 stellen), lücken außer any:
-		-KeyOf(...) und LengthOf(...) haben keine laufzeitart (getJsKinds, findUncheckableType), sind
-		 aber integer bzw. text. allein KeyOf(allCardData) 70 stellen
+		-And mit Not als glied (And(PositiveInteger Not(GreaterInteger(LengthOf(…))))): getJsKinds kennt
+		 and nicht, findUncheckableType nicht not. 5 stellen
 		-kopf aus endlich vielen literalen gegen einen offenen rest (Or(§a§ §b§) gegen Text,
 		 Not(AgentKind) gegen Text): der vergleich mit den werten wäre exakt, getSingletonStep verlangt
 		 aber, dass auch der rest nur aus einzelwerten besteht
