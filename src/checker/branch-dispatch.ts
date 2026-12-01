@@ -1,5 +1,6 @@
 import { CheckResult, getTypeInfo } from './check-result.js';
 import {
+	CompileTimeDictionaryLiteralType,
 	CompileTimeType,
 	ParseBranching,
 	ParseValueExpression,
@@ -47,8 +48,8 @@ export type BranchTest =
 	| { kind: 'literal'; value: LiteralValue; }
 	/** Der Wert ist gleich einem der Werte (undefined steht für Empty). */
 	| { kind: 'literals'; values: Array<LiteralValue | undefined>; }
-	/** Ein Feld mit Literaltyp unterscheidet die Glieder. */
-	| { kind: 'field'; name: string; value: LiteralValue; }
+	/** Ein Feld mit Literaltyp unterscheidet die Glieder: Es ist gleich einem der Werte. */
+	| { kind: 'field'; name: string; values: LiteralValue[]; }
 	/**
 	 * Der Wert liegt jenseits einer Literal-Grenze. guarded: Nicht jedes Glied hat die Laufzeitart der
 	 * Grenze, vor dem Vergleich wird sie geprüft.
@@ -569,39 +570,109 @@ function getKindsCost(kinds: Set<JsKind>): number | undefined {
 }
 
 /**
- * Sind alle noch möglichen Glieder Dictionaries, reicht ein Feld, das der branch mit einem
- * Literal fordert und das jedes Glied als Literal festlegt: gleich heißt gefangen, sofern das
- * Glied den branch-Typ ganz erfüllt, verschieden heißt verfehlt.
+ * Ein Feld, das jeder Record des Kopfs (ein Record oder eine Union von Records) mit einem Literal fordert
+ * und das jedes Record-Glied als Literal festlegt: ein Wert des Kopfs heißt gefangen, sofern das Glied
+ * den Kopf ganz erfüllt, ein anderer Wert heißt verfehlt. Glieder ohne Felder (Empty, Zahlen, Text)
+ * liefern beim Zugriff undefined und sind damit sicher verfehlt, siehe isFieldlessFor.
  */
 function getFieldTest(remaining: CompileTimeType[], required: CompileTimeType): BranchTest | undefined {
-	if (required.julType !== 'dictionaryLiteral') {
+	const requiredRecords = getRecordChoices(required);
+	if (!requiredRecords) {
 		return undefined;
 	}
-	const members = remaining.map(member => resolveAlias(member));
-	if (members.some(member => member.julType !== 'dictionaryLiteral')) {
-		return undefined;
+	const records: CompileTimeDictionaryLiteralType[] = [];
+	const others: CompileTimeType[] = [];
+	for (const member of remaining) {
+		const resolved = resolveAlias(member);
+		if (resolved.julType === 'dictionaryLiteral') {
+			records.push(resolved);
+		}
+		else {
+			others.push(resolved);
+		}
 	}
-	for (const [name, rawFieldType] of Object.entries(required.FieldTypes)) {
-		const requiredValue = getLiteralValue(resolveAlias(rawFieldType));
-		if (requiredValue === undefined) {
+	for (const name of Object.keys(requiredRecords[0]!.FieldTypes)) {
+		const requiredValues = requiredRecords.map(record => getFieldLiteralValue(record, name));
+		if (requiredValues.some(value => value === undefined)
+			|| !others.every(other => isFieldlessFor(other, name))) {
 			continue;
 		}
-		const decides = members.every(member => {
-			const memberFieldType = member.julType === 'dictionaryLiteral'
-				? getOwnField(member.FieldTypes, name)
-				: undefined;
-			const memberValue = memberFieldType && getLiteralValue(resolveAlias(memberFieldType));
+		const memberValues = records.map(record => getFieldLiteralValue(record, name));
+		const decides = records.every((record, index) => {
+			const memberValue = memberValues[index];
 			if (memberValue === undefined) {
 				return false;
 			}
-			return memberValue !== requiredValue
-				|| isProvenSubtype(member, required);
+			return !requiredValues.includes(memberValue)
+				|| isProvenSubtype(record, required);
 		});
-		if (decides) {
-			return { kind: 'field', name: name, value: requiredValue };
+		if (!decides) {
+			continue;
 		}
+		// Nur die Werte, die ein Glied haben kann, in der Reihenfolge des Kopfs
+		const values = (requiredValues as LiteralValue[]).filter((value, index) =>
+			requiredValues.indexOf(value) === index
+			&& memberValues.includes(value));
+		return values.length
+			? { kind: 'field', name: name, values: values }
+			: { kind: 'never' };
 	}
 	return undefined;
+}
+
+/** Ein Record oder die Records einer Union von Records, sonst undefined */
+function getRecordChoices(type: CompileTimeType): CompileTimeDictionaryLiteralType[] | undefined {
+	const resolved = resolveAlias(type);
+	if (resolved.julType === 'dictionaryLiteral') {
+		return [resolved];
+	}
+	if (resolved.julType !== 'or') {
+		return undefined;
+	}
+	const records: CompileTimeDictionaryLiteralType[] = [];
+	for (const choiceType of resolved.ChoiceTypes) {
+		const choiceRecords = getRecordChoices(choiceType);
+		if (!choiceRecords) {
+			return undefined;
+		}
+		records.push(...choiceRecords);
+	}
+	return records;
+}
+
+function getFieldLiteralValue(record: CompileTimeDictionaryLiteralType, name: string): LiteralValue | undefined {
+	const fieldType = getOwnField(record.FieldTypes, name);
+	return fieldType && getLiteralValue(resolveAlias(fieldType));
+}
+
+/**
+ * Ob x?.[name] für jeden Wert dieses Typs undefined ist. Bei undefined, Boolean und Zahlen hat der
+ * Prototyp nur Funktionen, die nie einem Literal gleichen. Bei Text gilt das bis auf length und die
+ * Indizes. Andere Objekte (Error mit message, Regex mit source) scheiden aus.
+ */
+function isFieldlessFor(type: CompileTimeType, name: string): boolean {
+	const kinds = getJsKinds(type);
+	if (!kinds) {
+		return false;
+	}
+	for (const kind of kinds) {
+		switch (kind) {
+			case 'undefined':
+			case 'boolean':
+			case 'number':
+			case 'bigint':
+				break;
+			case 'string':
+				if (name === 'length'
+					|| /^\d+$/.test(name)) {
+					return false;
+				}
+				break;
+			default:
+				return false;
+		}
+	}
+	return true;
 }
 
 //#endregion Schritt je branch

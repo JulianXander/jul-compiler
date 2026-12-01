@@ -220,6 +220,10 @@ const cases: Array<[name: string, type: string, branches: string]> = [
 	['Not(Union von Literalen) mit folgendem branch', 'Or(Text Integer)', '[Not(Or(§a§ §b§))] => 1\n[§a§] => 2\n3'],
 	['Boolean gegen Union seiner Literale', 'Or([] Boolean)', '[Or(true false)] => 1\n2'],
 	['Union von Literalen gegen Text, danach Text', 'Or([] Text)', '[Or(§a§ §b§)] => 1\n[Text] => 2\n3'],
+	['unterscheidendes Feld neben Empty', 'Or([] [type: §pass§] [type: §attack§ id: Integer])', '[[type: §pass§]] => 1\n2'],
+	['Union von Records als Kopf', 'Or([type: §a§] [type: §b§ id: Integer] [type: §c§])', '[Or([type: §a§] [type: §b§ id: Integer])] => 1\n2'],
+	['Not(Union von Records) neben Empty, danach Record', 'Or([] [type: §a§] [type: §b§] [type: §c§])', '[Not(Or([type: §a§] [type: §b§]))] => 1\n[[type: §a§]] => 2\n3'],
+	['Union von Records als Kopf neben Empty und Text', 'Or([] Text [type: §a§] [type: §b§])', '[Or([type: §a§])] => 1\n[Text] => 2\n3'],
 ];
 
 describe('Differenzprüfung des Branch-Dispatch gegen _branch', () => {

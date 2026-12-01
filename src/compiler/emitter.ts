@@ -1134,7 +1134,9 @@ function branchTestToJs(test: BranchTest, argumentJs: string): string {
 				.map(value => `${argumentJs} === ${literalValueToJs(value)}`)
 				.join(' || ');
 		case 'field':
-			return `${argumentJs}?.[${stringToJs(test.name)}] === ${literalValueToJs(test.value)}`;
+			return test.values
+				.map(value => `${argumentJs}?.[${stringToJs(test.name)}] === ${literalValueToJs(value)}`)
+				.join(' || ');
 		case 'bound': {
 			const compareJs = `${argumentJs} ${test.relation === 'greater' ? '>' : '<'} ${literalValueToJs(test.value)}`;
 			return test.guarded

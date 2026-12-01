@@ -1466,3 +1466,43 @@
 2026-12-01 19:58:43	473dc8d+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.22	25.74	25.74	nach: Branch-Dispatch mit teilweise gefangenen Gliedern bei Literal-Union (partial)
 2026-12-01 19:58:43	473dc8d+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	106.94	110.81	110.81	nach: Branch-Dispatch mit teilweise gefangenen Gliedern bei Literal-Union (partial)
 2026-12-01 19:58:43	473dc8d+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	57.12	62.37	62.37	nach: Branch-Dispatch mit teilweise gefangenen Gliedern bei Literal-Union (partial)
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	62.24	73.14	73.14	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	93.39	98.57	98.57	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	315.13	337.50	337.50	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5775.80	6606.20	6606.20	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.36	10.85	10.85	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	6.06	11.12	11.12	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	7.41	15.59	15.59	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	8.16	11.11	11.11	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	6.07	6.75	6.75	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.63	7.19	7.19	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.13	6.33	6.33	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.13	9.25	9.25	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.35	5.99	5.99	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.67	6.05	6.05	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.12	5.44	5.44	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.50	10.28	10.28	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.39	5.85	5.85	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.15	6.43	6.43	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.11	6.53	6.53	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	261.02	284.29	284.29	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	78.20	95.61	95.61	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	276.01	300.08	300.08	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	29.77	32.14	32.14	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	135.05	153.91	153.91	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	94.72	117.09	117.09	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	20.86	23.55	23.55	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	24.49	26.36	26.36	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	21.16	24.97	24.97	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	32.80	36.34	36.34	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	19.49	23.75	23.75	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	34.16	41.67	41.67	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.58	8.73	8.73	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	69.92	73.75	73.75	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1126.25	1179.85	1179.85	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	json/small	15	3846.62	4096.52	4096.52	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	json/large	15	3780596.00	3893504.00	3893504.00	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	json/texts	15	438917.00	451631.50	451631.50	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.23	25.01	25.01	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	101.74	110.24	110.24	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	59.09	61.23	61.23	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf

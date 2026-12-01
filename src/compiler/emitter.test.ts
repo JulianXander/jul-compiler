@@ -339,6 +339,62 @@ describe('Emitter branching mit Typinformation', () => {
 				return 2
 			})()`);
 	});
+	// position-driver in yugioh: undefined?.['type'] ist undefined, Empty wird also sicher verfehlt
+	it('unterscheidendes Feld neben Empty', () => {
+		expectBranchingEmit(`f = (x: Or([] [type: §pass§] [type: §attack§ id: Integer])) =>
+	?(x)
+		[[type: §pass§]] => 1
+	2`, `
+		return x?.['type'] === 'pass'
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	// blackwing in yugioh: Der Kopf ist eine Union von Records, das Feld wird mit mehreren Werten verglichen
+	it('unterscheidendes Feld bei Union von Records als Kopf', () => {
+		expectBranchingEmit(`f = (x: Or([type: §a§] [type: §b§ id: Integer] [type: §c§])) =>
+	?(x)
+		[Or([type: §a§] [type: §b§ id: Integer])] => 1
+	2`, `
+		return x?.['type'] === 'a' || x?.['type'] === 'b'
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	// scripted-ai in yugioh
+	it('unterscheidendes Feld bei Not(Union von Records) neben Empty', () => {
+		expectBranchingEmit(`f = (x: Or([] [type: §a§] [type: §b§] [type: §c§])) =>
+	?(x)
+		[Not(Or([type: §a§] [type: §b§]))] => 1
+	2`, `
+		return !(x?.['type'] === 'a' || x?.['type'] === 'b')
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	// Das Glied mit type §a§ erfüllt den Kopf nicht sicher (id könnte 0 sein), das Feld entscheidet nicht.
+	it('Rückfall: Feld gleich, aber Glied nicht ganz im Kopf', () => {
+		expectBranchingFallback(`f = (x: Or([] [type: §a§ id: Integer] [type: §b§])) =>
+	?(x)
+		[Or([type: §a§ id: PositiveInteger] [type: §b§])] => 1
+	2`);
+	});
+	// 'abc'?.['length'] ist 3, nicht undefined: Text ist für dieses Feld nicht sicher verfehlt.
+	it('Rückfall: Feld length neben Text', () => {
+		expectBranchingFallback(`f = (x: Or(Text [length: 3] [length: 4])) =>
+	?(x)
+		[[length: 3]] => 1
+	2`);
+	});
 	it('Argument ohne Referenz wird genau einmal ausgewertet', () => {
 		expectBranchingEmit(`g = (y: Or([] Text)) => y
 f = (x: Or([] Text)) =>
