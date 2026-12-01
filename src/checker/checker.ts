@@ -42,6 +42,7 @@ import {
 	ParseTextLiteral,
 	ParseSpreadValueExpression,
 	ParseValueExpression,
+	ParseBranching,
 	ParseReference,
 	PredicateContract,
 	PredicateFacts,
@@ -107,6 +108,7 @@ import {
 	mayNarrowAt,
 	narrowArgumentType,
 } from './branch-coverage.js';
+import { getBranchDispatchOrFallback } from './branch-dispatch.js';
 import {
 	addFromTypes,
 	subtractFromTypes,
@@ -435,6 +437,7 @@ export function initCoreLib(code: string, filePath = coreLibFileName): void {
 		referenceIndex: undefined,
 		onProgress: undefined,
 		warnUnknown: false,
+		reportBranchingFallback: false,
 	});
 	builtInSymbols = syntax.symbols;
 	coreLibSymbols = new Set(Object.values(builtInSymbols));
@@ -1021,6 +1024,12 @@ export interface CheckOptions {
 	 * jul-config.yaml hält.
 	 */
 	readonly warnUnknown?: (filePath: string) => boolean;
+	/**
+	 * Ob ein branching, das zur Laufzeit beim vollen Typcheck bleibt, als Hinweis branchingFallback
+	 * gemeldet wird. Nur der Language Server setzt es: Hinweise zeigt nur der Editor, CLI und Tests
+	 * zahlen so nichts dafür.
+	 */
+	readonly reportBranchingFallback?: boolean;
 }
 
 /**
@@ -1069,6 +1078,9 @@ export function checkTypes(
 		warnUnknown: !isCoreLibPath(document.filePath)
 			&& !isTypeScriptFile(document.filePath)
 			&& !!options.warnUnknown?.(document.filePath),
+		reportBranchingFallback: !!options.reportBranchingFallback
+			&& extname(document.filePath) === Extension.jul
+			&& !isCoreLibPath(document.filePath),
 	});
 	if (extname(document.filePath) === Extension.jul
 		&& !isCoreLibPath(document.filePath)) {
@@ -1285,6 +1297,8 @@ interface CheckContext {
 	 * Projekts, nicht für die core-lib und nicht für TS/JS, deren Rumpf nur ein Artefakt des Parsers ist.
 	 */
 	readonly warnUnknown: boolean;
+	/** Siehe CheckOptions, nur für .jul-Dateien des Projekts. */
+	readonly reportBranchingFallback: boolean;
 }
 
 /**
@@ -2632,6 +2646,9 @@ function inferType(
 					});
 				}
 			});
+			if (checkContext.reportBranchingFallback) {
+				checkBranchingFallback(checkContext.result, expression, errors);
+			}
 			const branchReturnTypes = expression.branches.map(branch => {
 				return getReturnTypeFromFunctionType(getTypeInfo(checkContext.result, branch));
 			});
@@ -6204,6 +6221,59 @@ function checkTypeGuardIsType(
 			endColumnIndex: typeGuard.endColumnIndex,
 		});
 	}
+}
+
+/**
+ * Hinweis, wenn der Emitter für das branching keinen billigen Test findet und bei _branch bleibt
+ * (voller Typcheck zur Laufzeit, je Aufruf ein Funktionsobjekt je branch). Markiert wird das
+ * Argument oder der Kopf des branches, an dem es scheitert.
+ */
+function checkBranchingFallback(
+	checkResult: CheckResult,
+	branching: ParseBranching,
+	errors: CompilerError[],
+): void {
+	const result = getBranchDispatchOrFallback(checkResult, branching);
+	if (!('reason' in result)
+		|| result.reason === 'unknown') {
+		return;
+	}
+	const prefix = 'Branching uses the full runtime type check';
+	const reportAt = (position: Positioned, reason: string): void => {
+		errors.push({
+			code: ErrorCode.branchingFallback,
+			message: `${prefix}: ${reason}.`,
+			startRowIndex: position.startRowIndex,
+			startColumnIndex: position.startColumnIndex,
+			endRowIndex: position.endRowIndex,
+			endColumnIndex: position.endColumnIndex,
+		});
+	};
+	const argumentPosition: Positioned = branching.args ?? branching;
+	switch (result.reason) {
+		case 'arguments':
+			reportAt(argumentPosition, 'a cheap test needs exactly one argument without spread');
+			return;
+		case 'argumentType':
+			reportAt(argumentPosition, `the argument type ${result.whole ? 'is' : 'contains'} ${typeToString(result.uncheckable, 0, 1)}`);
+			return;
+		case 'branchHead':
+			reportAt(getBranchHeadPosition(branching.branches[result.branchIndex]!), 'this branch is not a function with a single type as head');
+			return;
+		case 'branchTest': {
+			const remaining = result.remaining.map(type => typeToString(type, 0, 1)).join(' ');
+			reportAt(getBranchHeadPosition(branching.branches[result.branchIndex]!), `no cheap test separates ${typeToString(result.head, 0, 1)} from ${remaining}`);
+			return;
+		}
+	}
+}
+
+/** Der Kopf eines Funktionsliterals, sonst der ganze branch. */
+function getBranchHeadPosition(branch: ParseValueExpression): Positioned {
+	return branch.type === 'functionLiteral'
+		&& !branch.isRestOfBlock
+		? branch.params
+		: branch;
 }
 
 /**

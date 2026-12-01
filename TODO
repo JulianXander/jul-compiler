@@ -173,8 +173,20 @@
 -typgestützte emission, siehe docs/typed-emission.md
 	-branching: billigster test, der im restbereich trennt, statt _branch mit vollem typcheck
 	-dieselbe restbereich-rechnung wie die exhaustivitätsprüfung darüber
-	-später: hint, wo auch mit typwissen nur die volle prüfung entscheidet
-	 (Or(List(Integer) List(Or(Integer Text))) mit kopf [List(Integer)])
+	-any nur ablehnen, wo der test die innere struktur bräuchte: Or([] List(Any)) mit kopf [Empty]
+	 trennt schon die laufzeitart (undefined gegen array), getMembers lehnt das glied trotzdem ab
+	 (hinweis JUL5156 meldet die stellen im editor)
+	-findUncheckableType kennt regex nicht (getJsKinds schon): ein regex-glied verhindert jeden
+	 dispatch. prüfen, ob die teilmengenprüfung für regex belastbar ist. dasselbe für funktionstypen
+	 (default-zweig)
+	-JUL5156 in yugioh (01.12.2026, 106 stellen), lücken außer any:
+		-KeyOf(...) und LengthOf(...) haben keine laufzeitart (getJsKinds, findUncheckableType), sind
+		 aber integer bzw. text. allein KeyOf(allCardData) 70 stellen
+		-kopf aus endlich vielen literalen gegen einen offenen rest (Or(§a§ §b§) gegen Text,
+		 Not(AgentKind) gegen Text): der vergleich mit den werten wäre exakt, getSingletonStep verlangt
+		 aber, dass auch der rest nur aus einzelwerten besteht
+		-records mit literal-feld als diskriminator, kopf ist ein Or oder Not mehrerer varianten
+		 (Or(NormalInput SynchroInput), Not(AttackInput)): getFieldTest kennt nur einen einzelnen wert
 -params an den builtins in runtime.ts entfernen (rund 540 _createFunction-Aufrufe mit Parameterliste)
 	-tryFoldCall erkennt faltbare builtins an 'params' in fn, das ist nur ein Erkennungsmerkmal.
 	 ersetzen, etwa durch "in der core-lib deklariert und in runtime.ts exportiert" (coreBuiltInSymbolTypes)

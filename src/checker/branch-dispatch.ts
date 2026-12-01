@@ -11,7 +11,8 @@ import { isFunctionType, isParametersType, isSubtypeOf, resolveAlias, resolvePla
  * Welcher Test zur Laufzeit reicht, um die branches eines branchings auseinanderzuhalten.
  * Der Emitter vertraut dabei dem statischen Typ des gebranchten Werts: geprüft wird nicht, ob der
  * Wert seinen Typ erfüllt, sondern nur, welcher der laut Typ möglichen Fälle vorliegt.
- * Wird vom Emitter aufgerufen, nicht vom Checker: der Language Server zahlt dafür nichts.
+ * Der Emitter baut daraus die Tests, der Checker meldet je branching, warum es bei _branch bleibt
+ * (Hinweis branchingFallback, nur im Editor sichtbar).
  * Siehe docs/typed-emission.md.
  */
 
@@ -68,6 +69,25 @@ export interface BranchDispatch {
 	exhaustive: boolean;
 }
 
+/**
+ * Warum ein branching bei _branch bleibt. Der Checker meldet es als Hinweis (branchingFallback).
+ * - arguments: nicht genau ein Argument ohne Spread
+ * - argumentType: Ein Glied des Argumenttyps enthält uncheckable (Any, einen Funktionstyp, einen Typ
+ *   ohne bekannte Laufzeitart), die Teilmengenprüfung darauf wäre nicht belastbar.
+ * - branchHead: Der branch ist kein Funktionsliteral mit einem Typ als Kopf, oder sein Kopf ist ein
+ *   Prädikat, das die Laufzeit aufrufen muss.
+ * - branchTest: Kein billiger Test trennt den Kopf von den übrigen Gliedern.
+ * - unknown: Der Argumenttyp fehlt (dann gibt es schon einen Fehler).
+ */
+export type BranchFallback =
+	| { reason: 'arguments'; }
+	/** whole: uncheckable ist der ganze Argumenttyp, nicht nur ein Teil davon */
+	| { reason: 'argumentType'; uncheckable: CompileTimeType; whole: boolean; }
+	| { reason: 'branchHead'; branchIndex: number; }
+	| { reason: 'branchTest'; branchIndex: number; head: CompileTimeType; remaining: CompileTimeType[]; }
+	| { reason: 'unknown'; }
+	;
+
 /** Was ein branch vom Argument verlangt */
 type BranchRequirement =
 	| { kind: 'catchAll'; }
@@ -81,24 +101,38 @@ type BranchRequirement =
  * liegt außerhalb dessen, was hier behandelt wird. Der Emitter bleibt dann bei _branch.
  */
 export function getBranchDispatch(checkResult: CheckResult, branching: ParseBranching): BranchDispatch | undefined {
+	const result = getBranchDispatchOrFallback(checkResult, branching);
+	return 'reason' in result
+		? undefined
+		: result;
+}
+
+/** Wie getBranchDispatch, sagt aber statt undefined, warum es bei _branch bleibt. */
+export function getBranchDispatchOrFallback(checkResult: CheckResult, branching: ParseBranching): BranchDispatch | BranchFallback {
 	const argument = getSingleArgument(branching);
+	if (!argument) {
+		return { reason: 'arguments' };
+	}
 	const argumentType = getTypeInfo(checkResult, argument) && resolvePlaceholders(getTypeInfo(checkResult, argument)!.type);
 	if (!argumentType) {
-		return undefined;
+		return { reason: 'unknown' };
 	}
 	let remaining = getMembers(argumentType);
 	if (!remaining) {
-		return undefined;
+		const uncheckable = findUndispatchableType(argumentType);
+		return uncheckable
+			? { reason: 'argumentType', uncheckable: uncheckable, whole: uncheckable === resolveAlias(argumentType) }
+			: { reason: 'unknown' };
 	}
 	const tests: BranchTest[] = [];
-	for (const branch of branching.branches) {
+	for (const [branchIndex, branch] of branching.branches.entries()) {
 		if (!remaining.length) {
 			// Alles ist schon abgefangen, der Rest ist unerreichbar.
 			return { tests: tests, exhaustive: true };
 		}
 		const requirement = getBranchRequirement(checkResult, branch);
 		if (!requirement) {
-			return undefined;
+			return { reason: 'branchHead', branchIndex: branchIndex };
 		}
 		if (requirement.kind === 'catchAll') {
 			tests.push({ kind: 'always' });
@@ -106,7 +140,7 @@ export function getBranchDispatch(checkResult: CheckResult, branching: ParseBran
 		}
 		const step = getBranchStep(remaining, requirement.type);
 		if (!step) {
-			return undefined;
+			return { reason: 'branchTest', branchIndex: branchIndex, head: requirement.type, remaining: remaining };
 		}
 		if (!step.remaining.length) {
 			// Der branch fängt jeden noch möglichen Wert, auch wenn sein Test das allein nicht
@@ -552,9 +586,33 @@ function getMembers(type: CompileTimeType): CompileTimeType[] | undefined {
 			return members;
 		}
 		default:
-			return getJsKinds(resolved) && !containsAny(resolved, new Set())
+			return getJsKinds(resolved) && !findUncheckableType(resolved, new Set())
 				? [resolved]
 				: undefined;
+	}
+}
+
+/**
+ * Nur für den Hinweis, wenn getMembers undefined liefert: der Teiltyp, an dem es scheitert (ein Glied
+ * ohne bekannte Laufzeitart oder das, was findUncheckableType darin findet).
+ */
+function findUndispatchableType(type: CompileTimeType): CompileTimeType | undefined {
+	const resolved = resolveAlias(type);
+	switch (resolved.julType) {
+		case 'never':
+			return undefined;
+		case 'or':
+			for (const choiceType of resolved.ChoiceTypes) {
+				const found = findUndispatchableType(choiceType);
+				if (found) {
+					return found;
+				}
+			}
+			return undefined;
+		default:
+			return getJsKinds(resolved)
+				? findUncheckableType(resolved, new Set())
+				: resolved;
 	}
 }
 
@@ -584,16 +642,20 @@ function getNumberFamily(type: CompileTimeType): 'integer' | 'float' | undefined
 	}
 }
 
-function containsAny(type: CompileTimeType, visitedAliases: Set<CompileTimeType>): boolean {
+/**
+ * Der erste Teiltyp, auf den sich die Teilmengenprüfung nicht verlassen kann: Any, oder ein Typ, den
+ * die Liste unten nicht kennt (Funktionstypen, Typwerte). undefined: keiner.
+ */
+function findUncheckableType(type: CompileTimeType, visitedAliases: Set<CompileTimeType>): CompileTimeType | undefined {
 	switch (type.julType) {
 		case 'any':
-			return true;
+			return type;
 		case 'alias':
 			if (visitedAliases.has(type)) {
-				return false;
+				return undefined;
 			}
 			visitedAliases.add(type);
-			return containsAny(resolveAlias(type), visitedAliases);
+			return findUncheckableType(resolveAlias(type), visitedAliases);
 		case 'never':
 		case 'empty':
 		case 'boolean':
@@ -607,26 +669,36 @@ function containsAny(type: CompileTimeType, visitedAliases: Set<CompileTimeType>
 		case 'date':
 		case 'blob':
 		case 'error':
-			return false;
+			return undefined;
 		case 'list':
 		case 'dictionary':
-			return containsAny(type.ElementType, visitedAliases);
+			return findUncheckableType(type.ElementType, visitedAliases);
 		case 'tuple':
-			return type.ElementTypes.some(elementType => containsAny(elementType, visitedAliases));
+			return findFirstUncheckableType(type.ElementTypes, visitedAliases);
 		case 'dictionaryLiteral':
-			return Object.values(type.FieldTypes).some(fieldType => containsAny(fieldType, visitedAliases));
+			return findFirstUncheckableType(Object.values(type.FieldTypes), visitedAliases);
 		case 'stream':
-			return containsAny(type.ValueType, visitedAliases);
+			return findUncheckableType(type.ValueType, visitedAliases);
 		case 'bound':
 			// Die Grenze ist ein Wert, den der Dispatch nie auswertet. Ein unbekannter Wert (Platzhalter) bleibt unbrauchbar.
-			return containsAny(type.Value, visitedAliases);
+			return findUncheckableType(type.Value, visitedAliases);
 		case 'or':
 		case 'and':
-			return type.ChoiceTypes.some(choiceType => containsAny(choiceType, visitedAliases));
+			return findFirstUncheckableType(type.ChoiceTypes, visitedAliases);
 		default:
 			// Unbekanntes zählt wie Any: lieber der volle Check als ein falscher Test.
-			return true;
+			return type;
 	}
+}
+
+function findFirstUncheckableType(types: CompileTimeType[], visitedAliases: Set<CompileTimeType>): CompileTimeType | undefined {
+	for (const type of types) {
+		const found = findUncheckableType(type, visitedAliases);
+		if (found) {
+			return found;
+		}
+	}
+	return undefined;
 }
 
 /**

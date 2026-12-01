@@ -349,6 +349,11 @@ export enum ErrorCode {
 	 * Checker sie aus dem Rumpf her.
 	 */
 	isOutsideNativeSignature = 5155,
+	/**
+	 * Ein `?` wählt den branch zur Laufzeit per vollem Typcheck (`_branch`), weil die Typen keinen
+	 * billigen Test hergeben. Grund aus getBranchDispatchOrFallback (branch-dispatch.ts).
+	 */
+	branchingFallback = 5156,
 	dereferenceFailed = 5160,
 	/**
 	 * Eine Definition nennt sich selbst, ohne dass ein datentragender Konstruktor dazwischenliegt.
@@ -495,6 +500,7 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.typeBranchingOutsideReturnType]: { type: 'type', severity: 'error' },
 	[ErrorCode.typeBranchHeadBinding]: { type: 'type', severity: 'error' },
 	[ErrorCode.isOutsideNativeSignature]: { type: 'type', severity: 'error' },
+	[ErrorCode.branchingFallback]: { type: 'type', severity: 'hint' },
 	[ErrorCode.dereferenceFailed]: { type: 'type', severity: 'error' },
 	[ErrorCode.circularTypeDefinition]: { type: 'type', severity: 'error' },
 	[ErrorCode.regexInterpolationNotRegex]: { type: 'type', severity: 'error' },

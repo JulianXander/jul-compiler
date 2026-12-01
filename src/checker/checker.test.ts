@@ -9993,3 +9993,74 @@ f = (text: Text) => ?(matchRegex(text p))
 });
 
 //#endregion Regex
+
+//#region Hinweis branchingFallback
+
+describe('Hinweis branchingFallback', () => {
+	const getFallbackHints = (code: string, enabled = true): CompilerError[] => {
+		const parsed = parseCode(code, 'dummy.jul');
+		checkTypes(parsed, {}, { reportBranchingFallback: enabled });
+		return parsed.checked!.errors.filter(error => error.code === ErrorCode.branchingFallback);
+	};
+	const expectFallbackMessages = reportAtCaller((code: string, messages: string[]) => {
+		expect(getFallbackHints(code).map(error => error.message)).to.deep.equal(messages);
+	});
+	it('kein Hinweis, wenn die Laufzeitart reicht', () => {
+		expectFallbackMessages(`f = (cards: Or([] List(Integer))) :> Integer =>
+	?(cards)
+		[Empty] => 0
+	cards.length()`, []);
+	});
+	it('Any im Elementtyp wird genannt', () => {
+		expectFallbackMessages(`f = (cards: Or([] List(Any))) :> Integer =>
+	?(cards)
+		[Empty] => 0
+	cards.length()`, ['Branching uses the full runtime type check: the argument type contains Any.']);
+	});
+	it('ein Argument vom Typ Any wird als ganzer Typ genannt', () => {
+		expectFallbackMessages(`f = (value: Any) :> Integer =>
+	?(value)
+		[Integer] => 1
+	0`, ['Branching uses the full runtime type check: the argument type is Any.']);
+	});
+	it('mehrere Argumente werden gemeldet', () => {
+		expectFallbackMessages(`f = (a: Integer b: Integer) :> Integer =>
+	?(a b)
+		[Integer] => 1
+	0`, ['Branching uses the full runtime type check: a cheap test needs exactly one argument without spread.']);
+	});
+	it('ein branch, der kein Funktionsliteral ist, wird gemeldet', () => {
+		expectFallbackMessages(`g = (value: Integer) :> Integer => 1
+f = (value: Integer) :> Integer =>
+	?(value)
+		g`, ['Branching uses the full runtime type check: this branch is not a function with a single type as head.']);
+	});
+	it('Records ohne unterscheidendes Literalfeld werden mit Kopf und Rest gemeldet', () => {
+		expectFallbackMessages(`f = (value: Or([a: Integer] [b: Text])) :> Integer =>
+	?(value)
+		[[a: Integer]] => 1
+	0`, ['Branching uses the full runtime type check: no cheap test separates [a: Integer] from [a: Integer] [b: Text].']);
+	});
+	it('markiert wird das Argument', () => {
+		const [hint] = getFallbackHints(`f = (value: Any) :> Integer =>
+	?(value)
+		[Integer] => 1
+	0`);
+		expect(hint && [hint.startRowIndex, hint.startColumnIndex, hint.endRowIndex, hint.endColumnIndex]).to.deep.equal([1, 2, 1, 9]);
+	});
+	it('markiert wird der Kopf des branches, an dem es scheitert', () => {
+		const [hint] = getFallbackHints(`f = (value: Or([a: Integer] [b: Text])) :> Integer =>
+	?(value)
+		[[a: Integer]] => 1
+	0`);
+		expect(hint && [hint.startRowIndex, hint.startColumnIndex, hint.endRowIndex, hint.endColumnIndex]).to.deep.equal([2, 2, 2, 16]);
+	});
+	it('ohne die Option kein Hinweis', () => {
+		expect(getFallbackHints(`f = (value: Any) :> Integer =>
+	?(value)
+		[Integer] => 1
+	0`, false)).to.deep.equal([]);
+	});
+});
+
+//#endregion Hinweis branchingFallback
