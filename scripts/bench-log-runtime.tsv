@@ -1506,3 +1506,123 @@
 2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.23	25.01	25.01	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
 2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	101.74	110.24	110.24	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
 2026-12-01 20:39:15	4ac51e5+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	59.09	61.23	61.23	nach: Feldtest mit Empty/Zahl/Text-Gliedern und Union von Records als Kopf
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	59.87	71.13	71.13	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	91.40	102.26	102.26	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	316.97	337.46	337.46	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5619.90	7388.15	7388.15	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.41	13.14	13.14	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.59	7.38	7.38	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	5.70	12.99	12.99	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	5.91	11.58	11.58	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.82	11.79	11.79	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.94	8.54	8.54	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.65	12.73	12.73	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.48	7.57	7.57	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.99	11.52	11.52	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.21	11.90	11.90	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.15	8.29	8.29	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.52	12.38	12.38	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.87	11.16	11.16	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.76	7.71	7.71	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.44	7.18	7.18	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	271.01	299.93	299.93	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	79.81	93.09	93.09	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	296.47	312.68	312.68	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	31.74	34.52	34.52	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	135.89	153.63	153.63	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	102.24	124.89	124.89	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	20.75	22.35	22.35	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	25.15	27.56	27.56	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	22.89	25.36	25.36	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	33.91	40.54	40.54	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	20.03	24.26	24.26	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	34.07	39.08	39.08	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.99	9.08	9.08	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	70.74	77.53	77.53	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1119.80	1170.84	1170.84	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	json/small	15	3845.53	4077.54	4077.54	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	json/large	15	3766292.00	4011454.00	4011454.00	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	json/texts	15	447209.00	478569.50	478569.50	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.95	25.09	25.09	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	106.39	108.73	108.73	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:41:08	9815338	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	58.54	62.18	62.18	vor: Branch-Arme als Anweisungen statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	62.07	72.29	72.29	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	92.48	98.39	98.39	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	321.19	330.18	330.18	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5756.65	6488.25	6488.25	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	6.03	12.67	12.67	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.64	12.75	12.75	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	6.43	11.24	11.24	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	6.28	9.16	9.16	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	6.21	12.62	12.62	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.53	11.54	11.54	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.39	12.22	12.22	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.35	10.04	10.04	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.42	11.05	11.05	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.34	8.33	8.33	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.09	11.60	11.60	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.58	13.43	13.43	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.61	9.90	9.90	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.48	7.23	7.23	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.31	6.47	6.47	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	277.40	300.11	300.11	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	83.27	96.40	96.40	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	290.39	305.24	305.24	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	33.38	34.87	34.87	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	133.56	153.26	153.26	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	102.90	128.45	128.45	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	21.57	27.11	27.11	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	25.79	27.91	27.91	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	21.11	24.48	24.48	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	34.23	38.59	38.59	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	20.09	23.63	23.63	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	35.03	42.32	42.32	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	7.08	9.07	9.07	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	72.17	80.94	80.94	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1145.07	1175.15	1175.15	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	json/small	15	4011.77	4124.94	4124.94	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	json/large	15	3899556.00	4044734.00	4044734.00	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	json/texts	15	445293.50	470547.50	470547.50	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	22.82	25.27	25.27	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	101.69	106.32	106.32	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 20:51:56	9815338+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	56.50	59.61	59.61	nach: Branch-Arme in Return-Position als if-Blöcke statt IIFE
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	62.76	72.74	72.74	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	89.00	97.85	97.85	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	305.89	318.48	318.48	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5519.90	6985.30	6985.30	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.17	6.23	6.23	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.62	6.01	6.01	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	5.66	10.31	10.31	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	6.02	10.85	10.85	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.95	12.23	12.23	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.64	11.94	11.94	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.24	7.71	7.71	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.42	9.05	9.05	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.54	11.68	11.68	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.27	8.45	8.45	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.24	9.81	9.81	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.72	10.24	10.24	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.91	6.90	6.90	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.09	6.64	6.64	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.20	6.63	6.63	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	269.92	298.71	298.71	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	79.17	106.03	106.03	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	272.21	295.28	295.28	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	28.89	31.47	31.47	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	131.33	141.40	141.40	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	106.48	116.33	116.33	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	20.61	22.91	22.91	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	24.27	27.24	27.24	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	21.02	25.33	25.33	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	32.69	37.92	37.92	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	20.00	22.02	22.02	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	33.64	36.58	36.58	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.89	8.94	8.94	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	70.85	76.43	76.43	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1124.09	1168.39	1168.39	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	json/small	15	3903.82	4019.70	4019.70	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	json/large	15	3800208.00	3904924.00	3904924.00	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	json/texts	15	445821.50	456965.00	456965.00	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.85	24.91	24.91	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	103.77	105.25	105.25	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück
+2026-12-01 23:55:52	9815338+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	56.32	60.10	60.10	nach: Fix Fund 96, berechneter Wert als branch-Kopf fällt zurück

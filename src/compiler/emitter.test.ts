@@ -228,13 +228,10 @@ describe('Emitter branching mit Typinformation', () => {
 	?(x)
 		[[a: Integer b: Text]] => 1
 	2`, `
-		return x !== undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x !== undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('verschiedene Laufzeitarten werden mit typeof und Array.isArray unterschieden', () => {
 		expectBranchingEmit(`f = (x: Or(Text List(Integer) [name: Text])) =>
@@ -242,75 +239,60 @@ describe('Emitter branching mit Typinformation', () => {
 		[Text] => 1
 		[List(Integer)] => 2
 	3`, `
-		return typeof x === 'string'
-			? (() => {
-				return 1
-			})()
-			: Array.isArray(x)
-			? (() => {
-				return 2
-			})()
-			: (() => {
-				return 3
-			})()`);
+		if (typeof x === 'string') {
+			return 1
+		}
+		if (Array.isArray(x)) {
+			return 2
+		}
+		return 3`);
 	});
 	it('Literal-Kopf wird zu Gleichheitsvergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
 	?(x)
 		[1] => 1
 	2`, `
-		return x === 1
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === 1) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Branch mit Parameter bekommt das Argument direkt', () => {
 		expectBranchingEmit(`f = (x: Or([] Text)) =>
 	?(x)
 		(t: Text) => t
 	§leer§`, `
-		return x !== undefined
-			? ((t) => {
-				return t
-			})(x)
-			: (() => {
-				return \`leer\`
-			})()`);
+		if (x !== undefined) {
+			const t = x;
+			return t
+		}
+		return \`leer\``);
 	});
 	it('erster Branch deckt alles ab: kein Test, keine weiteren Branches', () => {
 		expectBranchingEmit(`f = (x: Text) =>
 	?(x)
 		[Text] => 1
 	2`, `
-		return (() => {
-				return 1
-			})()`);
+		return 1`);
 	});
 	it('nicht erschöpfend: nach dem letzten Test folgt _noBranchMatched', () => {
 		expectBranchingEmit(`f = (x: Or(Text Integer)) =>
 	?(x)
 		[Text] => 1`, `
-		return typeof x === 'string'
-			? (() => {
-				return 1
-			})()
-			: _noBranchMatched(x)`);
+		if (typeof x === 'string') {
+			return 1
+		}
+		return _noBranchMatched(x);`);
 	});
 	it('letzter Literal-Branch fängt den Rest: Aufruf ohne Test statt offenem Zweig', () => {
 		expectBranchingEmit(`f = (x: Or(§a§ §b§)) =>
 	?(x)
 		[§a§] => 1
 		[§b§] => 2`, `
-		return x === 'a'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === 'a') {
+			return 1
+		}
+		return 2`);
 	});
 	it('Branch, der keinen der noch möglichen Werte fängt, entfällt', () => {
 		expectBranchingEmit(`f = (x: Or([] §a§)) =>
@@ -318,26 +300,20 @@ describe('Emitter branching mit Typinformation', () => {
 		[§a§] => 1
 		[Text] => 2
 	3`, `
-		return x === 'a'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 3
-			})()`);
+		if (x === 'a') {
+			return 1
+		}
+		return 3`);
 	});
 	it('unterscheidendes Feld wird direkt verglichen', () => {
 		expectBranchingEmit(`f = (x: Or([kind: §circle§ radius: Float] [kind: §rect§ width: Float])) =>
 	?(x)
 		[[kind: §circle§ radius: Float]] => 1
 	2`, `
-		return x?.['kind'] === 'circle'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x?.['kind'] === 'circle') {
+			return 1
+		}
+		return 2`);
 	});
 	// position-driver in yugioh: undefined?.['type'] ist undefined, Empty wird also sicher verfehlt
 	it('unterscheidendes Feld neben Empty', () => {
@@ -345,13 +321,10 @@ describe('Emitter branching mit Typinformation', () => {
 	?(x)
 		[[type: §pass§]] => 1
 	2`, `
-		return x?.['type'] === 'pass'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x?.['type'] === 'pass') {
+			return 1
+		}
+		return 2`);
 	});
 	// blackwing in yugioh: Der Kopf ist eine Union von Records, das Feld wird mit mehreren Werten verglichen
 	it('unterscheidendes Feld bei Union von Records als Kopf', () => {
@@ -359,13 +332,10 @@ describe('Emitter branching mit Typinformation', () => {
 	?(x)
 		[Or([type: §a§] [type: §b§ id: Integer])] => 1
 	2`, `
-		return x?.['type'] === 'a' || x?.['type'] === 'b'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x?.['type'] === 'a' || x?.['type'] === 'b') {
+			return 1
+		}
+		return 2`);
 	});
 	// scripted-ai in yugioh
 	it('unterscheidendes Feld bei Not(Union von Records) neben Empty', () => {
@@ -373,13 +343,10 @@ describe('Emitter branching mit Typinformation', () => {
 	?(x)
 		[Not(Or([type: §a§] [type: §b§]))] => 1
 	2`, `
-		return !(x?.['type'] === 'a' || x?.['type'] === 'b')
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (!(x?.['type'] === 'a' || x?.['type'] === 'b')) {
+			return 1
+		}
+		return 2`);
 	});
 	// Das Glied mit type §a§ erfüllt den Kopf nicht sicher (id könnte 0 sein), das Feld entscheidet nicht.
 	it('Rückfall: Feld gleich, aber Glied nicht ganz im Kopf', () => {
@@ -395,19 +362,47 @@ describe('Emitter branching mit Typinformation', () => {
 		[[length: 3]] => 1
 	2`);
 	});
+	// Nur in Return-Position werden die branches zu if-Blöcken, als Wert bleibt es ein Ausdruck.
+	it('branching als Wert einer Definition bleibt eine ?:-Kette', () => {
+		expectBranchingEmit(`f = (x: Or([] Text)) =>
+	y = ?(x)
+		[Empty] => 1
+		() => 2
+	y`, `
+		const y = x === undefined
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})();
+		return y`);
+	});
+	// jul-examples aggregate.jul: Ein berechneter Wert als Kopf heißt "gleich diesem Wert". Sein Typ
+	// (hier GreaterInteger(1)) beschreibt nur, welche Werte er haben kann, ein Test darauf wäre falsch.
+	it('Rückfall: Kopf ist ein berechneter Wert mit Grenztyp', () => {
+		expectBranchingFallback(`f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[values.length().add(1)] => 0
+	1`);
+	});
+	it('Rückfall: Kopf ist ein Wert, dessen Typ eine Union von Literalen ist', () => {
+		expectBranchingFallback(`f = (a: Or(1 2) x: Integer) =>
+	?(x)
+		[a] => 0
+	1`);
+	});
 	it('Argument ohne Referenz wird genau einmal ausgewertet', () => {
 		expectBranchingEmit(`g = (y: Or([] Text)) => y
 f = (x: Or([] Text)) =>
 	?(g(x))
 		[Text] => 1
 	2`, `
-		return ((_arg) => _arg !== undefined
-				? (() => {
-					return 1
-				})()
-				: (() => {
-					return 2
-				})())(g(x))`);
+		const _arg3 = g(x);
+		if (_arg3 !== undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Rückfall: Any in einem Glied, die Teilmengenprüfung wäre dort permissiv', () => {
 		expectBranchingFallback(`f = (x: Or([] [a: Any])) =>
@@ -422,13 +417,10 @@ f = (x: Or([] Text)) =>
 	?(x)
 		[Empty] => 1
 	2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Rückfall: Liste mit Any gegen Liste mit engerem Elementtyp', () => {
 		expectBranchingFallback(`f = (x: Or(Text List(Any))) =>
@@ -442,13 +434,10 @@ f = (x: Or([] Text)) =>
 	?(x)
 		[Empty] => 1
 	2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	// Float und Integer teilen die Laufzeitart number, der Vergleich träfe auch 2.5f
 	it('Rückfall: Grenze gegen And mit Float', () => {
@@ -484,13 +473,10 @@ f = (x: Or(Text List(Integer))) =>
 	?(key)
 		[Empty] => 1
 	2`, `
-		return key === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (key === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	// Eine Länge ist eine positive ganze Zahl.
 	it('LengthOf gegen Literal wird zu Gleichheitsvergleich', () => {
@@ -498,13 +484,11 @@ f = (x: Or(Text List(Integer))) =>
 	?(values.length())
 		[1] => 1
 	2`, `
-		return ((_arg) => _arg === 1
-				? (() => {
-					return 1
-				})()
-				: (() => {
-					return 2
-				})())(length(values))`);
+		const _arg2 = length(values);
+		if (_arg2 === 1) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Rückfall: komplexe Typen, die sich nur tief in der Struktur unterscheiden', () => {
 		expectBranchingFallback(`f = (x: Or(List(Integer) List(Or(Integer Text)))) =>
@@ -519,91 +503,70 @@ f = (x: Or(Text List(Integer))) =>
 	?(x)
 		[Error] => 1
 	2`, `
-		return x instanceof Error
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x instanceof Error) {
+			return 1
+		}
+		return 2`);
 	});
 	it('bound im Record: Empty gegen Record mit PositiveInteger-Feld wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] [a: PositiveInteger])) =>
 	?(x)
 		[Empty] => 1
 	2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('bound im Record: Kopf mit dem Record-Typ wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] [a: PositiveInteger])) =>
 	?(x)
 		[[a: PositiveInteger]] => 1
 	2`, `
-		return x !== undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x !== undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('bound im Record: unterscheidendes Feld wird direkt verglichen', () => {
 		expectBranchingEmit(`f = (x: Or([kind: §a§ id: PositiveInteger] [kind: §b§ id: PositiveInteger])) =>
 	?(x)
 		[[kind: §a§ id: PositiveInteger]] => 1
 	2`, `
-		return x?.['kind'] === 'a'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x?.['kind'] === 'a') {
+			return 1
+		}
+		return 2`);
 	});
 	it('bound als Glied: Text gegen PositiveInteger wird zu typeof', () => {
 		expectBranchingEmit(`f = (x: Or(Text PositiveInteger)) =>
 	?(x)
 		[Text] => 1
 	2`, `
-		return typeof x === 'string'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (typeof x === 'string') {
+			return 1
+		}
+		return 2`);
 	});
 	it('bound als Glied: Kopf PositiveInteger auf Or([] PositiveInteger) wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] PositiveInteger)) =>
 	?(x)
 		[PositiveInteger] => 1
 	2`, `
-		return x !== undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x !== undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('bound im Record: Record mit PositiveInteger-Feld ist Teilmenge von Record mit Integer-Feld', () => {
 		expectBranchingEmit(`f = (x: Or(Text [a: PositiveInteger])) =>
 	?(x)
 		[[a: Integer]] => 1
 	2`, `
-		return typeof x !== 'string'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (typeof x !== 'string') {
+			return 1
+		}
+		return 2`);
 	});
 	it('Rückfall: Record mit Integer-Feld ist keine Teilmenge von Record mit PositiveInteger-Feld', () => {
 		expectBranchingFallback(`f = (x: Or(Text [a: Integer])) =>
@@ -617,26 +580,20 @@ f = (x: Or(Text List(Integer))) =>
 	?(x)
 		[PositiveInteger] => 1
 	2`, `
-		return x > 0
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x > 0) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf PositiveInteger auf Or([] Integer): erst typeof, dann Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] Integer)) =>
 	?(x)
 		[PositiveInteger] => 1
 	2`, `
-		return ((typeof x === 'number' || typeof x === 'bigint') && x > 0)
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (((typeof x === 'number' || typeof x === 'bigint') && x > 0)) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Rückfall: bound in einem Glied mit Any bleibt unbrauchbar', () => {
 		expectBranchingFallback(`f = (x: Or([] [a: PositiveInteger b: Any])) =>
@@ -653,21 +610,16 @@ f = (x: Phase) =>
 		[Or(§main1§ §main2§)] => 2
 		[Or(§battle§)] => 3
 	4`, `
-		return x === 'draw' || x === 'standby'
-			? (() => {
-				return 1
-			})()
-			: x === 'main1' || x === 'main2'
-			? (() => {
-				return 2
-			})()
-			: x === 'battle'
-			? (() => {
-				return 3
-			})()
-			: (() => {
-				return 4
-			})()`);
+		if (x === 'draw' || x === 'standby') {
+			return 1
+		}
+		if (x === 'main1' || x === 'main2') {
+			return 2
+		}
+		if (x === 'battle') {
+			return 3
+		}
+		return 4`);
 	});
 	it('Kopf mit Union von Integer-Literalen und Empty wird zu Gleichheitsvergleichen', () => {
 		expectBranchingEmit(`f = (x: Or([] 1 2 3 4 5 6 7 8)) =>
@@ -675,30 +627,23 @@ f = (x: Phase) =>
 		[Or([] 1 2 3 4)] => 0
 		[Or(5 6)] => 1
 	2`, `
-		return x === undefined || x === 1 || x === 2 || x === 3 || x === 4
-			? (() => {
-				return 0
-			})()
-			: x === 5 || x === 6
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined || x === 1 || x === 2 || x === 3 || x === 4) {
+			return 0
+		}
+		if (x === 5 || x === 6) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf mit Union von Literalen: Glieder außerhalb des Kopfs entfallen', () => {
 		expectBranchingEmit(`f = (x: Or(§a§ §b§ §c§)) =>
 	?(x)
 		[Or(§a§ §z§)] => 1
 	2`, `
-		return x === 'a'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === 'a') {
+			return 1
+		}
+		return 2`);
 	});
 	// Der Test nach Laufzeitart greift zuerst: a und b sind die einzigen Texte im Typ.
 	it('Kopf mit Union von Literalen, Argument mit anderer Laufzeitart: typeof reicht', () => {
@@ -706,13 +651,10 @@ f = (x: Phase) =>
 	?(x)
 		[Or(§a§ §b§)] => 1
 	2`, `
-		return typeof x === 'string'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (typeof x === 'string') {
+			return 1
+		}
+		return 2`);
 	});
 	// Text wird nur zum Teil gefangen. Der Vergleich mit den Werten ist trotzdem für jeden Wert exakt.
 	it('Kopf mit Union von Literalen, Argument mit Text: Vergleich mit den Werten', () => {
@@ -720,26 +662,20 @@ f = (x: Phase) =>
 	?(x)
 		[Or(§a§ §b§)] => 1
 	2`, `
-		return x === 'a' || x === 'b'
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === 'a' || x === 'b') {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf mit Union von Literalen, Argument mit Integer: Vergleich mit den Werten', () => {
 		expectBranchingEmit(`f = (x: Or([] Integer)) =>
 	?(x)
 		[Or(1 2)] => 1
 	2`, `
-		return x === 1 || x === 2
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === 1 || x === 2) {
+			return 1
+		}
+		return 2`);
 	});
 	// scenario-driver in yugioh: Nach dem Not-branch bleibt der ganze Integer-Bereich möglich, nicht nur
 	// was der Kopf ganz fängt.
@@ -748,61 +684,47 @@ f = (x: Phase) =>
 	?(x)
 		[Not(Or(1 2 3 4 5))] => 1
 	2`, `
-		return !(x === 1 || x === 2 || x === 3 || x === 4 || x === 5)
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (!(x === 1 || x === 2 || x === 3 || x === 4 || x === 5)) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf GreaterInteger mit Literal-Grenze auf Integer wird zu Vergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
 	?(x)
 		[GreaterInteger(1)] => 1
 	2`, `
-		return x > 1
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x > 1) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf LessInteger mit Literal-Grenze auf Integer wird zu Vergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
 	?(x)
 		[LessInteger(1)] => 1
 	2`, `
-		return x < 1
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x < 1) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf mit Grenze, Argument mit anderer Laufzeitart: erst typeof, dann Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or(Text Integer)) =>
 	?(x)
 		[GreaterInteger(1)] => 1
 	2`, `
-		return ((typeof x === 'number' || typeof x === 'bigint') && x > 1)
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (((typeof x === 'number' || typeof x === 'bigint') && x > 1)) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf mit Grenze, die das Argument statisch erfüllt: kein Test', () => {
 		expectBranchingEmit(`f = (x: GreaterInteger(5)) =>
 	?(x)
 		[GreaterInteger(1)] => 1
 	2`, `
-		return (() => {
-				return 1
-			})()`);
+		return 1`);
 	});
 	it('Rückfall: Kopf mit Grenze, die erst zur Laufzeit feststeht', () => {
 		expectBranchingFallback(`f = (x: Integer count: Integer) =>
@@ -815,78 +737,60 @@ f = (x: Phase) =>
 	?(x)
 		[Not(Integer)] => 1
 	2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf Not(Liste) auf Or([] List(Integer)) wird zum undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] List(Integer))) =>
 	?(x)
 		[Not(List(Integer))] => 1
 	2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf Not(Literal) wird zum verneinten Gleichheitsvergleich', () => {
 		expectBranchingEmit(`f = (x: Or(§up§ §down§)) =>
 	?(x)
 		[Not(§up§)] => 1
 	2`, `
-		return !(x === 'up')
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (!(x === 'up')) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf Not(Union von Literalen) auf Or([] 1 2) wird zum undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] 1 2)) =>
 	?(x)
 		[Not(Or(1 2))] => 1
 	2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Kopf Not(Record) mit unterscheidendem Feld wird zum verneinten Feldvergleich', () => {
 		expectBranchingEmit(`f = (x: Or([kind: §circle§ radius: Float] [kind: §rect§ width: Float])) =>
 	?(x)
 		[Not([kind: §circle§ radius: Float])] => 1
 	2`, `
-		return !(x?.['kind'] === 'circle')
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (!(x?.['kind'] === 'circle')) {
+			return 1
+		}
+		return 2`);
 	});
 	it('nach Kopf Not(Text) bleibt Text: der folgende Text-Branch braucht keinen Test, kein _noBranchMatched', () => {
 		expectBranchingEmit(`f = (x: Or([] Text)) =>
 	?(x)
 		[Not(Text)] => 1
 		[Text] => 2`, `
-		return x === undefined
-			? (() => {
-				return 1
-			})()
-			: (() => {
-				return 2
-			})()`);
+		if (x === undefined) {
+			return 1
+		}
+		return 2`);
 	});
 	it('Rückfall: Kopf Not mit Grenze, die erst zur Laufzeit feststeht', () => {
 		expectBranchingFallback(`f = (x: Integer count: Integer) =>
@@ -1027,16 +931,13 @@ f = (x: Integer) =>
 	?(n)
 		[0] => acc
 	f(n = subtract(n 1) acc = add(acc n))`, `
-		return n === 0
-			? (() => {
-				return acc
-			})()
-			: (() => {
-				return f(
-					_subtractInteger(n, 1),
-					_addInteger(acc, n),
-				)
-			})()`);
+		if (n === 0) {
+			return acc
+		}
+		return f(
+			_subtractInteger(n, 1),
+			_addInteger(acc, n),
+		)`);
 	});
 	// Ohne bekannte Parameterliste (Any, JUL5011) gehen die Werte der Reihe nach, die Namen entfallen.
 	it('Aufruf eines Any-Werts mit Namen wird positional in geschriebener Reihenfolge', () => {
@@ -1815,10 +1716,9 @@ describe('Emitter Tail-Call-Optimierung', () => {
 		while (true) {
 			if (n === 0) {
 				return sum
-			} else {
-				;[n, sum] = [_subtractInteger(n, 1), _addInteger(sum, n)];
-				continue;
 			}
+			;[n, sum] = [_subtractInteger(n, 1), _addInteger(sum, n)];
+			continue;
 		}`);
 	});
 	it('die Rekursion überläuft den Stack nicht', () => {

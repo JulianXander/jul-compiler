@@ -129,22 +129,51 @@ ${branches.split('\n').map(line => {
 }
 
 /**
+ * Das branching als Wert einer Definition statt in Return-Position, damit der Emitter die ?:-Kette mit
+ * den branches als Arrow ausgibt (branchDispatchToJs). Eine Restzeile wird zum Catch-all () => …
+ */
+function getExpressionCode(type: string, branches: string): string {
+	return `T = ${type}
+f = (x: T) =>
+	result = ?(x)
+${branches.split('\n').map(line => line.includes(' => ') ? `\t\t${line}` : `\t\t() => ${line}`).join('\n')}
+	result`;
+}
+
+/**
+ * Wie der Emitter das branching ausgibt: statement in Return-Position als if-Blöcke (branchingStatementsToJs),
+ * tail als Schleife mit if-Blöcken, expression als ?:-Kette.
+ */
+type EmitForm = 'statement' | 'tail' | 'expression';
+
+/**
  * Die Werte des Werteraums, die den Argumenttyp erfüllen und für die Dispatch und _branch
  * verschiedene Ergebnisse liefern. Vorher die Prüfung, dass überhaupt ein Dispatch in der erwarteten
- * Form emittiert wird und der Werteraum den Typ trifft. tail: die Form als Schleife mit if-Kette.
+ * Form emittiert wird und der Werteraum den Typ trifft.
  */
-function getDispatchDifferences(type: string, branches: string, tail = false): string[] {
-	const code = tail
+function getDispatchDifferences(type: string, branches: string, form: EmitForm = 'statement'): string[] {
+	const code = form === 'tail'
 		? getTailCode(type, branches)
-		: getBranchingCode(type, branches);
+		: form === 'expression'
+			? getExpressionCode(type, branches)
+			: getBranchingCode(type, branches);
 	const parsed = parseCode(code, 'dummy.jul');
 	const referenceJs = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '');
 	checkTypes(parsed, {});
 	expect(parsed.checked?.errors, 'Typfehler').to.deep.equal([]);
 	const dispatchJs = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '');
 	expect(dispatchJs, 'kein Dispatch emittiert').not.to.contain('_branch(');
-	if (tail) {
-		expect(dispatchJs, 'keine Schleife emittiert').to.contain('continue;');
+	switch (form) {
+		case 'statement':
+			// Die branches stehen inline, kein Arrow wird an Ort und Stelle aufgerufen.
+			expect(dispatchJs, 'branch als IIFE emittiert').not.to.contain('})()');
+			break;
+		case 'tail':
+			expect(dispatchJs, 'keine Schleife emittiert').to.contain('continue;');
+			break;
+		case 'expression':
+			expect(dispatchJs, 'keine ?:-Kette emittiert').not.to.contain('if (');
+			break;
 	}
 	const dispatch = runModule(dispatchJs);
 	const reference = runModule(referenceJs);
@@ -226,10 +255,18 @@ const cases: Array<[name: string, type: string, branches: string]> = [
 	['Union von Records als Kopf neben Empty und Text', 'Or([] Text [type: §a§] [type: §b§])', '[Or([type: §a§])] => 1\n[Text] => 2\n3'],
 ];
 
-describe('Differenzprüfung des Branch-Dispatch gegen _branch', () => {
+describe('Differenzprüfung des Branch-Dispatch gegen _branch, Return-Position (if-Blöcke)', () => {
 	for (const [name, type, branches] of cases) {
 		it(name, () => {
 			expect(getDispatchDifferences(type, branches)).to.deep.equal([]);
+		});
+	}
+});
+
+describe('Differenzprüfung des Branch-Dispatch gegen _branch, Wert einer Definition (?:-Kette)', () => {
+	for (const [name, type, branches] of cases) {
+		it(name, () => {
+			expect(getDispatchDifferences(type, branches, 'expression')).to.deep.equal([]);
 		});
 	}
 });
@@ -243,7 +280,7 @@ const casesWithoutLoop = ['branch ohne mögliche Werte entfällt'];
 describe('Differenzprüfung des Branch-Dispatch gegen _branch, Endrekursion (if-Kette)', () => {
 	for (const [name, type, branches] of cases.filter(([name]) => !casesWithoutLoop.includes(name))) {
 		it(name, () => {
-			expect(getDispatchDifferences(type, branches, true)).to.deep.equal([]);
+			expect(getDispatchDifferences(type, branches, 'tail')).to.deep.equal([]);
 		});
 	}
 });

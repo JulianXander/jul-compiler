@@ -3,6 +3,7 @@ import {
 	CompileTimeDictionaryLiteralType,
 	CompileTimeType,
 	ParseBranching,
+	ParseFunctionLiteral,
 	ParseValueExpression,
 	getOwnField,
 } from '../syntax-tree.js';
@@ -213,7 +214,8 @@ function getBranchRequirement(checkResult: CheckResult, branch: ParseValueExpres
 		return undefined;
 	}
 	const functionType = resolveAlias(getTypeInfo(checkResult, branch)!.type);
-	if (!isFunctionType(functionType)) {
+	if (!isFunctionType(functionType)
+		|| !hasExactHead(checkResult, branch)) {
 		return undefined;
 	}
 	const paramsType = resolveAlias(functionType.ParamsType);
@@ -233,6 +235,47 @@ function getBranchRequirement(checkResult: CheckResult, branch: ParseValueExpres
 		return undefined;
 	}
 	return getRequirementForType(resolveAlias(paramsType.ElementTypes[0]!));
+}
+
+/**
+ * Ob der Parametertyp des branch genau die Werte beschreibt, die der Kopf fängt. Ein Wert im Kopf
+ * heißt "gleich diesem Wert". Bei einem berechneten Wert ([values.length().add(1)]) ist der
+ * Parametertyp aber nur der statische Typ des Werts (GreaterInteger(1)), eine Obermenge. Ein Test
+ * daraus würde zu viel fangen (Jul-Fund 96 in yugioh). Exakt sind nur Typen (TypeOf) und
+ * Literale, auch zusammengesetzt als Tupel oder Record.
+ */
+function hasExactHead(checkResult: CheckResult, branch: ParseFunctionLiteral): boolean {
+	const params = branch.params;
+	if (params.type === 'parameters') {
+		const typeGuard = params.singleFields[0]?.typeGuard;
+		// Ohne Typ-Angabe fängt der Parameter alles.
+		return !typeGuard
+			|| isExactHeadType(getTypeInfo(checkResult, typeGuard)?.type);
+	}
+	return isExactHeadType(getTypeInfo(checkResult, params)?.type);
+}
+
+function isExactHeadType(type: CompileTimeType | undefined): boolean {
+	if (!type) {
+		return false;
+	}
+	const resolved = resolveAlias(type);
+	switch (resolved.julType) {
+		case 'typeOf':
+		case 'booleanLiteral':
+		case 'integerLiteral':
+		case 'floatLiteral':
+		case 'textLiteral':
+		case 'empty':
+			return true;
+		// [x] => ist ein Tupel aus dem einen Kopf, [[1 2]] => ein Tupel im Tupel.
+		case 'tuple':
+			return resolved.ElementTypes.every(isExactHeadType);
+		case 'dictionaryLiteral':
+			return Object.values(resolved.Fields).every(field => !field.optional && isExactHeadType(field.type));
+		default:
+			return false;
+	}
 }
 
 function getRequirementForType(type: CompileTimeType | undefined): BranchRequirement | undefined {

@@ -795,6 +795,12 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 				&& (tail.calls.has(expression as ParseFunctionCall) || tail.branchings.has(expression as ParseBranching))) {
 				return `${markerJs}${tailExpressionToJs(checkResult, expression, indent, tail)}`;
 			}
+			if (expression.type === 'branching') {
+				const dispatch = getInlinableDispatch(checkResult, expression);
+				if (dispatch) {
+					return `${markerJs}${branchingStatementsToJs(checkResult, expression, dispatch, indent, tail)}`;
+				}
+			}
 			const expressionJs = expressionToJs(checkResult, expression, indent);
 			if (expression.type === 'definition') {
 				return `${markerJs}${expressionJs}${delimiter}return ${escapeReservedJsVariableName(expression.name.name)};`;
@@ -1028,45 +1034,92 @@ function tailExpressionToJs(checkResult: CheckResult, expression: ParseExpressio
 		return `${assignmentJs}${getRowDelimiterJs(indent)}continue;`;
 	}
 	const branching = expression as ParseBranching;
-	const dispatch = getBranchDispatch(checkResult, branching)!;
+	return branchingStatementsToJs(checkResult, branching, getBranchDispatch(checkResult, branching)!, indent, tail);
+}
+
+//#endregion Tail-Call-Optimierung
+
+//#region branching als Anweisungen
+
+/**
+ * Der Dispatch eines branchings, dessen emittierte branches sich alle inline als Block ausgeben lassen,
+ * sonst undefined.
+ */
+function getInlinableDispatch(checkResult: CheckResult, branching: ParseBranching): BranchDispatch | undefined {
+	// Beim constant folding fehlt die Typinfo noch, wie in expressionToJs case 'branching'
+	const dispatch = useTypeInfo
+		? getBranchDispatch(checkResult, branching)
+		: undefined;
+	if (!dispatch) {
+		return undefined;
+	}
+	const inlinable = dispatch.tests.every((test, index) =>
+		test.kind === 'never'
+		|| isInlinableBranch(branching.branches[index]!));
+	return inlinable
+		? dispatch
+		: undefined;
+}
+
+/**
+ * Ein branching mit Dispatch als Folge von if-Blöcken, die branches inline statt als Arrow, der an
+ * Ort und Stelle aufgerufen wird: keine Closure je Aufruf, und ein Profil ordnet die Zeit der
+ * umgebenden Funktion zu. Nur in Return-Position (jeder Block endet mit return) und auf dem Weg zu
+ * einem Selbstaufruf in Tail-Position (dort continue, siehe analyzeTailCalls). Weil jeder Block den
+ * Rumpf verlässt, steht der Catch-all ohne else und ohne eigenen Block dahinter. Seine Definitionen
+ * teilen sich damit den Scope mit denen davor, das ist sicher, weil JUL keinen Namen verdecken lässt
+ * (JUL3203).
+ * Das Hilfsargument trägt die Zeile des branchings im Namen: Mehrere branchings hintereinander auf
+ * derselben Ebene deklarierten sonst dasselbe _arg.
+ */
+function branchingStatementsToJs(
+	checkResult: CheckResult,
+	branching: ParseBranching,
+	dispatch: BranchDispatch,
+	indent: number,
+	tail: TailContext | undefined,
+): string {
 	const argument = (branching.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
 	const isReference = argument.type === 'reference';
 	const argumentJs = isReference
 		? referenceToJs(argument)
-		: '_arg';
+		: `_arg${branching.startRowIndex + 1}`;
 	const delimiterJs = getRowDelimiterJs(indent);
-	let js = isReference
-		? ''
-		: `const _arg = ${expressionToJs(checkResult, argument, indent)};${delimiterJs}`;
-	let hasCatchAll = false;
-	const chainJs: string[] = [];
-	dispatch.tests.forEach((test, index) => {
+	const statementsJs: string[] = isReference
+		? []
+		: [`const ${argumentJs} = ${expressionToJs(checkResult, argument, indent)};`];
+	for (const [index, test] of dispatch.tests.entries()) {
 		if (test.kind === 'never') {
-			return;
+			continue;
 		}
 		const branch = branching.branches[index] as ParseFunctionLiteral;
-		const bindsArgument = branch.params.type === 'parameters'
+		const parameterName = branch.params.type === 'parameters'
 			&& branch.params.singleFields.length === 1
-			&& branch.params.singleFields[0]!.name.name !== discardName;
-		const bindingJs = bindsArgument
-			? `${getRowDelimiterJs(indent + 1)}const ${escapeReservedJsVariableName((branch.params as ParseParameterFields).singleFields[0]!.name.name)} = ${argumentJs};`
-			: '';
-		const blockJs = `{${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail)}${delimiterJs}}`;
+			&& branch.params.singleFields[0]!.name.name !== discardName
+			? escapeReservedJsVariableName(branch.params.singleFields[0]!.name.name)
+			: undefined;
+		// Heißt der Parameter wie das Argument (?(x) (x: Text) => …), hat er schon den Wert, und
+		// const x = x schlüge fehl.
+		const bindsArgument = !!parameterName && parameterName !== argumentJs;
 		if (test.kind === 'always') {
-			hasCatchAll = true;
-			chainJs.push(blockJs);
-			return;
+			// functionBodyToJs beginnt mit einem Zeilenumbruch, auf dieser Ebene steht er schon davor.
+			const bodyJs = functionBodyToJs(checkResult, branch.body, indent, tail).slice(delimiterJs.length);
+			if (bindsArgument) {
+				statementsJs.push(`const ${parameterName} = ${argumentJs};`);
+			}
+			statementsJs.push(bodyJs);
+			return statementsJs.join(delimiterJs);
 		}
-		chainJs.push(`if (${branchTestToJs(test, argumentJs)}) ${blockJs}`);
-	});
-	if (!hasCatchAll) {
-		chainJs.push(`{${getRowDelimiterJs(indent + 1)}return _noBranchMatched(${argumentJs});${delimiterJs}}`);
+		const bindingJs = bindsArgument
+			? `${getRowDelimiterJs(indent + 1)}const ${parameterName} = ${argumentJs};`
+			: '';
+		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail)}${delimiterJs}}`);
 	}
-	js += chainJs.join(' else ');
-	return js;
+	statementsJs.push(`return _noBranchMatched(${argumentJs});`);
+	return statementsJs.join(delimiterJs);
 }
 
-//#endregion Tail-Call-Optimierung
+//#endregion branching als Anweisungen
 
 //#region branching mit Typinformation
 
