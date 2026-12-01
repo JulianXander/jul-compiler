@@ -51,7 +51,7 @@ und Faltungsbedingung, keine Anforderung, die einen Aufruf ablehnen könnte.
 
 „Hostabhängig zählt als impure" ist als Regel entschieden, aber ohne aktive Prüfung im Code — bisher
 nur an zwei Funktionen einzeln nachgemessen (`regex`: nicht hostabhängig; `addDate`: hostabhängig,
-aber ohne Datums-Literal unerreichbar).
+deshalb als `~>` deklariert, siehe [datum-rechnen.md](datum-rechnen.md)).
 Nicht durchgesehen: alles andere Datums- und Zahlformatierende (`toIsoDateText` u. Ä.), das an
 Zeitzone, ICU-Daten oder Node-Version der Build-Maschine hängen könnte.
 

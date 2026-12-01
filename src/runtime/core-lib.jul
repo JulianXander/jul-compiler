@@ -795,6 +795,10 @@ matchRegex = native(
 #endregion Regex
 #endregion Text
 #region Date
+# Rechnet in der Zeitzone des Rechners und ist deshalb unrein: Derselbe Zeitpunkt ergibt je nach
+# Zeitzone einen anderen. Über eine Zeitumstellung ist ein Tag 23 oder 25 Stunden lang, und nahe
+# Mitternacht liegt das lokale Datum einen Tag neben dem in UTC. Monate und Jahre laufen über:
+# 31.1. plus ein Monat ergibt außerhalb von Schaltjahren den 3.3.
 addDate = native(
 	(
 		date: Date
@@ -805,7 +809,7 @@ addDate = native(
 		minutes: Or([] Integer)
 		seconds: Or([] Integer)
 		milliseconds: Or([] Integer)
-	) -> Date
+	) ~> Date
 	js§
 		(date, years, months, days, hours, minutes, seconds, milliseconds) => new Date(
 			date.getFullYear() + Number(years ?? 0),
