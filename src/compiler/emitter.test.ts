@@ -92,34 +92,34 @@ describe('Emitter', () => {
 		expectEmit('someVar/1/test', 'export default someVar?.[1 - 1]?.[\'test\']');
 	});
 	it('functionLiteral', () => {
-		expectEmit('(a b) => log(a)', `export default (function $fn1(a, b) {
+		expectEmit('(a b) => log(a)', `export default (a, b) => {
 		return log(a)
-	})`);
+	}`);
 	});
 	it('function-return-type-check', () => {
 		expectEmit(`() =>
-	a: Integer = 1`, `export default (function $fn1() {
+	a: Integer = 1`, `export default () => {
 		const a = 1;
 		return a;
-	})`);
+	}`);
 	});
 	it('multiline-function-body', () => {
-		expectEmit('(a b) =>\n\tlog(a)\n\tlog(b)', `export default (function $fn1(a, b) {
+		expectEmit('(a b) =>\n\tlog(a)\n\tlog(b)', `export default (a, b) => {
 		log(a);
 		return log(b)
-	})`);
+	}`);
 	});
 	it('branching', () => {
 		expectEmit('_ = ?(4)\n\t(a) => log(a)\n\t(b) => log(b)', `_branch(
 	[4],
 	_createFunction(
-		function $branch1(a) {
+		(a) => {
 			return log(a)
 		},
 		{singleNames: [{name: 'a'}]},
 	),
 	_createFunction(
-		function $branch2(b) {
+		(b) => {
 			return log(b)
 		},
 		{singleNames: [{name: 'b'}]},
@@ -173,7 +173,7 @@ describe('Emitter', () => {
 	});
 	it('type-function', () => {
 		expectEmit('Any => []', `export default _createFunction(
-	function $fn1() {
+	() => {
 		return undefined
 	},
 	{type: Any},
@@ -181,7 +181,7 @@ describe('Emitter', () => {
 	});
 	it('empty-type-function', () => {
 		expectEmit('Empty => []', `export default _createFunction(
-	function $fn1() {
+	() => {
 		return undefined
 	},
 	{type: Empty},
@@ -229,10 +229,10 @@ describe('Emitter branching mit Typinformation', () => {
 		[[a: Integer b: Text]] => 1
 	2`, `
 		return x !== undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -243,14 +243,14 @@ describe('Emitter branching mit Typinformation', () => {
 		[List(Integer)] => 2
 	3`, `
 		return typeof x === 'string'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
 			: Array.isArray(x)
-			? (function f$branch2() {
+			? (() => {
 				return 2
 			})()
-			: (function f$branch3() {
+			: (() => {
 				return 3
 			})()`);
 	});
@@ -260,10 +260,10 @@ describe('Emitter branching mit Typinformation', () => {
 		[1] => 1
 	2`, `
 		return x === 1
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -273,10 +273,10 @@ describe('Emitter branching mit Typinformation', () => {
 		(t: Text) => t
 	§leer§`, `
 		return x !== undefined
-			? (function f$branch1(t) {
+			? ((t) => {
 				return t
 			})(x)
-			: (function f$branch2() {
+			: (() => {
 				return \`leer\`
 			})()`);
 	});
@@ -285,7 +285,7 @@ describe('Emitter branching mit Typinformation', () => {
 	?(x)
 		[Text] => 1
 	2`, `
-		return (function f$branch1() {
+		return (() => {
 				return 1
 			})()`);
 	});
@@ -294,7 +294,7 @@ describe('Emitter branching mit Typinformation', () => {
 	?(x)
 		[Text] => 1`, `
 		return typeof x === 'string'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
 			: _noBranchMatched(x)`);
@@ -305,10 +305,10 @@ describe('Emitter branching mit Typinformation', () => {
 		[§a§] => 1
 		[§b§] => 2`, `
 		return x === 'a'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -319,10 +319,10 @@ describe('Emitter branching mit Typinformation', () => {
 		[Text] => 2
 	3`, `
 		return x === 'a'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 3
 			})()`);
 	});
@@ -332,10 +332,10 @@ describe('Emitter branching mit Typinformation', () => {
 		[[kind: §circle§ radius: Float]] => 1
 	2`, `
 		return x?.['kind'] === 'circle'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -345,15 +345,13 @@ f = (x: Or([] Text)) =>
 	?(g(x))
 		[Text] => 1
 	2`, `
-		return (function f$branching1(_arg) {
-			return _arg !== undefined
-				? (function f$branch1() {
+		return ((_arg) => _arg !== undefined
+				? (() => {
 					return 1
 				})()
-				: (function f$branch2() {
+				: (() => {
 					return 2
-				})();
-		})(g(x))`);
+				})())(g(x))`);
 	});
 	it('Rückfall: Any in einem Glied, die Teilmengenprüfung wäre dort permissiv', () => {
 		expectBranchingFallback(`f = (x: Or([] [a: Any])) =>
@@ -396,10 +394,10 @@ f = (x: Or(Text List(Integer))) =>
 		[Error] => 1
 	2`, `
 		return x instanceof Error
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -409,10 +407,10 @@ f = (x: Or(Text List(Integer))) =>
 		[Empty] => 1
 	2`, `
 		return x === undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -422,10 +420,10 @@ f = (x: Or(Text List(Integer))) =>
 		[[a: PositiveInteger]] => 1
 	2`, `
 		return x !== undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -435,10 +433,10 @@ f = (x: Or(Text List(Integer))) =>
 		[[kind: §a§ id: PositiveInteger]] => 1
 	2`, `
 		return x?.['kind'] === 'a'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -448,10 +446,10 @@ f = (x: Or(Text List(Integer))) =>
 		[Text] => 1
 	2`, `
 		return typeof x === 'string'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -461,10 +459,10 @@ f = (x: Or(Text List(Integer))) =>
 		[PositiveInteger] => 1
 	2`, `
 		return x !== undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -474,10 +472,10 @@ f = (x: Or(Text List(Integer))) =>
 		[[a: Integer]] => 1
 	2`, `
 		return typeof x !== 'string'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -494,10 +492,10 @@ f = (x: Or(Text List(Integer))) =>
 		[PositiveInteger] => 1
 	2`, `
 		return x > 0
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -507,10 +505,10 @@ f = (x: Or(Text List(Integer))) =>
 		[PositiveInteger] => 1
 	2`, `
 		return ((typeof x === 'number' || typeof x === 'bigint') && x > 0)
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -530,18 +528,18 @@ f = (x: Phase) =>
 		[Or(§battle§)] => 3
 	4`, `
 		return x === 'draw' || x === 'standby'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
 			: x === 'main1' || x === 'main2'
-			? (function f$branch2() {
+			? (() => {
 				return 2
 			})()
 			: x === 'battle'
-			? (function f$branch3() {
+			? (() => {
 				return 3
 			})()
-			: (function f$branch4() {
+			: (() => {
 				return 4
 			})()`);
 	});
@@ -552,14 +550,14 @@ f = (x: Phase) =>
 		[Or(5 6)] => 1
 	2`, `
 		return x === undefined || x === 1 || x === 2 || x === 3 || x === 4
-			? (function f$branch1() {
+			? (() => {
 				return 0
 			})()
 			: x === 5 || x === 6
-			? (function f$branch2() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch3() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -569,10 +567,10 @@ f = (x: Phase) =>
 		[Or(§a§ §z§)] => 1
 	2`, `
 		return x === 'a'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -583,10 +581,10 @@ f = (x: Phase) =>
 		[Or(§a§ §b§)] => 1
 	2`, `
 		return typeof x === 'string'
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -608,10 +606,10 @@ f = (x: Phase) =>
 		[GreaterInteger(1)] => 1
 	2`, `
 		return x > 1
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -621,10 +619,10 @@ f = (x: Phase) =>
 		[LessInteger(1)] => 1
 	2`, `
 		return x < 1
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -634,10 +632,10 @@ f = (x: Phase) =>
 		[GreaterInteger(1)] => 1
 	2`, `
 		return ((typeof x === 'number' || typeof x === 'bigint') && x > 1)
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -646,7 +644,7 @@ f = (x: Phase) =>
 	?(x)
 		[GreaterInteger(1)] => 1
 	2`, `
-		return (function f$branch1() {
+		return (() => {
 				return 1
 			})()`);
 	});
@@ -662,10 +660,10 @@ f = (x: Phase) =>
 		[Not(Integer)] => 1
 	2`, `
 		return x === undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -675,10 +673,10 @@ f = (x: Phase) =>
 		[Not(List(Integer))] => 1
 	2`, `
 		return x === undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -688,10 +686,10 @@ f = (x: Phase) =>
 		[Not(§up§)] => 1
 	2`, `
 		return !(x === 'up')
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -701,10 +699,10 @@ f = (x: Phase) =>
 		[Not(Or(1 2))] => 1
 	2`, `
 		return x === undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -714,10 +712,10 @@ f = (x: Phase) =>
 		[Not([kind: §circle§ radius: Float])] => 1
 	2`, `
 		return !(x?.['kind'] === 'circle')
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -727,10 +725,10 @@ f = (x: Phase) =>
 		[Not(Text)] => 1
 		[Text] => 2`, `
 		return x === undefined
-			? (function f$branch1() {
+			? (() => {
 				return 1
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return 2
 			})()`);
 	});
@@ -874,10 +872,10 @@ f = (x: Integer) =>
 		[0] => acc
 	f(n = subtract(n 1) acc = add(acc n))`, `
 		return n === 0
-			? (function f$branch1() {
+			? (() => {
 				return acc
 			})()
-			: (function f$branch2() {
+			: (() => {
 				return f(
 					_subtractInteger(n, 1),
 					_addInteger(acc, n),
@@ -1143,7 +1141,7 @@ describe('Emitter test', () => {
 	it('location-is-third-argument', () => {
 		expectTestEmit('test(§a§ () => log(1))', `export default test(
 	\`a\`,
-	function $test1() {
+	() => {
 			return log(1)
 		},
 	{ file: 'dummy.test.jul', row: 1, column: 1 },
@@ -1153,7 +1151,7 @@ describe('Emitter test', () => {
 	it('named-arguments-are-emitted-positionally', () => {
 		expectTestEmit('test(name = §a§ callback = () => [])', `export default test(
 	\`a\`,
-	function $test1() {
+	() => {
 			return undefined
 		},
 	{ file: 'dummy.test.jul', row: 1, column: 1 },
@@ -2167,73 +2165,3 @@ describe('Emitter regex', () => {
 });
 
 //#endregion Regex
-
-//#region Namen anonymer Funktionen
-
-/** Die Namen aller benannten Funktionsausdrücke im emittierten Code, in Reihenfolge */
-function getFunctionNames(code: string): string[] {
-	return [...emitChecked(code).matchAll(/function ([\w$]+)\(/g)].map(match => match[1]!);
-}
-
-const expectFunctionNames = reportAtCaller((code: string, names: string[]) => {
-	expect(getFunctionNames(code)).to.deep.equal(names);
-});
-
-describe('Emitter Namen anonymer Funktionen', () => {
-	it('Schleife heißt nach umgebender und aufgerufener Funktion, gezählt je Art', () => {
-		const code = [
-			'f = (values: List(Integer)) =>',
-			'\ta = values.filter((value) => greaterInteger(value 1))',
-			'\tb = values.filter((value) => greaterInteger(value 2))',
-			'\t[a b values.map((value) => add(value 1))]',
-			'result = f([1 2 3])',
-		].join('\n');
-		expectFunctionNames(code, ['f$filter1', 'f$filter2', 'f$map1']);
-		expect(runEmitted(code, 'result')).to.deep.equal([[2, 3], [3], [2, 3, 4]]);
-	});
-	it('Callback, der nicht zur Schleife wird, heißt ebenso', () => {
-		const code = [
-			'f = (values: List(Integer)) => values.map((value: Integer) => add(value 1))',
-			'result = f([1 2])',
-		].join('\n');
-		expectFunctionNames(code, ['f$map1']);
-		expect(runEmitted(code, 'result')).to.deep.equal([2, 3]);
-	});
-	it('innerste benannte Funktion gibt den Namen, nicht eine lokale Konstante', () => {
-		const code = [
-			'f = (values: List(Integer)) =>',
-			'\tg = (x: Integer) => values.filter((value) => greaterInteger(value x))',
-			'\tkept = values.filter((value) => greaterInteger(value 1))',
-			'\t[g(2) kept]',
-		].join('\n');
-		expectFunctionNames(code, ['g$filter1', 'f$filter1']);
-	});
-	it('Konstante auf oberster Ebene gibt den Namen', () => {
-		expectFunctionNames('values = [1 2 3]\nresult = values.filter((value) => greaterInteger(value 1))', ['result$filter1']);
-	});
-	it('branches und die Auswertung des Arguments', () => {
-		const code = [
-			'g = (y: Or([] Text)) => y',
-			'f = (x: Or([] Text)) =>',
-			'\t?(g(x))',
-			'\t\t[Text] => 1',
-			'\t\t() => 2',
-			'result = [f(§a§) f([])]',
-		].join('\n');
-		expectFunctionNames(code, ['f$branching1', 'f$branch1', 'f$branch2']);
-		expect(runEmitted(code, 'result')).to.deep.equal([1, 2]);
-	});
-	it('ohne Definition nur die Art, als Ausdruck geklammert', () => {
-		expectEmit('(a) => log(a)', `export default (function $fn1(a) {
-		return log(a)
-	})`);
-	});
-	it('_ gibt keinen Namen', () => {
-		expectFunctionNames('values = [1 2 3]\n_ = values.filter((value) => greaterInteger(value 1))', ['$filter1']);
-	});
-	it('benannte Funktion bleibt ein Arrow', () => {
-		expect(emitChecked('f = (x: Integer) => x')).to.contain('export const f = (x) => {');
-	});
-});
-
-//#endregion Namen anonymer Funktionen

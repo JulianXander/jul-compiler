@@ -27,6 +27,9 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 - Records im Spread ausgeschriebenes Literal statt `{...s, turn}`: höchstens etwa 4 % am Match. Mit geschlossenen Record-Typen ist es semantisch zulässig, weil ein Wert keine weiteren Felder mit Wert haben darf, der Gewinn bleibt aber klein.
 - Stufe 1 der In-place-Mutation (frische lokale Werte): nur 0,2 % der kopierten Felder.
 
+**Gemessen, langsamer:**
+- Namen für anonyme Funktionen (`function f$filter1() {…}` statt Arrow): yugioh-Suche +2,7 %, verworfen. Begründung und Messung in [entscheidungen.md](entscheidungen.md).
+
 ## Profil
 
 Tick-Profil (`--prof`), aufgenommen am 24.10.2026 mit Node 24.19 auf yugioh `cb16121`. Gemessen wurde `node out-bench/bundle.js 1 lookahead greedy`. Unter Windows kamen nur etwa 1000 Ticks zustande, die Anteile passen aber zum früheren Profil mit 11,6 Mio. Ticks.
@@ -63,6 +66,7 @@ abwechselnden Läufen nachweisen.
    - Heute erzeugt jeder Branch `(() => { return x })()`, und ein Argument ohne Referenz wird zu `((_arg) => …)(y)`.
    - Besteht ein Branch nur aus einem Ausdruck, kommt dieser direkt in die `?:`-Kette. An Statement-Position wird daraus `if`/`else` mit Blöcken.
    - TurboFan inlinet die Arrows im optimierten Code meist ohnehin. Der Gewinn liegt in der Aufwärmphase, bei den Closure-Allokationen und in der Codegröße.
+   - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
    - Fixture: `branching`.
 3. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.
