@@ -62,6 +62,12 @@ let checkAssertions = false;
  */
 let hasDefaultExport: EmitOptions['hasDefaultExport'];
 /**
+ * Nur beim Emittieren einer ganzen Datei: Zähler der vergebenen Namen anonymer Funktionen je Präfix
+ * `<Definition>$<Art>`, siehe getAnonymousFunctionNameJs. Ohne (functionLiteralToEvaluableJs)
+ * bleiben anonyme Funktionen Arrows.
+ */
+let anonymousFunctionCounts: Map<string, number> | undefined;
+/**
  * Messinstrument, siehe countCopyJs.
  */
 const countCopies = typeof process !== 'undefined'
@@ -262,6 +268,7 @@ export function syntaxTreeToJsWithMappings(
 	sourceFilePath = filePath;
 	checkAssertions = !!options.checkAssertions;
 	hasDefaultExport = options.hasDefaultExport;
+	anonymousFunctionCounts = new Map();
 	try {
 		const bodyJs = expressions.flatMap((expression, index) => {
 			const isDefaultExport = index === expressions.length - 1
@@ -294,6 +301,7 @@ export function syntaxTreeToJsWithMappings(
 		sourceFilePath = '';
 		checkAssertions = false;
 		hasDefaultExport = undefined;
+		anonymousFunctionCounts = undefined;
 	}
 }
 
@@ -500,13 +508,17 @@ ${getDefinitionJs(topLevel, nameJs, valueJs)}`;
 			const tail = useTypeInfo && isNamed
 				? analyzeTailCalls(checkResult, expression, parent.name.name)
 				: undefined;
-			const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, expression.params, expression.body, indent, tail);
+			// Benannt wird vor dem Rumpf: so zählen die Namen in Quellreihenfolge.
+			const anonymousNameJs = isNamed
+				? undefined
+				: getAnonymousFunctionNameJs(expression, getFunctionLiteralKind(expression));
+			const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, expression.params, expression.body, indent, tail, anonymousNameJs);
 			if (!needsRuntimeParams(expression)) {
-				// Nichts liest die Parameterliste: ein nacktes Arrow, ohne _createFunction.
+				// Nichts liest die Parameterliste: eine nackte Funktion, ohne _createFunction.
 				if (isNamed) {
 					return functionJs;
 				}
-				return isAccessSource(expression)
+				return isAccessSource(expression) || (anonymousNameJs !== undefined && isStatementStart(expression))
 					? `(${functionJs})`
 					: functionJs;
 			}
@@ -812,7 +824,8 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
  * `params` selbst eingebettet wird (Argumentposition von `_createFunction`); der Function-Body liegt
  * davon zwei Ebenen tiefer (Body innerhalb der Arrow-Function innerhalb der `_createFunction`-Argumente).
  * `delimiterJs` (Zeilenende auf Höhe der schließenden `}`) wird zurückgegeben, weil der Aufrufer es
- * i. d. R. auch für den umgebenden Code braucht.
+ * i. d. R. auch für den umgebenden Code braucht. Mit `nameJs` (anonyme Funktion, siehe
+ * getAnonymousFunctionNameJs) ein benannter Funktionsausdruck statt eines Arrows.
  */
 function functionLiteralToJsParts(
 	checkResult: CheckResult,
@@ -820,6 +833,7 @@ function functionLiteralToJsParts(
 	body: ParseExpression[],
 	indent: number,
 	tail?: TailContext,
+	nameJs?: string,
 ): { functionJs: string; paramsJs: string; delimiterJs: string; } {
 	let argsJs: string;
 	let paramsJs: string;
@@ -843,9 +857,12 @@ function functionLiteralToJsParts(
 		paramsJs = dictionaryToJs([headFieldJs], indent);
 	}
 	const delimiterJs = getRowDelimiterJs(indent + 1);
+	const headJs = nameJs === undefined
+		? `(${argsJs}) =>`
+		: `function ${nameJs}(${argsJs})`;
 	const functionJs = tail
-		? `(${argsJs}) => {${getRowDelimiterJs(indent + 2)}while (true) {${functionBodyToJs(checkResult, body, indent + 3, tail)}${getRowDelimiterJs(indent + 2)}}${delimiterJs}}`
-		: `(${argsJs}) => {${functionBodyToJs(checkResult, body, indent + 2)}${delimiterJs}}`;
+		? `${headJs} {${getRowDelimiterJs(indent + 2)}while (true) {${functionBodyToJs(checkResult, body, indent + 3, tail)}${getRowDelimiterJs(indent + 2)}}${delimiterJs}}`
+		: `${headJs} {${functionBodyToJs(checkResult, body, indent + 2)}${delimiterJs}}`;
 	return { functionJs, paramsJs, delimiterJs };
 }
 
@@ -885,6 +902,89 @@ function isAccessSource(literal: ParseFunctionLiteral): boolean {
 	const parent = literal.parent;
 	return parent?.type === 'nestedReference' && parent.source === literal;
 }
+
+/**
+ * Steht das Literal als ganze Anweisung (oberste Ebene, auch `export default`, oder Zeile eines
+ * Rumpfs)? Ein benannter Funktionsausdruck braucht dort Klammern, sonst ist er eine Deklaration und
+ * bindet seinen Namen im umgebenden Scope.
+ */
+function isStatementStart(literal: ParseFunctionLiteral): boolean {
+	const parent = literal.parent;
+	return parent === undefined
+		|| (parent.type === 'functionLiteral' && parent.body.includes(literal));
+}
+
+//#region Namen anonymer Funktionen
+
+/**
+ * Name einer Funktion, die im JUL-Code keinen hat (Callback, branch, inline erzeugte Listenschleife),
+ * damit CPU-Profile und Stacktraces sie zuordnen. V8 leitet für ein Arrow als Argument keinen Namen
+ * ab. Form `<Definition>$<Art><n>`, etwa `updatePendingTriggers$filter2`:
+ * - Definition: die innerste, deren Wert eine Funktion ist, sonst die äußerste (Konstante auf
+ *   oberster Ebene), ohne Definition leer.
+ * - Art: der Name der aufgerufenen Funktion, `branch`, `branching` (Auswertung des Arguments einer
+ *   ?-Kette) oder `fn`.
+ * - n zählt je Definition und Art ab 1 in Quellreihenfolge, eindeutig innerhalb der Datei.
+ *
+ * Ein JUL-Name enthält `$` höchstens am Ende, der Name sieht also nie wie ein geschriebener aus.
+ * Als Name eines Funktionsausdrucks gilt er zudem nur in dessen eigenem Rumpf und verdeckt dort keine
+ * Variable. undefined außerhalb von syntaxTreeToJs (constant folding): dann bleibt es ein Arrow.
+ */
+function getAnonymousFunctionNameJs(expression: PositionedExpression, kind: string): string | undefined {
+	if (!anonymousFunctionCounts) {
+		return undefined;
+	}
+	const prefix = `${getEnclosingDefinitionNameJs(expression) ?? ''}$${kind}`;
+	const count = (anonymousFunctionCounts.get(prefix) ?? 0) + 1;
+	anonymousFunctionCounts.set(prefix, count);
+	return prefix + count;
+}
+
+function getEnclosingDefinitionNameJs(expression: PositionedExpression): string | undefined {
+	let outermostName: string | undefined;
+	for (let current = expression.parent; current; current = current.parent) {
+		// `_` bindet nichts, taugt also auch nicht als Name
+		if (current.type !== 'definition'
+			|| current.name.name === discardName) {
+			continue;
+		}
+		if (current.value?.type === 'functionLiteral') {
+			return escapeReservedJsVariableName(current.name.name);
+		}
+		outermostName = current.name.name;
+	}
+	return outermostName === undefined
+		? undefined
+		: escapeReservedJsVariableName(outermostName);
+}
+
+/**
+ * Art eines Funktionsliterals für getAnonymousFunctionNameJs: als Argument (auch benannt) der Name
+ * der aufgerufenen Funktion, als branch `branch`, sonst `fn`.
+ */
+function getFunctionLiteralKind(literal: ParseFunctionLiteral): string {
+	let current = literal.parent;
+	while (current?.type === 'list'
+		|| current?.type === 'dictionary'
+		|| current?.type === 'singleDictionaryField') {
+		current = current.parent;
+	}
+	switch (current?.type) {
+		case 'branching':
+		case 'typeBranching':
+			return 'branch';
+		case 'functionCall': {
+			const functionExpression = current.functionExpression;
+			return functionExpression?.type === 'reference'
+				? functionExpression.name.name
+				: 'fn';
+		}
+		default:
+			return 'fn';
+	}
+}
+
+//#endregion Namen anonymer Funktionen
 
 //#region Tail-Call-Optimierung
 
@@ -1072,8 +1172,8 @@ function tailExpressionToJs(checkResult: CheckResult, expression: ParseExpressio
 
 /**
  * Eine ?:-Kette statt _branch: je branch der Test aus getBranchDispatch, der branch selbst als
- * Arrow an Ort und Stelle aufgerufen, ohne _createFunction. Ein nicht-Referenz-Argument wird
- * über ein umschließendes Arrow genau einmal ausgewertet.
+ * Funktion an Ort und Stelle aufgerufen, ohne _createFunction. Ein nicht-Referenz-Argument wird
+ * über eine umschließende Funktion genau einmal ausgewertet.
  */
 function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching, dispatch: BranchDispatch, indent: number): string {
 	// getBranchDispatch liefert nur für ?(x) mit genau einem Argument ohne Spread ein Ergebnis
@@ -1085,6 +1185,13 @@ function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching,
 	const chainIndent = isReference
 		? indent
 		: indent + 1;
+	// Vor den branches emittiert, damit die Namen anonymer Funktionen in Quellreihenfolge zählen
+	const argumentValueJs = isReference
+		? undefined
+		: expressionToJs(checkResult, argument, indent);
+	const dispatchNameJs = isReference
+		? undefined
+		: getAnonymousFunctionNameJs(branching, 'branching');
 	const delimiterJs = getRowDelimiterJs(chainIndent + 1);
 	let chainJs = '';
 	dispatch.tests.forEach((test, index) => {
@@ -1101,16 +1208,21 @@ function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching,
 	if (!dispatch.exhaustive) {
 		chainJs += `_noBranchMatched(${argumentJs})`;
 	}
-	return isReference
-		? chainJs
-		: `((${argumentJs}) => ${chainJs})(${expressionToJs(checkResult, argument, indent)})`;
+	if (isReference) {
+		return chainJs;
+	}
+	const dispatchJs = dispatchNameJs === undefined
+		? `(${argumentJs}) => ${chainJs}`
+		: `function ${dispatchNameJs}(${argumentJs}) {${getRowDelimiterJs(chainIndent)}return ${chainJs};${getRowDelimiterJs(indent)}}`;
+	return `(${dispatchJs})(${argumentValueJs})`;
 }
 
 function branchCallToJs(checkResult: CheckResult, branch: ParseValueExpression, argumentJs: string, indent: number): string {
 	if (branch.type !== 'functionLiteral') {
 		throw new Error('branch is not a functionLiteral');
 	}
-	const { functionJs } = functionLiteralToJsParts(checkResult, branch.params, branch.body, indent);
+	const nameJs = getAnonymousFunctionNameJs(branch, 'branch');
+	const { functionJs } = functionLiteralToJsParts(checkResult, branch.params, branch.body, indent, undefined, nameJs);
 	// Ein Typ-Kopf und () binden nichts, nur ein einzelner Parameter bekommt das Argument.
 	const bindsArgument = branch.params.type === 'parameters'
 		&& branch.params.singleFields.length === 1;
@@ -2004,6 +2116,11 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 	const valuesJs = hasPrefix
 		? prefixArgJs
 		: expressionToJs(checkResult, values[0]!, indent + 1);
+	// Startwert und Name vor dem Rumpf: so zählen die Namen anonymer Funktionen in Quellreihenfolge
+	const initialValueJs = inlined.initialValueArgument === undefined
+		? undefined
+		: expressionToJs(checkResult, values[listOffset + inlined.initialValueArgument]!, indent + 1);
+	const nameJs = getAnonymousFunctionNameJs(expression, functionExpression.name.name);
 	const delimiterJs = getRowDelimiterJs(indent + 2);
 	const bodyIndent = indent + 3;
 	const bodyDelimiterJs = getRowDelimiterJs(bodyIndent);
@@ -2017,13 +2134,15 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 	const last = body[body.length - 1]!;
 	statements.push(`${sourcePositionMarkerJs(last)}${inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs)}`);
 	const header = [`const _listValues = ${valuesJs};`];
-	if (inlined.initialValueArgument !== undefined) {
-		const initialValue = values[listOffset + inlined.initialValueArgument]!;
-		header.push(`let _listAccumulator = ${expressionToJs(checkResult, initialValue, indent + 1)};`);
+	if (initialValueJs !== undefined) {
+		header.push(`let _listAccumulator = ${initialValueJs};`);
 	}
 	header.push(`if (!_listValues) {${bodyDelimiterJs}return ${inlined.emptyResult};${delimiterJs}}`, ...inlined.init);
 	const loop = `for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {${bodyDelimiterJs}${[...bindings, ...statements].join(bodyDelimiterJs)}${delimiterJs}}`;
-	return `(() => {${delimiterJs}${[...header, loop, ...inlined.finish].join(delimiterJs)}${getRowDelimiterJs(indent + 1)}})()`;
+	const headJs = nameJs === undefined
+		? '() =>'
+		: `function ${nameJs}()`;
+	return `(${headJs} {${delimiterJs}${[...header, loop, ...inlined.finish].join(delimiterJs)}${getRowDelimiterJs(indent + 1)}})()`;
 }
 
 //#endregion inlined list functions
