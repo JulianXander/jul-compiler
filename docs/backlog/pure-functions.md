@@ -67,30 +67,6 @@ faltet `sumRecursive` damit. Zwei Lücken bleiben:
   einem weiter verschachtelten Literal gerufen wird, bleibt für die äußere Funktion `unknown`.
   Zu klären ist, ob E2 dort absichtlich so streng ist.
 
-## Ausblick: gefaltetes Ergebnis auch emittieren
-
-Vorgemerkt: statt den Aufruf zu emittieren, die gefaltete Konstante einsetzen — `addInteger(2 3)`
-würde zu `5n` statt zu `addInteger(2n, 3n)`.
-
-**Der Gewinn wäre echt**, weil ihn heute niemand sonst einsammelt: webpack läuft mit
-`minimize: false` ([compiler.ts:60](../src/compiler.ts#L60)), und ein JS-Minifier könnte einen
-Aufruf in die Runtime ohnehin nicht wegrechnen.
-
-**Drei Dinge müssten vorher geklärt sein**, und alle drei sind der Grund, warum es nicht Teil der
-bisherigen Umsetzung ist:
-
-- **Ein neuer Kanal vom Checker zum Emitter.** Der Emitter liest heute **kein** `typeInfo` — er
-  arbeitet ausschließlich auf dem Parse-Baum. Der gefaltete Wert müsste ihn also erst erreichen,
-  entweder über eine Annotation am Knoten oder indem der Emitter anfängt, geprüfte Typen zu lesen.
-  Das ist eine Architekturänderung, keine Ergänzung.
-- **Hostunabhängigkeit wird von einer Soll- zu einer Muss-Bedingung.** Solange nur der Typ betroffen
-  ist, ist eine Abweichung zwischen Faltung und Laufzeit eine Ungenauigkeit. Sobald der Wert
-  emittiert wird, ist sie eine Verhaltensänderung — und Zeitzone, ICU-Daten und Node-Version der
-  Build-Maschine landen im Programm.
-- **Die CLI bricht bei Parse-Fehlern ab, der Language Server nicht.** Gefaltet wird in beiden; nur
-  einer emittiert. Es muss festliegen, dass eine Faltung, die im Language Server auf einem
-  unvollständigen Baum passiert, nie in emittierten Code gerät.
-
 ## Ausblick: echte Durchsetzung
 
 Bisher entschieden gegen Durchsetzung: Constant Folding braucht nur eine Auskunft „beweisbar pure

@@ -10,6 +10,28 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Gefaltete Werte emittieren
+
+- **01.12.2026, verworfen** (nicht gebaut, nicht gemessen).
+- **Idee:** Ein Aufruf, den der Checker per constant folding ausgerechnet hat (`tryFoldCall`), wird
+  als Konstante emittiert statt als Aufruf: `addInteger(2 3)` zu `5` statt `addInteger(2, 3)`.
+- **Begründung:**
+  - Nicht reproduzierbar: Das Faltbudget gilt global pro Check-Lauf, ein erschöpftes Budget heißt
+    still „nicht gefaltet“. Dieselbe Datei bekäme je nach Projekt und Prüfreihenfolge anderen Code.
+  - Abhängig vom Build-Rechner: Zeitzone, ICU-Daten und Node-Version der Faltung landeten im
+    Programm. Solange nur der Typ gefaltet wird, ist eine Abweichung eine Ungenauigkeit, emittiert
+    wäre sie eine Verhaltensänderung.
+  - Tests liefen über einen anderen Weg: Gefaltet wird über `functionLiteralToEvaluableJs`, ohne
+    Typinformation, Dispatch und Tail-Call-Schleife. Ein gefalteter Testaufruf prüfte diesen Weg
+    statt des erzeugten Codes, und die Coverage meldete die getestete Funktion als nicht gelaufen.
+  - Seit Code auch bei Fehlern emittiert wird ([immer-emittieren.md](immer-emittieren.md)), müsste
+    zusätzlich sicher sein, dass keine Faltung über fehlerhaftem Code in die Ausgabe gerät.
+  - Geringer Nutzen: Reine Aufrufe mit konstanten Argumenten stehen vor allem in Tests und
+    Konstanten auf oberster Ebene, die einmal beim Laden laufen. In heißem Code hängen die Argumente
+    von Laufzeitwerten ab. Ein großer gefalteter Wert stünde dagegen wörtlich im Bundle.
+- **Stattdessen:** Folding bleibt Sache des Checkers und macht nur Typen genauer. Der Emitter liest
+  den gefalteten Typ nicht als Wert.
+
 ## Namen für anonyme Funktionen im erzeugten JS
 
 - **01.12.2026, verworfen** (gebaut in `ffbb1a3`, danach zurückgenommen).
