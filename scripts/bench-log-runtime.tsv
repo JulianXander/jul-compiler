@@ -1266,3 +1266,123 @@
 2026-12-01 16:24:23	7fd2eed+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	21.63	26.20	26.20	nach: benannte Callbacks
 2026-12-01 16:24:23	7fd2eed+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	101.68	106.69	106.69	nach: benannte Callbacks
 2026-12-01 16:24:23	7fd2eed+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	56.50	65.79	65.79	nach: benannte Callbacks
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	63.11	76.56	76.56	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	90.17	95.64	95.64	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	309.33	324.24	324.24	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5124.65	7248.50	7248.50	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.32	5.64	5.64	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.55	6.03	6.03	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	5.80	6.55	6.55	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	5.87	6.43	6.43	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.84	6.25	6.25	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.58	9.52	9.52	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.26	5.69	5.69	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.12	5.25	5.25	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.15	6.29	6.29	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.34	12.58	12.58	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.58	11.55	11.55	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.55	10.18	10.18	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.44	5.92	5.92	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	4.94	5.25	5.25	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	4.98	5.75	5.75	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	254.33	285.27	285.27	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	73.58	88.25	88.25	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	250.42	271.65	271.65	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	27.17	36.52	36.52	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	122.23	136.04	136.04	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	97.37	119.47	119.47	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	20.25	22.89	22.89	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	23.11	24.25	24.25	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	19.05	21.17	21.17	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	30.09	37.68	37.68	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	18.37	20.29	20.29	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	32.08	45.68	45.68	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.73	14.61	14.61	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	66.06	75.58	75.58	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1084.99	1111.81	1111.81	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	json/small	15	3645.43	3962.51	3962.51	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	json/large	15	4058604.00	4404514.00	4404514.00	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	json/texts	15	431523.00	455617.00	455617.00	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	22.25	29.74	29.74	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	104.72	109.46	109.46	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:25:30	8614de7	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	54.50	73.82	73.82	vor: Differenzprüfung des Branch-Dispatch
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	58.88	73.47	73.47	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	83.65	95.51	95.51	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	307.24	351.69	351.69	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5833.85	7683.70	7683.70	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	6.30	8.96	8.96	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	6.63	13.57	13.57	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	6.60	13.29	13.29	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	6.92	7.06	7.06	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	6.90	8.00	8.00	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	6.64	7.04	7.04	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	6.02	8.11	8.11	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	6.26	6.74	6.74	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	6.28	6.98	6.98	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	6.13	9.30	9.30	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	6.12	11.61	11.61	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	6.57	7.79	7.79	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	6.31	10.82	10.82	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.74	5.99	5.99	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.64	7.28	7.28	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	278.33	301.81	301.81	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	87.03	106.27	106.27	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	279.15	310.75	310.75	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	27.75	34.56	34.56	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	123.39	134.79	134.79	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	91.92	116.52	116.52	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	18.18	22.50	22.50	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	22.13	25.27	25.27	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	18.56	24.01	24.01	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	29.49	33.99	33.99	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	18.32	20.73	20.73	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	32.17	43.39	43.39	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	7.77	8.71	8.71	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	74.93	80.89	80.89	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1178.34	1260.45	1260.45	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	json/small	15	3621.08	4308.76	4308.76	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	json/large	15	3774210.00	4233880.00	4233880.00	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	json/texts	15	488021.50	506477.50	506477.50	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	25.75	27.12	27.12	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	113.50	115.71	115.71	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 17:28:59	8614de7+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	60.60	62.80	62.80	nach: Differenzprüfung des Branch-Dispatch (nur checkAssertions)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	61.89	74.00	74.00	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	90.14	100.36	100.36	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	308.27	327.14	327.14	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5447.25	7211.50	7211.50	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.34	8.66	8.66	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.41	7.90	7.90	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	5.83	11.06	11.06	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	6.02	14.88	14.88	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.74	7.46	7.46	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.70	11.93	11.93	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.27	11.89	11.89	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.40	9.25	9.25	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.33	10.62	10.62	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.47	11.87	11.87	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.22	11.87	11.87	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.66	10.62	10.62	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.34	14.38	14.38	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.24	6.85	6.85	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.10	6.82	6.82	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	271.40	280.92	280.92	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	81.19	109.77	109.77	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	280.02	300.43	300.43	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	30.59	34.44	34.44	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	126.36	152.36	152.36	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	98.86	112.50	112.50	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	20.87	22.35	22.35	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	25.54	29.50	29.50	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	21.35	27.27	27.27	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	32.71	35.76	35.76	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	20.33	23.83	23.83	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	32.94	35.23	35.23	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.60	9.39	9.39	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	71.03	75.17	75.17	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1093.67	1121.81	1121.81	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	json/small	15	3926.93	4094.33	4094.33	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	json/large	15	3831432.00	4076710.00	4076710.00	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	json/texts	15	439198.50	460618.00	460618.00	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.10	24.79	24.79	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	107.93	112.30	112.30	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)
+2026-12-01 19:00:26	8614de7+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	57.86	59.42	59.42	nach: Any-Prüfung aus getMembers an die Beweisstellen (isProvenSubtype)

@@ -10011,11 +10011,17 @@ describe('Hinweis branchingFallback', () => {
 		[Empty] => 0
 	cards.length()`, []);
 	});
-	it('Any im Elementtyp wird genannt', () => {
+	it('Any im Elementtyp stört den Test nach Laufzeitart nicht', () => {
 		expectFallbackMessages(`f = (cards: Or([] List(Any))) :> Integer =>
 	?(cards)
 		[Empty] => 0
-	cards.length()`, ['Branching uses the full runtime type check: the argument type contains Any.']);
+	cards.length()`, []);
+	});
+	it('Any im Elementtyp gegen einen engeren Elementtyp wird gemeldet', () => {
+		expectFallbackMessages(`f = (cards: Or(Text List(Any))) :> Integer =>
+	?(cards)
+		[List(Integer)] => 0
+	1`, ['Branching uses the full runtime type check: no cheap test separates List(Integer) from Text List(Any).']);
 	});
 	it('ein Argument vom Typ Any wird als ganzer Typ genannt', () => {
 		expectFallbackMessages(`f = (value: Any) :> Integer =>

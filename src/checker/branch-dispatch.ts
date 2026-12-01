@@ -72,8 +72,7 @@ export interface BranchDispatch {
 /**
  * Warum ein branching bei _branch bleibt. Der Checker meldet es als Hinweis (branchingFallback).
  * - arguments: nicht genau ein Argument ohne Spread
- * - argumentType: Ein Glied des Argumenttyps enthält uncheckable (Any, einen Funktionstyp, einen Typ
- *   ohne bekannte Laufzeitart), die Teilmengenprüfung darauf wäre nicht belastbar.
+ * - argumentType: Ein Glied des Argumenttyps (uncheckable) hat keine bekannte Laufzeitart (Any, ein Typwert).
  * - branchHead: Der branch ist kein Funktionsliteral mit einem Typ als Kopf, oder sein Kopf ist ein
  *   Prädikat, das die Laufzeit aufrufen muss.
  * - branchTest: Kein billiger Test trennt den Kopf von den übrigen Gliedern.
@@ -344,7 +343,7 @@ function getBoundStep(
 	return {
 		test: { kind: 'bound', relation: required.Relation, value: value, jsKinds: [...boundKinds] as Array<'bigint' | 'number'>, guarded: guarded },
 		// Wie beim Literal: Der Test ist für jeden Wert exakt, der Rest darf zu groß bleiben.
-		remaining: remaining.filter(member => isSubtypeOf(member, required) !== true),
+		remaining: remaining.filter(member => !isProvenSubtype(member, required)),
 	};
 }
 
@@ -414,7 +413,7 @@ function getKindStep(
 		// Integer ohne 1): ein Test, der auf der Obermenge exakt ist, ist es auch auf dem Rest.
 		return {
 			test: { kind: 'literal', value: literal },
-			remaining: remaining.filter(member => isSubtypeOf(member, required) !== true),
+			remaining: remaining.filter(member => !isProvenSubtype(member, required)),
 		};
 	}
 	const requiredKinds = getJsKinds(required);
@@ -432,7 +431,7 @@ function getKindStep(
 		if (!sharesKind(memberKinds, requiredKinds)) {
 			missed.push(member);
 		}
-		else if (isSubtypeOf(member, required) === true) {
+		else if (isProvenSubtype(member, required)) {
 			caught.push(member);
 		}
 		else {
@@ -465,7 +464,7 @@ function getKindStep(
 	const fieldTest = getFieldTest(remaining, required);
 	return fieldTest && {
 		test: fieldTest,
-		remaining: remaining.filter(member => isSubtypeOf(member, required) !== true),
+		remaining: remaining.filter(member => !isProvenSubtype(member, required)),
 	};
 }
 
@@ -551,7 +550,7 @@ function getFieldTest(remaining: CompileTimeType[], required: CompileTimeType): 
 				return false;
 			}
 			return memberValue !== requiredValue
-				|| isSubtypeOf(member, required) === true;
+				|| isProvenSubtype(member, required);
 		});
 		if (decides) {
 			return { kind: 'field', name: name, value: requiredValue };
@@ -565,9 +564,20 @@ function getFieldTest(remaining: CompileTimeType[], required: CompileTimeType): 
 //#region Typ-Helfer
 
 /**
- * Die Glieder eines Or, Aliase aufgelöst, Never entfernt. undefined, wenn ein Glied nicht
- * belastbar ist: mit Any irgendwo darin ist die Teilmengenprüfung des Checkers permissiv
- * ([a: Any] gilt als Teilmenge von [a: Integer]), ein darauf gebauter Test wäre falsch.
+ * Ob jeder Wert von member sicher auch required erfüllt, als Beweis für einen Test. Mit Any oder
+ * Unbekanntem im Glied ist die Teilmengenprüfung des Checkers permissiv ([a: Any] gilt als Teilmenge
+ * von [a: Integer]), dann gilt das Glied als nicht bewiesen. Für Tests, die nicht in das Glied
+ * hineinschauen (Laufzeitart, Literal), bleibt es trotzdem brauchbar: Or([] List(Any)) mit Kopf
+ * [Empty] wird zu x === undefined. Im Kopf schadet Any nicht, ihn erfüllt jeder Wert.
+ */
+function isProvenSubtype(member: CompileTimeType, required: CompileTimeType): boolean {
+	return !findUncheckableType(member, new Set())
+		&& isSubtypeOf(member, required) === true;
+}
+
+/**
+ * Die Glieder eines Or, Aliase aufgelöst, Never entfernt. undefined, wenn ein Glied keine
+ * bekannte Laufzeitart hat.
  */
 function getMembers(type: CompileTimeType): CompileTimeType[] | undefined {
 	const resolved = resolveAlias(type);
@@ -586,15 +596,14 @@ function getMembers(type: CompileTimeType): CompileTimeType[] | undefined {
 			return members;
 		}
 		default:
-			return getJsKinds(resolved) && !findUncheckableType(resolved, new Set())
+			return getJsKinds(resolved)
 				? [resolved]
 				: undefined;
 	}
 }
 
 /**
- * Nur für den Hinweis, wenn getMembers undefined liefert: der Teiltyp, an dem es scheitert (ein Glied
- * ohne bekannte Laufzeitart oder das, was findUncheckableType darin findet).
+ * Nur für den Hinweis, wenn getMembers undefined liefert: das Glied ohne bekannte Laufzeitart.
  */
 function findUndispatchableType(type: CompileTimeType): CompileTimeType | undefined {
 	const resolved = resolveAlias(type);
@@ -611,7 +620,7 @@ function findUndispatchableType(type: CompileTimeType): CompileTimeType | undefi
 			return undefined;
 		default:
 			return getJsKinds(resolved)
-				? findUncheckableType(resolved, new Set())
+				? undefined
 				: resolved;
 	}
 }

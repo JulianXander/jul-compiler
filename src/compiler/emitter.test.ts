@@ -359,6 +359,27 @@ f = (x: Or([] Text)) =>
 		[[a: Integer]] => 1
 	2`);
 	});
+	// getCount in der core-lib: Für Empty gegen eine Liste reicht der Vergleich mit undefined, die
+	// Elemente unter Any spielen dafür keine Rolle.
+	it('Empty gegen Liste mit Any wird zu undefined-Vergleich', () => {
+		expectBranchingEmit(`f = (x: Or([] List(Any))) =>
+	?(x)
+		[Empty] => 1
+	2`, `
+		return x === undefined
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	it('Rückfall: Liste mit Any gegen Liste mit engerem Elementtyp', () => {
+		expectBranchingFallback(`f = (x: Or(Text List(Any))) =>
+	?(x)
+		[List(Integer)] => 1
+	2`);
+	});
 	// Ob ein beliebiger Integer gerade ist, entscheidet erst die Laufzeit. Ein Array-Test allein
 	// würde [1 3] in den ersten branch schicken.
 	it('Rückfall: Prädikat im Elementtyp, die Teilmenge ist unbekannt', () => {

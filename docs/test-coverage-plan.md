@@ -107,8 +107,6 @@ in einer Zeile, Datei ohne Test (alles 0), `*.test.jul` nicht in der Basis.
 - **Funktionsliterale in Typposition** (Prädikat als Typ, siehe `needsRuntimeParams` im Emitter):
   Sie werden als Funktion emittiert und zählen damit mit. Prüfen, ob das im Bericht sinnvoll
   aussieht oder sie herausgenommen werden.
-- **Constant folding:** Prüfen, dass der Emitter keinen gefalteten Wert anstelle eines Aufrufs
-  einsetzt. Sonst liefe eine getestete Funktion zur Laufzeit nicht und gälte als nicht abgedeckt.
 - **Laden aller Dateien** in großen Projekten: Kosten an yugioh messen. Werden sie spürbar, die nicht
   importierten Dateien nur parsen und die Funktionsliterale aus dem Syntaxbaum zählen, statt zu
   emittieren. Dann muss diese Zählung aber dieselben Arme weglassen wie der Dispatch.
