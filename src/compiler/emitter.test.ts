@@ -658,17 +658,47 @@ f = (x: Phase) =>
 				return 2
 			})()`);
 	});
-	it('Rückfall: Kopf mit Union von Literalen, Argument mit Text (Wert unbekannt)', () => {
-		expectBranchingFallback(`f = (x: Or(Text Integer)) =>
+	// Text wird nur zum Teil gefangen. Der Vergleich mit den Werten ist trotzdem für jeden Wert exakt.
+	it('Kopf mit Union von Literalen, Argument mit Text: Vergleich mit den Werten', () => {
+		expectBranchingEmit(`f = (x: Or(Text Integer)) =>
 	?(x)
 		[Or(§a§ §b§)] => 1
-	2`);
+	2`, `
+		return x === 'a' || x === 'b'
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
 	});
-	it('Rückfall: Kopf mit Union von Literalen, Argument mit Integer (Wert unbekannt)', () => {
-		expectBranchingFallback(`f = (x: Or([] Integer)) =>
+	it('Kopf mit Union von Literalen, Argument mit Integer: Vergleich mit den Werten', () => {
+		expectBranchingEmit(`f = (x: Or([] Integer)) =>
 	?(x)
 		[Or(1 2)] => 1
-	2`);
+	2`, `
+		return x === 1 || x === 2
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	// scenario-driver in yugioh: Nach dem Not-branch bleibt der ganze Integer-Bereich möglich, nicht nur
+	// was der Kopf ganz fängt.
+	it('Not(Union von Literalen) auf einen Integer-Bereich', () => {
+		expectBranchingEmit(`f = (x: And(PositiveInteger Not(GreaterInteger(8)))) =>
+	?(x)
+		[Not(Or(1 2 3 4 5))] => 1
+	2`, `
+		return !(x === 1 || x === 2 || x === 3 || x === 4 || x === 5)
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
 	});
 	it('Kopf GreaterInteger mit Literal-Grenze auf Integer wird zu Vergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>

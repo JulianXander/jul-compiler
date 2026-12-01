@@ -247,7 +247,11 @@ function getRequirementForType(type: CompileTimeType | undefined): BranchRequire
 
 //#region Schritt je branch
 
-type BranchStep = { test: BranchTest; remaining: CompileTimeType[]; };
+/**
+ * partial: Ein Glied im Rest kann zum Teil gefangen sein (Text bei Kopf Or(§a§ §b§)). Der Test ist
+ * trotzdem für jeden Wert exakt, aber der Rest ist keine Teilung der Glieder, siehe getNotStep.
+ */
+type BranchStep = { test: BranchTest; remaining: CompileTimeType[]; partial?: boolean; };
 
 /**
  * Teilt die noch möglichen Glieder in die, die der branch sicher fängt, und die, die er sicher
@@ -284,10 +288,11 @@ function getNotStep(
 		return undefined;
 	}
 	const sourceTest = sourceStep.test;
-	const isPartition = sourceTest.kind === 'always'
-		|| sourceTest.kind === 'never'
-		|| sourceTest.kind === 'jsKind'
-		|| sourceTest.kind === 'literals';
+	const isPartition = !sourceStep.partial
+		&& (sourceTest.kind === 'always'
+			|| sourceTest.kind === 'never'
+			|| sourceTest.kind === 'jsKind'
+			|| sourceTest.kind === 'literals');
 	return {
 		test: negateBranchTest(sourceTest),
 		remaining: isPartition
@@ -349,9 +354,10 @@ function getBoundStep(
 }
 
 /**
- * Der Kopf ist eine Union aus Einzelwerten (Literale, Empty): Ein Literal-Glied ist gefangen, wenn sein Wert
- * dazugehört, sonst sicher verfehlt, auch bei gleicher Laufzeitart. Ein Glied, das kein Einzelwert ist
- * (Text, Integer), mit derselben Laufzeitart wie der Kopf lässt sich nicht entscheiden: Rückfall.
+ * Der Kopf ist eine Union aus Einzelwerten (Literale, Empty): Der Vergleich mit den Werten ist für jeden Wert
+ * exakt. Ein Literal-Glied ist gefangen, wenn sein Wert dazugehört, sonst sicher verfehlt, auch bei gleicher
+ * Laufzeitart. Ein Glied, das kein Einzelwert ist (Text, Integer), mit derselben Laufzeitart wie der Kopf ist
+ * zum Teil gefangen: Der Vergleich bekommt die Werte seiner Art, das Glied bleibt im Rest (partial).
  */
 function getSingletonStep(
 	remaining: CompileTimeType[],
@@ -365,6 +371,9 @@ function getSingletonStep(
 	}
 	const caughtValues: Array<LiteralValue | undefined> = [];
 	const missed: CompileTimeType[] = [];
+	// Die Laufzeitarten der Glieder, die keine Einzelwerte sind und Werte des Kopfs haben können
+	const openKinds = new Set<JsKind>();
+	let partial = false;
 	for (const member of remaining) {
 		const memberValues = getSingletonValues(member);
 		if (memberValues?.length === 1) {
@@ -380,28 +389,63 @@ function getSingletonStep(
 			continue;
 		}
 		const memberKinds = getJsKinds(member);
-		if (!memberKinds
-			|| sharesKind(memberKinds, requiredKinds)) {
+		if (!memberKinds) {
 			return undefined;
 		}
-		missed.push(member);
+		if (!sharesKind(memberKinds, requiredKinds)) {
+			missed.push(member);
+			continue;
+		}
+		memberKinds.forEach(kind => openKinds.add(kind));
+		// Liegt das Glied ganz im Kopf (Boolean bei Or(true false)), ist es gefangen, sonst bleibt es im Rest.
+		if (!isProvenSubtype(member, required)) {
+			missed.push(member);
+			partial = true;
+		}
 	}
+	// Die Werte der Einzelwert-Glieder in deren Reihenfolge, dann die Werte des Kopfs für die übrigen Glieder
+	const values = [
+		...caughtValues,
+		...requiredValues.filter((value, index) =>
+			requiredValues.indexOf(value) === index
+			&& !caughtValues.includes(value)
+			&& openKinds.has(getLiteralJsKind(value))),
+	];
 	if (!missed.length) {
 		return {
 			test: { kind: 'always' },
 			remaining: [],
 		};
 	}
-	if (!caughtValues.length) {
+	if (!values.length) {
 		return {
 			test: { kind: 'never' },
 			remaining: missed,
 		};
 	}
 	return {
-		test: { kind: 'literals', values: caughtValues },
+		test: { kind: 'literals', values: values },
 		remaining: missed,
+		partial: partial,
 	};
+}
+
+/** Die Laufzeitart eines Einzelwerts, wie getJsKinds für sein Literal (undefined steht für Empty) */
+function getLiteralJsKind(value: LiteralValue | undefined): JsKind {
+	switch (typeof value) {
+		case 'undefined':
+			return 'undefined';
+		case 'bigint':
+			return value <= maxSafeBigInt && value >= -maxSafeBigInt
+				? 'number'
+				: 'bigint';
+		case 'number':
+			return 'number';
+		case 'string':
+			return 'string';
+		case 'boolean':
+			return 'boolean';
+	}
 }
 
 function getKindStep(

@@ -180,6 +180,14 @@ const cases: Array<[name: string, type: string, branches: string]> = [
 	['Grenze auf And mit Not', 'Or(Text And(Integer Not(GreaterInteger(5))))', '[GreaterInteger(2)] => 1\n2'],
 	['Text gegen And mit Not', 'Or(Text And(Integer Not(0)))', '[Text] => 1\n2'],
 	['Literal auf And mit Not', 'And(Integer Not(0))', '[1] => 1\n2'],
+	['Union von Literalen gegen Text', 'Or(Text Integer)', '[Or(§a§ §b§)] => 1\n2'],
+	['Union von Literalen gegen Integer', 'Or([] Integer)', '[Or(1 2)] => 1\n2'],
+	['Union von Text-Literalen gegen Text mit Empty', 'Or([] Text)', '[Or(§replay§ §simulate§)] => 1\n2'],
+	['Not(Union von Literalen) gegen Integer-Bereich', 'And(PositiveInteger Not(GreaterInteger(8)))', '[Not(Or(1 2 3 4 5))] => 1\n2'],
+	// Nach dem Not-branch bleibt Text möglich (§a§ und §b§): Der folgende branch muss noch testen.
+	['Not(Union von Literalen) mit folgendem branch', 'Or(Text Integer)', '[Not(Or(§a§ §b§))] => 1\n[§a§] => 2\n3'],
+	['Boolean gegen Union seiner Literale', 'Or([] Boolean)', '[Or(true false)] => 1\n2'],
+	['Union von Literalen gegen Text, danach Text', 'Or([] Text)', '[Or(§a§ §b§)] => 1\n[Text] => 2\n3'],
 ];
 
 describe('Differenzprüfung des Branch-Dispatch gegen _branch', () => {
