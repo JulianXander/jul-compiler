@@ -20,7 +20,7 @@ import * as runtime from '../runtime/runtime.js';
  */
 const importLinesRegex = /^(import \{[^}]*\} from '[^']*';\n)*/;
 
-type Emitted = { T: runtime.RuntimeType; f: (value: unknown) => unknown; };
+type Emitted = { T: runtime.RuntimeType; f: (...args: unknown[]) => unknown; };
 
 function runModule(js: string): Emitted {
 	const body = js.replace(importLinesRegex, '').replaceAll(/^export const /gm, 'const ')
@@ -33,6 +33,8 @@ function runModule(js: string): Emitted {
 
 const textLiteralRegex = /§([^§]*)§/g;
 const fieldNameRegex = /(\w+):/g;
+/** Die Parameter von f, keine Feldnamen */
+const parameterNames = ['x', 'n'];
 
 /**
  * Zahlen, Texte und sonstige Laufzeitarten, Texte zusätzlich die Literale aus dem Code
@@ -58,7 +60,7 @@ function getValues(code: string): unknown[] {
 	const scalars = getScalarValues(code);
 	const definedScalars = scalars.filter(value => value !== undefined);
 	const fieldNames = [...new Set([...code.matchAll(fieldNameRegex)].map(match => match[1]!))]
-		.filter(name => name !== 'x');
+		.filter(name => !parameterNames.includes(name));
 	const fieldValues = [undefined, 1, 0, -1, 1.5, 'a', ...definedScalars.filter(value => typeof value === 'string')];
 	const records: unknown[] = [];
 	fieldNames.forEach((name, index) => {
@@ -99,28 +101,58 @@ function valueToText(value: unknown): string {
 }
 
 /**
- * Die Werte des Werteraums, die den Argumenttyp erfüllen und für die Dispatch und _branch
- * verschiedene Ergebnisse liefern. Vorher die Prüfung, dass überhaupt ein Dispatch emittiert wird
- * und der Werteraum den Typ trifft.
+ * f = (x: T) => ?(x) mit den branches, eingerückt: ein branch (mit =>) unter dem ?, der Rest daneben
  */
-function getDispatchDifferences(type: string, branches: string): string[] {
-	const code = `T = ${type}
+function getBranchingCode(type: string, branches: string): string {
+	return `T = ${type}
 f = (x: T) =>
 	?(x)
 ${branches.split('\n').map(line => line.includes(' => ') ? `\t\t${line}` : `\t${line}`).join('\n')}`;
+}
+
+/**
+ * Dieselben branches mit Selbstaufruf in Tail-Position, damit der Emitter f als Schleife mit if-Kette
+ * ausgibt (tailExpressionToJs) statt als ?:-Kette: Jeder Wert v wird zu ?(n) [0] => f(x 1), darunter v.
+ * f(value 0) läuft damit genau ein zweites Mal durch die if-Kette über x und liefert dann v.
+ */
+function getTailCode(type: string, branches: string): string {
+	const tailCall = (indent: string): string => `${indent}?(n)\n${indent}\t[0] => f(x 1)\n`;
+	return `T = ${type}
+f = (x: T n: Integer) =>
+	?(x)
+${branches.split('\n').map(line => {
+		const arrowIndex = line.indexOf(' => ');
+		return arrowIndex < 0
+			? `${tailCall('\t')}\t${line}`
+			: `\t\t${line.slice(0, arrowIndex)} =>\n${tailCall('\t\t\t')}\t\t\t${line.slice(arrowIndex + 4)}`;
+	}).join('\n')}`;
+}
+
+/**
+ * Die Werte des Werteraums, die den Argumenttyp erfüllen und für die Dispatch und _branch
+ * verschiedene Ergebnisse liefern. Vorher die Prüfung, dass überhaupt ein Dispatch in der erwarteten
+ * Form emittiert wird und der Werteraum den Typ trifft. tail: die Form als Schleife mit if-Kette.
+ */
+function getDispatchDifferences(type: string, branches: string, tail = false): string[] {
+	const code = tail
+		? getTailCode(type, branches)
+		: getBranchingCode(type, branches);
 	const parsed = parseCode(code, 'dummy.jul');
 	const referenceJs = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '');
 	checkTypes(parsed, {});
 	expect(parsed.checked?.errors, 'Typfehler').to.deep.equal([]);
 	const dispatchJs = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '');
 	expect(dispatchJs, 'kein Dispatch emittiert').not.to.contain('_branch(');
+	if (tail) {
+		expect(dispatchJs, 'keine Schleife emittiert').to.contain('continue;');
+	}
 	const dispatch = runModule(dispatchJs);
 	const reference = runModule(referenceJs);
 	const values = getValues(code).filter(value => runtime._isOfType(value, dispatch.T));
 	expect(values, 'kein Wert des Werteraums erfüllt den Argumenttyp').not.to.be.empty;
 	return values.flatMap(value => {
-		const dispatchResult = describeResult(dispatch.f(value));
-		const referenceResult = describeResult(reference.f(value));
+		const dispatchResult = describeResult(dispatch.f(value, 0));
+		const referenceResult = describeResult(reference.f(value, 0));
 		return runtime.deepEqual(dispatchResult, referenceResult)
 			? []
 			: [`${valueToText(value)}: Dispatch ${valueToText(dispatchResult)}, _branch ${valueToText(referenceResult)}`];
@@ -194,6 +226,20 @@ describe('Differenzprüfung des Branch-Dispatch gegen _branch', () => {
 	for (const [name, type, branches] of cases) {
 		it(name, () => {
 			expect(getDispatchDifferences(type, branches)).to.deep.equal([]);
+		});
+	}
+});
+
+/**
+ * Fälle, für die der Emitter keine Schleife ausgibt: Ein branch mit Test never wird nicht emittiert,
+ * analyzeTailCalls zählt sein Funktionsliteral aber als fremde Closure und verzichtet auf die Schleife.
+ */
+const casesWithoutLoop = ['branch ohne mögliche Werte entfällt'];
+
+describe('Differenzprüfung des Branch-Dispatch gegen _branch, Endrekursion (if-Kette)', () => {
+	for (const [name, type, branches] of cases.filter(([name]) => !casesWithoutLoop.includes(name))) {
+		it(name, () => {
+			expect(getDispatchDifferences(type, branches, true)).to.deep.equal([]);
 		});
 	}
 });
