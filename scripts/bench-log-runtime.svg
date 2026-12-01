@@ -1,104 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="4080" font-family="sans-serif"><rect width="680" height="4080" fill="#1e1e1e"/><text x="52" y="22" font-size="14" font-weight="bold" fill="#e8e8e8">Benchmarks auf ADV-DEV-56627</text><g transform="translate(0 40)"><rect x="0" y="0" width="680" height="30" fill="#252525"/><text x="52" y="22" font-size="12" font-weight="bold" fill="#e8e8e8">bench-runtime</text><text x="668" y="22" text-anchor="end" font-size="9" fill="#999">10 von 34 Messungen</text><g transform="translate(0 30)"><g transform="translate(0 0)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/emptyOrComplex</text><text x="52" y="33" font-size="9" fill="#999">5.34 ms (-0% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.62</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.24</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,67.1 82.2,69.4 112.4,67.1 142.7,70.5 172.9,67.9 203.1,70.1 233.3,68.9 263.6,67.6 293.8,53.6 324.0,67.3"/><circle cx="52.0" cy="67.1" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5.36 ms</title></circle><circle cx="82.2" cy="69.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="4080" font-family="sans-serif"><rect width="680" height="4080" fill="#1e1e1e"/><text x="52" y="22" font-size="14" font-weight="bold" fill="#e8e8e8">Benchmarks auf ADV-DEV-56627</text><g transform="translate(0 40)"><rect x="0" y="0" width="680" height="30" fill="#252525"/><text x="52" y="22" font-size="12" font-weight="bold" fill="#e8e8e8">bench-runtime</text><text x="668" y="22" text-anchor="end" font-size="9" fill="#999">10 von 35 Messungen</text><g transform="translate(0 30)"><g transform="translate(0 0)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/emptyOrComplex</text><text x="52" y="33" font-size="9" fill="#999">5.24 ms (+1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.62</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.24</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,69.4 82.2,67.1 112.4,70.5 142.7,67.9 172.9,70.1 203.1,68.9 233.3,67.6 263.6,53.6 293.8,67.3 324.0,68.8"/><circle cx="52.0" cy="69.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.20 ms</title></circle><circle cx="112.4" cy="67.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.20 ms</title></circle><circle cx="82.2" cy="67.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.36 ms</title></circle><circle cx="142.7" cy="70.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.36 ms</title></circle><circle cx="112.4" cy="70.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.12 ms</title></circle><circle cx="172.9" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.12 ms</title></circle><circle cx="142.7" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.30 ms</title></circle><circle cx="203.1" cy="70.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.30 ms</title></circle><circle cx="172.9" cy="70.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.15 ms</title></circle><circle cx="233.3" cy="68.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.15 ms</title></circle><circle cx="203.1" cy="68.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.23 ms</title></circle><circle cx="263.6" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.23 ms</title></circle><circle cx="233.3" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.32 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.32 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.30 ms</title></circle><circle cx="324.0" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.30 ms</title></circle><circle cx="293.8" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.34 ms</title></circle></g><g transform="translate(340 0)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/textListOrDictionary</text><text x="52" y="33" font-size="9" fill="#999">5.41 ms (-19% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.84</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.68</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,70.8 112.4,66.2 142.7,69.1 172.9,67.0 203.1,67.0 233.3,68.9 263.6,68.9 293.8,54.2 324.0,70.8"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.68 ms</title></circle><circle cx="82.2" cy="70.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.34 ms</title></circle><circle cx="324.0" cy="68.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.24 ms</title></circle></g><g transform="translate(340 0)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/textListOrDictionary</text><text x="52" y="33" font-size="9" fill="#999">5.58 ms (+3% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.81</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.62</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,70.2 82.2,65.6 112.4,68.6 142.7,66.4 172.9,66.4 203.1,68.3 233.3,68.3 263.6,53.6 293.8,70.2 324.0,67.9"/><circle cx="52.0" cy="70.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.41 ms</title></circle><circle cx="112.4" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.41 ms</title></circle><circle cx="82.2" cy="65.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.75 ms</title></circle><circle cx="142.7" cy="69.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.75 ms</title></circle><circle cx="112.4" cy="68.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.53 ms</title></circle><circle cx="172.9" cy="67.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.53 ms</title></circle><circle cx="142.7" cy="66.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.69 ms</title></circle><circle cx="203.1" cy="67.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.69 ms</title></circle><circle cx="172.9" cy="66.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.69 ms</title></circle><circle cx="233.3" cy="68.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.69 ms</title></circle><circle cx="203.1" cy="68.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.55 ms</title></circle><circle cx="263.6" cy="68.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.55 ms</title></circle><circle cx="233.3" cy="68.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.55 ms</title></circle><circle cx="293.8" cy="54.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.55 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.63 ms</title></circle><circle cx="324.0" cy="70.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.63 ms</title></circle><circle cx="293.8" cy="70.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.41 ms</title></circle></g><g transform="translate(0 190)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/tagField</text><text x="52" y="33" font-size="9" fill="#999">5.83 ms (-24% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4.39</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">8.77</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,73.8 112.4,72.6 142.7,77.2 172.9,76.1 203.1,77.6 233.3,77.0 263.6,75.3 293.8,65.8 324.0,74.9"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-7.63 ms</title></circle><circle cx="82.2" cy="73.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.41 ms</title></circle><circle cx="324.0" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.58 ms</title></circle></g><g transform="translate(0 190)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/tagField</text><text x="52" y="33" font-size="9" fill="#999">5.60 ms (-5% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.79</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.59</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,62.9 82.2,61.5 112.4,66.7 142.7,65.5 172.9,67.3 203.1,66.6 233.3,64.5 263.6,53.6 293.8,64.1 324.0,67.3"/><circle cx="52.0" cy="62.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.92 ms</title></circle><circle cx="112.4" cy="72.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.92 ms</title></circle><circle cx="82.2" cy="61.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-6.02 ms</title></circle><circle cx="142.7" cy="77.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+6.02 ms</title></circle><circle cx="112.4" cy="66.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.64 ms</title></circle><circle cx="172.9" cy="76.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.64 ms</title></circle><circle cx="142.7" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.73 ms</title></circle><circle cx="203.1" cy="77.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.73 ms</title></circle><circle cx="172.9" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.60 ms</title></circle><circle cx="233.3" cy="77.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.60 ms</title></circle><circle cx="203.1" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.65 ms</title></circle><circle cx="263.6" cy="75.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.65 ms</title></circle><circle cx="233.3" cy="64.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.80 ms</title></circle><circle cx="293.8" cy="65.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.80 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.60 ms</title></circle><circle cx="324.0" cy="74.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.60 ms</title></circle><circle cx="293.8" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.83 ms</title></circle></g><g transform="translate(340 190)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">named-arguments/positional</text><text x="52" y="33" font-size="9" fill="#999">5.24 ms (-3% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.30</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">6.60</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,58.4 82.2,60.3 112.4,61.3 142.7,65.5 172.9,64.3 203.1,66.2 233.3,67.6 263.6,66.2 293.8,53.6 324.0,61.4"/><circle cx="52.0" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5.43 ms</title></circle><circle cx="82.2" cy="60.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.83 ms</title></circle><circle cx="324.0" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.60 ms</title></circle></g><g transform="translate(340 190)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">named-arguments/positional</text><text x="52" y="33" font-size="9" fill="#999">5.09 ms (-4% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.30</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">6.60</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,60.3 82.2,61.3 112.4,65.5 142.7,64.3 172.9,66.2 203.1,67.6 233.3,66.2 263.6,53.6 293.8,61.4 324.0,63.8"/><circle cx="52.0" cy="60.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.31 ms</title></circle><circle cx="112.4" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.31 ms</title></circle><circle cx="82.2" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.25 ms</title></circle><circle cx="142.7" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.25 ms</title></circle><circle cx="112.4" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-4.98 ms</title></circle><circle cx="172.9" cy="64.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+4.98 ms</title></circle><circle cx="142.7" cy="64.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.06 ms</title></circle><circle cx="203.1" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.06 ms</title></circle><circle cx="172.9" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-4.94 ms</title></circle><circle cx="233.3" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+4.94 ms</title></circle><circle cx="203.1" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-4.85 ms</title></circle><circle cx="263.6" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+4.85 ms</title></circle><circle cx="233.3" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-4.94 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+4.94 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-5.74 ms</title></circle><circle cx="324.0" cy="61.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+5.74 ms</title></circle><circle cx="293.8" cy="61.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.24 ms</title></circle></g><g transform="translate(0 380)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">named-arguments/namedInOrder</text><text x="52" y="33" font-size="9" fill="#999">5.10 ms (-7% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.24</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">6.49</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,56.0 82.2,62.1 112.4,61.6 142.7,61.3 172.9,61.6 203.1,64.1 233.3,63.8 263.6,64.1 293.8,53.6 324.0,62.2"/><circle cx="52.0" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5.49 ms</title></circle><circle cx="82.2" cy="62.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.24 ms</title></circle><circle cx="324.0" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.09 ms</title></circle></g><g transform="translate(0 380)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">named-arguments/namedInOrder</text><text x="52" y="33" font-size="9" fill="#999">5.00 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.24</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">6.49</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,62.1 82.2,61.6 112.4,61.3 142.7,61.6 172.9,64.1 203.1,63.8 233.3,64.1 263.6,53.6 293.8,62.2 324.0,63.8"/><circle cx="52.0" cy="62.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.11 ms</title></circle><circle cx="112.4" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.11 ms</title></circle><circle cx="82.2" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.14 ms</title></circle><circle cx="142.7" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.14 ms</title></circle><circle cx="112.4" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.16 ms</title></circle><circle cx="172.9" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.16 ms</title></circle><circle cx="142.7" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.14 ms</title></circle><circle cx="203.1" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.14 ms</title></circle><circle cx="172.9" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-4.98 ms</title></circle><circle cx="233.3" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+4.98 ms</title></circle><circle cx="203.1" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.00 ms</title></circle><circle cx="263.6" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.00 ms</title></circle><circle cx="233.3" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-4.98 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+4.98 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-5.64 ms</title></circle><circle cx="324.0" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+5.64 ms</title></circle><circle cx="293.8" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.10 ms</title></circle></g><g transform="translate(340 380)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">named-arguments/namedSwapped</text><text x="52" y="33" font-size="9" fill="#999">8.25 ms (-8% seit 2026-10-12)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">5.25</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">10.50</text><text x="52" y="158" font-size="9" fill="#999">2026-10-12</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-10-18</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.5 82.2,58.1 112.4,53.6 142.7,60.8 172.9,61.0 203.1,61.7 233.3,60.6 263.6,58.1 293.8,54.9 324.0,62.3"/><circle cx="52.0" cy="55.5" r="2.5" fill="#5aa9e6"><title>2026-10-12 15:01:52
+5.10 ms</title></circle><circle cx="324.0" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.00 ms</title></circle></g><g transform="translate(340 380)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">named-arguments/namedSwapped</text><text x="52" y="33" font-size="9" fill="#999">8.25 ms (-8% seit 2026-10-12)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">5.25</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">10.50</text><text x="52" y="158" font-size="9" fill="#999">2026-10-12</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-10-18</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.5 82.2,58.1 112.4,53.6 142.7,60.8 172.9,61.0 203.1,61.7 233.3,60.6 263.6,58.1 293.8,54.9 324.0,62.3"/><circle cx="52.0" cy="55.5" r="2.5" fill="#5aa9e6"><title>2026-10-12 15:01:52
 1218b18+
 8.93 ms</title></circle><circle cx="82.2" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-10-13 08:22:22
 9a58aa8+
@@ -118,700 +118,704 @@ a6ef4a1+
 88f9af8+
 9.00 ms</title></circle><circle cx="324.0" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-10-18 13:06:10
 88f9af8+
-8.25 ms</title></circle></g><g transform="translate(0 570)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">json/small</text><text x="52" y="33" font-size="9" fill="#999">3926.93 ms (-4% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">2465.44</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4930.88</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,57.6 82.2,62.0 112.4,63.2 142.7,53.6 172.9,65.3 203.1,64.1 233.3,68.5 263.6,67.1 293.8,67.6 324.0,61.2"/><circle cx="52.0" cy="57.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-4097.51 ms</title></circle><circle cx="82.2" cy="62.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+8.25 ms</title></circle></g><g transform="translate(0 570)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">json/small</text><text x="52" y="33" font-size="9" fill="#999">3802.48 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">2465.44</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4930.88</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,62.0 82.2,63.2 112.4,53.6 142.7,65.3 172.9,64.1 203.1,68.5 233.3,67.1 263.6,67.6 293.8,61.2 324.0,63.8"/><circle cx="52.0" cy="62.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-3888.53 ms</title></circle><circle cx="112.4" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+3888.53 ms</title></circle><circle cx="82.2" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-3831.10 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+3831.10 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-4287.72 ms</title></circle><circle cx="172.9" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+4287.72 ms</title></circle><circle cx="142.7" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-3731.92 ms</title></circle><circle cx="203.1" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+3731.92 ms</title></circle><circle cx="172.9" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-3787.89 ms</title></circle><circle cx="233.3" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+3787.89 ms</title></circle><circle cx="203.1" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-3580.16 ms</title></circle><circle cx="263.6" cy="67.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+3580.16 ms</title></circle><circle cx="233.3" cy="67.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-3645.43 ms</title></circle><circle cx="293.8" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+3645.43 ms</title></circle><circle cx="263.6" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-3621.08 ms</title></circle><circle cx="324.0" cy="61.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+3621.08 ms</title></circle><circle cx="293.8" cy="61.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-3926.93 ms</title></circle></g><g transform="translate(340 570)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">json/large</text><text x="52" y="33" font-size="9" fill="#999">3831432.00 ms (-4% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">2410383.90</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4820767.80</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,58.1 82.2,60.8 112.4,61.8 142.7,53.6 172.9,62.1 203.1,63.8 233.3,66.8 263.6,56.4 293.8,62.6 324.0,61.3"/><circle cx="52.0" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-3981546.00 ms</title></circle><circle cx="82.2" cy="60.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+3926.93 ms</title></circle><circle cx="324.0" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+3802.48 ms</title></circle></g><g transform="translate(340 570)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">json/large</text><text x="52" y="33" font-size="9" fill="#999">3815574.00 ms (-1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">2410383.90</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4820767.80</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,60.8 82.2,61.8 112.4,53.6 142.7,62.1 172.9,63.8 203.1,66.8 233.3,56.4 263.6,62.6 293.8,61.3 324.0,61.7"/><circle cx="52.0" cy="60.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-3857386.00 ms</title></circle><circle cx="112.4" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+3857386.00 ms</title></circle><circle cx="82.2" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-3809408.00 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+3809408.00 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-4191972.00 ms</title></circle><circle cx="172.9" cy="62.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+4191972.00 ms</title></circle><circle cx="142.7" cy="62.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-3798068.00 ms</title></circle><circle cx="203.1" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+3798068.00 ms</title></circle><circle cx="172.9" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-3716248.00 ms</title></circle><circle cx="233.3" cy="66.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+3716248.00 ms</title></circle><circle cx="203.1" cy="66.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-3577030.00 ms</title></circle><circle cx="263.6" cy="56.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+3577030.00 ms</title></circle><circle cx="233.3" cy="56.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-4058604.00 ms</title></circle><circle cx="293.8" cy="62.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+4058604.00 ms</title></circle><circle cx="263.6" cy="62.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-3774210.00 ms</title></circle><circle cx="324.0" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+3774210.00 ms</title></circle><circle cx="293.8" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-3831432.00 ms</title></circle></g><g transform="translate(0 760)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">json/texts</text><text x="52" y="33" font-size="9" fill="#999">439198.50 ms (-5% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">285641.02</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">571282.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,59.9 82.2,63.2 112.4,61.6 142.7,53.6 172.9,61.9 203.1,68.9 233.3,56.0 263.6,65.4 293.8,55.2 324.0,64.0"/><circle cx="52.0" cy="59.9" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-461910.50 ms</title></circle><circle cx="82.2" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+3831432.00 ms</title></circle><circle cx="324.0" cy="61.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+3815574.00 ms</title></circle></g><g transform="translate(0 760)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">json/texts</text><text x="52" y="33" font-size="9" fill="#999">440949.00 ms (-1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">285641.02</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">571282.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,63.2 82.2,61.6 112.4,53.6 142.7,61.9 172.9,68.9 203.1,56.0 233.3,65.4 263.6,55.2 293.8,64.0 324.0,63.7"/><circle cx="52.0" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-444040.50 ms</title></circle><circle cx="112.4" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+444040.50 ms</title></circle><circle cx="82.2" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-452651.00 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+452651.00 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-496767.00 ms</title></circle><circle cx="172.9" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+496767.00 ms</title></circle><circle cx="142.7" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-451015.00 ms</title></circle><circle cx="203.1" cy="68.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+451015.00 ms</title></circle><circle cx="172.9" cy="68.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-412268.50 ms</title></circle><circle cx="233.3" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+412268.50 ms</title></circle><circle cx="203.1" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-483574.50 ms</title></circle><circle cx="263.6" cy="65.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+483574.50 ms</title></circle><circle cx="233.3" cy="65.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-431523.00 ms</title></circle><circle cx="293.8" cy="55.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+431523.00 ms</title></circle><circle cx="263.6" cy="55.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-488021.50 ms</title></circle><circle cx="324.0" cy="64.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+488021.50 ms</title></circle><circle cx="293.8" cy="64.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-439198.50 ms</title></circle></g><g transform="translate(340 760)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">deep-equal/lists</text><text x="52" y="33" font-size="9" fill="#999">61.89 ms (-7% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">38.09</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">76.19</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,53.9 112.4,57.0 142.7,59.2 172.9,54.7 203.1,63.5 233.3,63.4 263.6,57.9 293.8,63.6 324.0,59.5"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-66.25 ms</title></circle><circle cx="82.2" cy="53.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+439198.50 ms</title></circle><circle cx="324.0" cy="63.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+440949.00 ms</title></circle></g><g transform="translate(340 760)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">deep-equal/lists</text><text x="52" y="33" font-size="9" fill="#999">57.89 ms (-12% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">37.94</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">75.89</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,56.6 112.4,58.9 142.7,54.3 172.9,63.2 203.1,63.1 233.3,57.5 263.6,63.3 293.8,59.2 324.0,64.7"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-65.99 ms</title></circle><circle cx="112.4" cy="57.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+65.99 ms</title></circle><circle cx="82.2" cy="56.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-63.77 ms</title></circle><circle cx="142.7" cy="59.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+63.77 ms</title></circle><circle cx="112.4" cy="58.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-62.11 ms</title></circle><circle cx="172.9" cy="54.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+62.11 ms</title></circle><circle cx="142.7" cy="54.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-65.45 ms</title></circle><circle cx="203.1" cy="63.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+65.45 ms</title></circle><circle cx="172.9" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-58.94 ms</title></circle><circle cx="233.3" cy="63.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+58.94 ms</title></circle><circle cx="203.1" cy="63.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-59.02 ms</title></circle><circle cx="263.6" cy="57.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+59.02 ms</title></circle><circle cx="233.3" cy="57.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-63.11 ms</title></circle><circle cx="293.8" cy="63.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+63.11 ms</title></circle><circle cx="263.6" cy="63.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-58.88 ms</title></circle><circle cx="324.0" cy="59.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+58.88 ms</title></circle><circle cx="293.8" cy="59.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-61.89 ms</title></circle></g><g transform="translate(0 950)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">deep-equal/dictionaries</text><text x="52" y="33" font-size="9" fill="#999">90.14 ms (-3% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">53.45</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">106.90</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,57.3 112.4,58.5 142.7,56.5 172.9,59.9 203.1,59.8 233.3,62.2 263.6,56.3 293.8,62.6 324.0,56.3"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-92.96 ms</title></circle><circle cx="82.2" cy="57.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+61.89 ms</title></circle><circle cx="324.0" cy="64.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+57.89 ms</title></circle></g><g transform="translate(0 950)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">deep-equal/dictionaries</text><text x="52" y="33" font-size="9" fill="#999">87.29 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">51.85</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">103.70</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,54.6 82.2,55.9 112.4,53.8 142.7,57.3 172.9,57.2 203.1,59.7 233.3,53.6 263.6,60.1 293.8,53.6 324.0,56.5"/><circle cx="52.0" cy="54.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-89.15 ms</title></circle><circle cx="112.4" cy="58.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+89.15 ms</title></circle><circle cx="82.2" cy="55.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-87.88 ms</title></circle><circle cx="142.7" cy="56.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+87.88 ms</title></circle><circle cx="112.4" cy="53.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-89.97 ms</title></circle><circle cx="172.9" cy="59.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+89.97 ms</title></circle><circle cx="142.7" cy="57.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-86.49 ms</title></circle><circle cx="203.1" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+86.49 ms</title></circle><circle cx="172.9" cy="57.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-86.59 ms</title></circle><circle cx="233.3" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+86.59 ms</title></circle><circle cx="203.1" cy="59.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-84.10 ms</title></circle><circle cx="263.6" cy="56.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+84.10 ms</title></circle><circle cx="233.3" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-90.17 ms</title></circle><circle cx="293.8" cy="62.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+90.17 ms</title></circle><circle cx="263.6" cy="60.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-83.65 ms</title></circle><circle cx="324.0" cy="56.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+83.65 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-90.14 ms</title></circle></g><g transform="translate(340 950)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">deep-equal/nested</text><text x="52" y="33" font-size="9" fill="#999">308.27 ms (-6% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">188.11</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">376.21</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,59.3 112.4,59.9 142.7,61.3 172.9,62.1 203.1,65.0 233.3,64.4 263.6,58.5 293.8,59.1 324.0,58.8"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-327.14 ms</title></circle><circle cx="82.2" cy="59.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+90.14 ms</title></circle><circle cx="324.0" cy="56.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+87.29 ms</title></circle></g><g transform="translate(340 950)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">deep-equal/nested</text><text x="52" y="33" font-size="9" fill="#999">302.42 ms (-1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">177.86</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">355.73</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,54.4 82.2,55.0 112.4,56.5 142.7,57.3 172.9,60.5 203.1,59.8 233.3,53.6 263.6,54.2 293.8,53.9 324.0,55.6"/><circle cx="52.0" cy="54.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-306.40 ms</title></circle><circle cx="112.4" cy="59.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+306.40 ms</title></circle><circle cx="82.2" cy="55.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-304.27 ms</title></circle><circle cx="142.7" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+304.27 ms</title></circle><circle cx="112.4" cy="56.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-299.20 ms</title></circle><circle cx="172.9" cy="62.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+299.20 ms</title></circle><circle cx="142.7" cy="57.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-296.40 ms</title></circle><circle cx="203.1" cy="65.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+296.40 ms</title></circle><circle cx="172.9" cy="60.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-285.61 ms</title></circle><circle cx="233.3" cy="64.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+285.61 ms</title></circle><circle cx="203.1" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-287.86 ms</title></circle><circle cx="263.6" cy="58.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+287.86 ms</title></circle><circle cx="233.3" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-309.33 ms</title></circle><circle cx="293.8" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+309.33 ms</title></circle><circle cx="263.6" cy="54.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-307.24 ms</title></circle><circle cx="324.0" cy="58.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+307.24 ms</title></circle><circle cx="293.8" cy="53.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-308.27 ms</title></circle></g><g transform="translate(0 1140)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/literalUnion</text><text x="52" y="33" font-size="9" fill="#999">6.02 ms (-11% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.98</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.96</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.7 82.2,66.1 112.4,64.2 142.7,67.4 172.9,67.2 203.1,66.6 233.3,66.6 263.6,67.3 293.8,53.6 324.0,65.3"/><circle cx="52.0" cy="55.7" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.76 ms</title></circle><circle cx="82.2" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+308.27 ms</title></circle><circle cx="324.0" cy="55.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+302.42 ms</title></circle></g><g transform="translate(0 1140)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/literalUnion</text><text x="52" y="33" font-size="9" fill="#999">5.92 ms (-1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.98</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.96</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,66.1 82.2,64.2 112.4,67.4 142.7,67.2 172.9,66.6 203.1,66.6 233.3,67.3 263.6,53.6 293.8,65.3 324.0,66.6"/><circle cx="52.0" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.96 ms</title></circle><circle cx="112.4" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.96 ms</title></circle><circle cx="82.2" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-6.11 ms</title></circle><circle cx="142.7" cy="67.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+6.11 ms</title></circle><circle cx="112.4" cy="67.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.86 ms</title></circle><circle cx="172.9" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.86 ms</title></circle><circle cx="142.7" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.88 ms</title></circle><circle cx="203.1" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.88 ms</title></circle><circle cx="172.9" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.92 ms</title></circle><circle cx="233.3" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.92 ms</title></circle><circle cx="203.1" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.92 ms</title></circle><circle cx="263.6" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.92 ms</title></circle><circle cx="233.3" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.87 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.87 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.92 ms</title></circle><circle cx="324.0" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.92 ms</title></circle><circle cx="293.8" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-6.02 ms</title></circle></g><g transform="translate(340 1140)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/emptyOrIntegerUnion</text><text x="52" y="33" font-size="9" fill="#999">5.74 ms (-5% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.97</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.93</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,64.8 82.2,63.4 112.4,60.9 142.7,66.8 172.9,67.5 203.1,58.4 233.3,69.9 263.6,67.5 293.8,53.6 324.0,68.8"/><circle cx="52.0" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.04 ms</title></circle><circle cx="82.2" cy="63.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+6.02 ms</title></circle><circle cx="324.0" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.92 ms</title></circle></g><g transform="translate(340 1140)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/emptyOrIntegerUnion</text><text x="52" y="33" font-size="9" fill="#999">5.81 ms (-6% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.97</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.93</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,63.4 82.2,60.9 112.4,66.8 142.7,67.5 172.9,58.4 203.1,69.9 233.3,67.5 263.6,53.6 293.8,68.8 324.0,67.9"/><circle cx="52.0" cy="63.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-6.15 ms</title></circle><circle cx="112.4" cy="60.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+6.15 ms</title></circle><circle cx="82.2" cy="60.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-6.34 ms</title></circle><circle cx="142.7" cy="66.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+6.34 ms</title></circle><circle cx="112.4" cy="66.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.89 ms</title></circle><circle cx="172.9" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.89 ms</title></circle><circle cx="142.7" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.84 ms</title></circle><circle cx="203.1" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.84 ms</title></circle><circle cx="172.9" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-6.53 ms</title></circle><circle cx="233.3" cy="69.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+6.53 ms</title></circle><circle cx="203.1" cy="69.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.65 ms</title></circle><circle cx="263.6" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.65 ms</title></circle><circle cx="233.3" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.84 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.84 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.90 ms</title></circle><circle cx="324.0" cy="68.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.90 ms</title></circle><circle cx="293.8" cy="68.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.74 ms</title></circle></g><g transform="translate(0 1330)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">recursion/sumTo</text><text x="52" y="33" font-size="9" fill="#999">5447.25 ms (-1% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3525.53</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7051.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,63.2 82.2,66.3 112.4,53.6 142.7,60.6 172.9,62.5 203.1,70.2 233.3,67.9 263.6,68.4 293.8,58.0 324.0,63.7"/><circle cx="52.0" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5480.30 ms</title></circle><circle cx="82.2" cy="66.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.74 ms</title></circle><circle cx="324.0" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.81 ms</title></circle></g><g transform="translate(0 1330)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">recursion/sumTo</text><text x="52" y="33" font-size="9" fill="#999">5711.65 ms (+8% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3525.53</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7051.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,66.3 82.2,53.6 112.4,60.6 142.7,62.5 172.9,70.2 203.1,67.9 233.3,68.4 263.6,58.0 293.8,63.7 324.0,59.8"/><circle cx="52.0" cy="66.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5266.40 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5266.40 ms</title></circle><circle cx="82.2" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-6131.35 ms</title></circle><circle cx="142.7" cy="60.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+6131.35 ms</title></circle><circle cx="112.4" cy="60.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5652.10 ms</title></circle><circle cx="172.9" cy="62.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5652.10 ms</title></circle><circle cx="142.7" cy="62.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5523.15 ms</title></circle><circle cx="203.1" cy="70.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5523.15 ms</title></circle><circle cx="172.9" cy="70.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5003.00 ms</title></circle><circle cx="233.3" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5003.00 ms</title></circle><circle cx="203.1" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5158.00 ms</title></circle><circle cx="263.6" cy="68.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5158.00 ms</title></circle><circle cx="233.3" cy="68.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5124.65 ms</title></circle><circle cx="293.8" cy="58.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5124.65 ms</title></circle><circle cx="263.6" cy="58.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-5833.85 ms</title></circle><circle cx="324.0" cy="63.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+5833.85 ms</title></circle><circle cx="293.8" cy="63.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5447.25 ms</title></circle></g><g transform="translate(340 1330)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/errorOrBoundState</text><text x="52" y="33" font-size="9" fill="#999">5.70 ms (-17% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.95</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.90</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,69.4 112.4,66.7 142.7,70.7 172.9,70.4 203.1,69.9 233.3,70.3 263.6,70.5 293.8,56.6 324.0,69.0"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.87 ms</title></circle><circle cx="82.2" cy="69.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5447.25 ms</title></circle><circle cx="324.0" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5711.65 ms</title></circle></g><g transform="translate(340 1330)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/errorOrBoundState</text><text x="52" y="33" font-size="9" fill="#999">5.57 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.82</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.64</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,66.8 82.2,64.1 112.4,68.1 142.7,67.9 172.9,67.3 203.1,67.7 233.3,68.0 263.6,53.6 293.8,66.4 324.0,68.1"/><circle cx="52.0" cy="66.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.67 ms</title></circle><circle cx="112.4" cy="66.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.67 ms</title></circle><circle cx="82.2" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.87 ms</title></circle><circle cx="142.7" cy="70.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.87 ms</title></circle><circle cx="112.4" cy="68.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.57 ms</title></circle><circle cx="172.9" cy="70.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.57 ms</title></circle><circle cx="142.7" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.59 ms</title></circle><circle cx="203.1" cy="69.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.59 ms</title></circle><circle cx="172.9" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.63 ms</title></circle><circle cx="233.3" cy="70.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.63 ms</title></circle><circle cx="203.1" cy="67.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.60 ms</title></circle><circle cx="263.6" cy="70.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.60 ms</title></circle><circle cx="233.3" cy="68.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.58 ms</title></circle><circle cx="293.8" cy="56.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.58 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.64 ms</title></circle><circle cx="324.0" cy="69.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.64 ms</title></circle><circle cx="293.8" cy="66.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.70 ms</title></circle></g><g transform="translate(0 1520)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/emptyOrBoundState</text><text x="52" y="33" font-size="9" fill="#999">5.33 ms (-3% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.61</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.22</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,65.1 82.2,65.1 112.4,66.1 142.7,67.2 172.9,60.5 203.1,70.1 233.3,70.3 263.6,69.8 293.8,53.6 324.0,67.2"/><circle cx="52.0" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5.48 ms</title></circle><circle cx="82.2" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.70 ms</title></circle><circle cx="324.0" cy="68.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.57 ms</title></circle></g><g transform="translate(0 1520)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/emptyOrBoundState</text><text x="52" y="33" font-size="9" fill="#999">5.38 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.61</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.22</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,65.1 82.2,66.1 112.4,67.2 142.7,60.5 172.9,70.1 203.1,70.3 233.3,69.8 263.6,53.6 293.8,67.2 324.0,66.5"/><circle cx="52.0" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.48 ms</title></circle><circle cx="112.4" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.48 ms</title></circle><circle cx="82.2" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.41 ms</title></circle><circle cx="142.7" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.41 ms</title></circle><circle cx="112.4" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.33 ms</title></circle><circle cx="172.9" cy="60.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.33 ms</title></circle><circle cx="142.7" cy="60.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.80 ms</title></circle><circle cx="203.1" cy="70.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.80 ms</title></circle><circle cx="172.9" cy="70.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.13 ms</title></circle><circle cx="233.3" cy="70.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.13 ms</title></circle><circle cx="203.1" cy="70.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.12 ms</title></circle><circle cx="263.6" cy="69.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.12 ms</title></circle><circle cx="233.3" cy="69.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.15 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.15 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.28 ms</title></circle><circle cx="324.0" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.28 ms</title></circle><circle cx="293.8" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.33 ms</title></circle></g><g transform="translate(340 1520)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/boundStateHead</text><text x="52" y="33" font-size="9" fill="#999">5.47 ms (-10% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.52</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,54.0 82.2,63.2 112.4,61.5 142.7,66.4 172.9,67.9 203.1,68.5 233.3,68.3 263.6,65.2 293.8,53.6 324.0,63.3"/><circle cx="52.0" cy="54.0" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.10 ms</title></circle><circle cx="82.2" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.33 ms</title></circle><circle cx="324.0" cy="66.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.38 ms</title></circle></g><g transform="translate(340 1520)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/boundStateHead</text><text x="52" y="33" font-size="9" fill="#999">5.12 ms (-7% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.52</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,63.2 82.2,61.5 112.4,66.4 142.7,67.9 172.9,68.5 203.1,68.3 233.3,65.2 263.6,53.6 293.8,63.3 324.0,68.5"/><circle cx="52.0" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.48 ms</title></circle><circle cx="112.4" cy="61.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.48 ms</title></circle><circle cx="82.2" cy="61.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.59 ms</title></circle><circle cx="142.7" cy="66.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.59 ms</title></circle><circle cx="112.4" cy="66.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.26 ms</title></circle><circle cx="172.9" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.26 ms</title></circle><circle cx="142.7" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.16 ms</title></circle><circle cx="203.1" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.16 ms</title></circle><circle cx="172.9" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.12 ms</title></circle><circle cx="233.3" cy="68.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.12 ms</title></circle><circle cx="203.1" cy="68.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.13 ms</title></circle><circle cx="263.6" cy="65.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.13 ms</title></circle><circle cx="233.3" cy="65.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.34 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.34 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.13 ms</title></circle><circle cx="324.0" cy="63.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.13 ms</title></circle><circle cx="293.8" cy="63.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.47 ms</title></circle></g><g transform="translate(0 1710)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/countAbove</text><text x="52" y="33" font-size="9" fill="#999">271.40 ms (-1% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">160.04</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">320.08</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,54.6 82.2,56.5 112.4,56.7 142.7,61.8 172.9,54.1 203.1,62.0 233.3,63.5 263.6,61.4 293.8,53.6 324.0,55.8"/><circle cx="52.0" cy="54.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-275.25 ms</title></circle><circle cx="82.2" cy="56.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.47 ms</title></circle><circle cx="324.0" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.12 ms</title></circle></g><g transform="translate(0 1710)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/countAbove</text><text x="52" y="33" font-size="9" fill="#999">257.96 ms (-4% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">160.04</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">320.08</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,56.5 82.2,56.7 112.4,61.8 142.7,54.1 172.9,62.0 203.1,63.5 233.3,61.4 263.6,53.6 293.8,55.8 324.0,60.2"/><circle cx="52.0" cy="56.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-269.38 ms</title></circle><circle cx="112.4" cy="56.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+269.38 ms</title></circle><circle cx="82.2" cy="56.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-268.63 ms</title></circle><circle cx="142.7" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+268.63 ms</title></circle><circle cx="112.4" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-252.85 ms</title></circle><circle cx="172.9" cy="54.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+252.85 ms</title></circle><circle cx="142.7" cy="54.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-276.77 ms</title></circle><circle cx="203.1" cy="62.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+276.77 ms</title></circle><circle cx="172.9" cy="62.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-252.38 ms</title></circle><circle cx="233.3" cy="63.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+252.38 ms</title></circle><circle cx="203.1" cy="63.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-247.71 ms</title></circle><circle cx="263.6" cy="61.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+247.71 ms</title></circle><circle cx="233.3" cy="61.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-254.33 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+254.33 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-278.33 ms</title></circle><circle cx="324.0" cy="55.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+278.33 ms</title></circle><circle cx="293.8" cy="55.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-271.40 ms</title></circle></g><g transform="translate(340 1710)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/sumWithIndex</text><text x="52" y="33" font-size="9" fill="#999">126.36 ms (-3% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">76.72</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">153.44</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.7 82.2,58.1 112.4,57.1 142.7,53.6 172.9,54.3 203.1,61.9 233.3,59.1 263.6,61.2 293.8,60.4 324.0,58.4"/><circle cx="52.0" cy="55.7" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-130.35 ms</title></circle><circle cx="82.2" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+271.40 ms</title></circle><circle cx="324.0" cy="60.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+257.96 ms</title></circle></g><g transform="translate(340 1710)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/sumWithIndex</text><text x="52" y="33" font-size="9" fill="#999">126.19 ms (-0% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">76.72</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">153.44</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,58.1 82.2,57.1 112.4,53.6 142.7,54.3 172.9,61.9 203.1,59.1 233.3,61.2 263.6,60.4 293.8,58.4 324.0,58.5"/><circle cx="52.0" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-126.73 ms</title></circle><circle cx="112.4" cy="57.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+126.73 ms</title></circle><circle cx="82.2" cy="57.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-128.23 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+128.23 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-133.43 ms</title></circle><circle cx="172.9" cy="54.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+133.43 ms</title></circle><circle cx="142.7" cy="54.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-132.31 ms</title></circle><circle cx="203.1" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+132.31 ms</title></circle><circle cx="172.9" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-121.07 ms</title></circle><circle cx="233.3" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+121.07 ms</title></circle><circle cx="203.1" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-125.25 ms</title></circle><circle cx="263.6" cy="61.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+125.25 ms</title></circle><circle cx="233.3" cy="61.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-122.23 ms</title></circle><circle cx="293.8" cy="60.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+122.23 ms</title></circle><circle cx="263.6" cy="60.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-123.39 ms</title></circle><circle cx="324.0" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+123.39 ms</title></circle><circle cx="293.8" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-126.36 ms</title></circle></g><g transform="translate(0 1900)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/sumWithoutIndex</text><text x="52" y="33" font-size="9" fill="#999">98.86 ms (-7% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">61.17</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">122.34</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,60.6 112.4,59.8 142.7,54.9 172.9,57.8 203.1,64.8 233.3,66.4 263.6,61.2 293.8,65.9 324.0,60.0"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-106.38 ms</title></circle><circle cx="82.2" cy="60.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+126.36 ms</title></circle><circle cx="324.0" cy="58.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+126.19 ms</title></circle></g><g transform="translate(0 1900)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/sumWithoutIndex</text><text x="52" y="33" font-size="9" fill="#999">97.28 ms (-1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">60.24</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">120.49</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,59.4 82.2,58.5 112.4,53.6 142.7,56.5 172.9,63.5 203.1,65.2 233.3,60.0 263.6,64.7 293.8,58.7 324.0,60.0"/><circle cx="52.0" cy="59.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-98.06 ms</title></circle><circle cx="112.4" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+98.06 ms</title></circle><circle cx="82.2" cy="58.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-99.02 ms</title></circle><circle cx="142.7" cy="54.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+99.02 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-104.77 ms</title></circle><circle cx="172.9" cy="57.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+104.77 ms</title></circle><circle cx="142.7" cy="56.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-101.35 ms</title></circle><circle cx="203.1" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+101.35 ms</title></circle><circle cx="172.9" cy="63.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-93.21 ms</title></circle><circle cx="233.3" cy="66.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+93.21 ms</title></circle><circle cx="203.1" cy="65.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-91.32 ms</title></circle><circle cx="263.6" cy="61.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+91.32 ms</title></circle><circle cx="233.3" cy="60.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-97.37 ms</title></circle><circle cx="293.8" cy="65.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+97.37 ms</title></circle><circle cx="263.6" cy="64.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-91.92 ms</title></circle><circle cx="324.0" cy="60.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+91.92 ms</title></circle><circle cx="293.8" cy="58.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-98.86 ms</title></circle></g><g transform="translate(340 1900)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">record-update/nextTurn</text><text x="52" y="33" font-size="9" fill="#999">20.33 ms (-4% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">12.23</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">24.46</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,56.3 112.4,60.7 142.7,62.0 172.9,63.6 203.1,69.8 233.3,68.1 263.6,65.9 293.8,66.1 324.0,57.6"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-21.27 ms</title></circle><circle cx="82.2" cy="56.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+98.86 ms</title></circle><circle cx="324.0" cy="60.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+97.28 ms</title></circle></g><g transform="translate(340 1900)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">record-update/nextTurn</text><text x="52" y="33" font-size="9" fill="#999">19.30 ms (-6% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">11.86</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">23.72</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,58.1 112.4,59.4 142.7,61.1 172.9,67.5 203.1,65.8 233.3,63.5 263.6,63.7 293.8,54.9 324.0,59.4"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-20.63 ms</title></circle><circle cx="112.4" cy="60.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+20.63 ms</title></circle><circle cx="82.2" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-19.60 ms</title></circle><circle cx="142.7" cy="62.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+19.60 ms</title></circle><circle cx="112.4" cy="59.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-19.29 ms</title></circle><circle cx="172.9" cy="63.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+19.29 ms</title></circle><circle cx="142.7" cy="61.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-18.91 ms</title></circle><circle cx="203.1" cy="69.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+18.91 ms</title></circle><circle cx="172.9" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-17.45 ms</title></circle><circle cx="233.3" cy="68.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+17.45 ms</title></circle><circle cx="203.1" cy="65.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-17.84 ms</title></circle><circle cx="263.6" cy="65.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+17.84 ms</title></circle><circle cx="233.3" cy="63.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-18.37 ms</title></circle><circle cx="293.8" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+18.37 ms</title></circle><circle cx="263.6" cy="63.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-18.32 ms</title></circle><circle cx="324.0" cy="57.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+18.32 ms</title></circle><circle cx="293.8" cy="54.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-20.33 ms</title></circle></g><g transform="translate(0 2090)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">record-update/nextTwice</text><text x="52" y="33" font-size="9" fill="#999">32.94 ms (-8% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">20.66</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">41.32</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,58.1 112.4,57.3 142.7,60.2 172.9,60.3 203.1,65.8 233.3,67.3 263.6,63.3 293.8,63.0 324.0,61.1"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-35.93 ms</title></circle><circle cx="82.2" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+20.33 ms</title></circle><circle cx="324.0" cy="59.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+19.30 ms</title></circle></g><g transform="translate(0 2090)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">record-update/nextTwice</text><text x="52" y="33" font-size="9" fill="#999">32.65 ms (-4% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">19.81</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">39.63</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,54.4 82.2,53.6 112.4,56.7 142.7,56.7 172.9,62.4 203.1,64.0 233.3,59.8 263.6,59.6 293.8,57.6 324.0,58.3"/><circle cx="52.0" cy="54.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-34.13 ms</title></circle><circle cx="112.4" cy="57.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+34.13 ms</title></circle><circle cx="82.2" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-34.46 ms</title></circle><circle cx="142.7" cy="60.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+34.46 ms</title></circle><circle cx="112.4" cy="56.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-33.28 ms</title></circle><circle cx="172.9" cy="60.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+33.28 ms</title></circle><circle cx="142.7" cy="56.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-33.25 ms</title></circle><circle cx="203.1" cy="65.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+33.25 ms</title></circle><circle cx="172.9" cy="62.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-31.08 ms</title></circle><circle cx="233.3" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+31.08 ms</title></circle><circle cx="203.1" cy="64.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-30.48 ms</title></circle><circle cx="263.6" cy="63.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+30.48 ms</title></circle><circle cx="233.3" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-32.08 ms</title></circle><circle cx="293.8" cy="63.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+32.08 ms</title></circle><circle cx="263.6" cy="59.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-32.17 ms</title></circle><circle cx="324.0" cy="61.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+32.17 ms</title></circle><circle cx="293.8" cy="57.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-32.94 ms</title></circle></g><g transform="translate(340 2090)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">field-access/unitScore</text><text x="52" y="33" font-size="9" fill="#999">6.60 ms (-13% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4.47</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">8.94</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.3 82.2,64.7 112.4,62.8 142.7,56.8 172.9,64.9 203.1,70.0 233.3,66.6 263.6,65.7 293.8,53.6 324.0,67.2"/><circle cx="52.0" cy="55.3" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-7.62 ms</title></circle><circle cx="82.2" cy="64.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+32.94 ms</title></circle><circle cx="324.0" cy="58.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+32.65 ms</title></circle></g><g transform="translate(340 2090)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">field-access/unitScore</text><text x="52" y="33" font-size="9" fill="#999">6.70 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">4.47</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">8.94</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,64.7 82.2,62.8 112.4,56.8 142.7,64.9 172.9,70.0 203.1,66.6 233.3,65.7 263.6,53.6 293.8,67.2 324.0,66.0"/><circle cx="52.0" cy="64.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-6.81 ms</title></circle><circle cx="112.4" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+6.81 ms</title></circle><circle cx="82.2" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-6.98 ms</title></circle><circle cx="142.7" cy="56.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+6.98 ms</title></circle><circle cx="112.4" cy="56.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-7.49 ms</title></circle><circle cx="172.9" cy="64.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+7.49 ms</title></circle><circle cx="142.7" cy="64.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-6.80 ms</title></circle><circle cx="203.1" cy="70.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+6.80 ms</title></circle><circle cx="172.9" cy="70.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-6.36 ms</title></circle><circle cx="233.3" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+6.36 ms</title></circle><circle cx="203.1" cy="66.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-6.65 ms</title></circle><circle cx="263.6" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+6.65 ms</title></circle><circle cx="233.3" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-6.73 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+6.73 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-7.77 ms</title></circle><circle cx="324.0" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+7.77 ms</title></circle><circle cx="293.8" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-6.60 ms</title></circle></g><g transform="translate(0 2280)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/countSmall</text><text x="52" y="33" font-size="9" fill="#999">30.59 ms (-2% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">18.08</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">36.16</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.9 82.2,57.6 112.4,53.6 142.7,65.1 172.9,55.7 203.1,68.1 233.3,61.6 263.6,65.8 293.8,64.2 324.0,56.0"/><circle cx="52.0" cy="53.9" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-31.34 ms</title></circle><circle cx="82.2" cy="57.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+6.60 ms</title></circle><circle cx="324.0" cy="66.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+6.70 ms</title></circle></g><g transform="translate(0 2280)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">callbacks/countSmall</text><text x="52" y="33" font-size="9" fill="#999">28.58 ms (-5% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">18.08</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">36.16</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,57.6 82.2,53.6 112.4,65.1 142.7,55.7 172.9,68.1 203.1,61.6 233.3,65.8 263.6,64.2 293.8,56.0 324.0,61.8"/><circle cx="52.0" cy="57.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-30.02 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+30.02 ms</title></circle><circle cx="82.2" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-31.44 ms</title></circle><circle cx="142.7" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+31.44 ms</title></circle><circle cx="112.4" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-27.43 ms</title></circle><circle cx="172.9" cy="55.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+27.43 ms</title></circle><circle cx="142.7" cy="55.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-30.70 ms</title></circle><circle cx="203.1" cy="68.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+30.70 ms</title></circle><circle cx="172.9" cy="68.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-26.39 ms</title></circle><circle cx="233.3" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+26.39 ms</title></circle><circle cx="203.1" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-28.63 ms</title></circle><circle cx="263.6" cy="65.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+28.63 ms</title></circle><circle cx="233.3" cy="65.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-27.17 ms</title></circle><circle cx="293.8" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+27.17 ms</title></circle><circle cx="263.6" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-27.75 ms</title></circle><circle cx="324.0" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+27.75 ms</title></circle><circle cx="293.8" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-30.59 ms</title></circle></g><g transform="translate(340 2280)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-search/containsBoth</text><text x="52" y="33" font-size="9" fill="#999">20.87 ms (-6% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">12.78</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">25.56</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,57.8 112.4,56.0 142.7,68.0 172.9,59.5 203.1,67.4 233.3,62.8 263.6,61.6 293.8,70.0 324.0,59.1"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-22.23 ms</title></circle><circle cx="82.2" cy="57.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+30.59 ms</title></circle><circle cx="324.0" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+28.58 ms</title></circle></g><g transform="translate(340 2280)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-search/containsBoth</text><text x="52" y="33" font-size="9" fill="#999">19.75 ms (-7% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">12.44</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">24.87</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.4 82.2,53.6 112.4,65.9 142.7,57.1 172.9,65.3 203.1,60.5 233.3,59.3 263.6,68.0 293.8,56.7 324.0,61.4"/><circle cx="52.0" cy="55.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-21.19 ms</title></circle><circle cx="112.4" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+21.19 ms</title></circle><circle cx="82.2" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-21.63 ms</title></circle><circle cx="142.7" cy="68.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+21.63 ms</title></circle><circle cx="112.4" cy="65.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-18.67 ms</title></circle><circle cx="172.9" cy="59.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+18.67 ms</title></circle><circle cx="142.7" cy="57.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-20.78 ms</title></circle><circle cx="203.1" cy="67.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+20.78 ms</title></circle><circle cx="172.9" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-18.82 ms</title></circle><circle cx="233.3" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+18.82 ms</title></circle><circle cx="203.1" cy="60.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-19.97 ms</title></circle><circle cx="263.6" cy="61.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+19.97 ms</title></circle><circle cx="233.3" cy="59.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-20.25 ms</title></circle><circle cx="293.8" cy="70.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+20.25 ms</title></circle><circle cx="263.6" cy="68.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-18.18 ms</title></circle><circle cx="324.0" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+18.18 ms</title></circle><circle cx="293.8" cy="56.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-20.87 ms</title></circle></g><g transform="translate(0 2470)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-concat/flattenShort</text><text x="52" y="33" font-size="9" fill="#999">25.54 ms (+1% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">14.69</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">29.37</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,54.8 82.2,56.3 112.4,55.3 142.7,64.2 172.9,55.3 203.1,64.8 233.3,62.5 263.6,62.2 293.8,65.6 324.0,53.6"/><circle cx="52.0" cy="54.8" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-25.20 ms</title></circle><circle cx="82.2" cy="56.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+20.87 ms</title></circle><circle cx="324.0" cy="61.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+19.75 ms</title></circle></g><g transform="translate(0 2470)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-concat/flattenShort</text><text x="52" y="33" font-size="9" fill="#999">23.08 ms (-7% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">14.69</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">29.37</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,56.3 82.2,55.3 112.4,64.2 142.7,55.3 172.9,64.8 203.1,62.5 233.3,62.2 263.6,65.6 293.8,53.6 324.0,62.3"/><circle cx="52.0" cy="56.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-24.78 ms</title></circle><circle cx="112.4" cy="55.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+24.78 ms</title></circle><circle cx="82.2" cy="55.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-25.06 ms</title></circle><circle cx="142.7" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+25.06 ms</title></circle><circle cx="112.4" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-22.53 ms</title></circle><circle cx="172.9" cy="55.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+22.53 ms</title></circle><circle cx="142.7" cy="55.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-25.05 ms</title></circle><circle cx="203.1" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+25.05 ms</title></circle><circle cx="172.9" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-22.36 ms</title></circle><circle cx="233.3" cy="62.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+22.36 ms</title></circle><circle cx="203.1" cy="62.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-23.03 ms</title></circle><circle cx="263.6" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+23.03 ms</title></circle><circle cx="233.3" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-23.11 ms</title></circle><circle cx="293.8" cy="65.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+23.11 ms</title></circle><circle cx="263.6" cy="65.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-22.13 ms</title></circle><circle cx="324.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+22.13 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-25.54 ms</title></circle></g><g transform="translate(340 2470)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-concat/concatLists</text><text x="52" y="33" font-size="9" fill="#999">21.35 ms (-6% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">13.02</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">26.05</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,60.0 112.4,57.5 142.7,64.4 172.9,59.8 203.1,70.9 233.3,69.2 263.6,67.9 293.8,69.9 324.0,58.8"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-22.65 ms</title></circle><circle cx="82.2" cy="60.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+25.54 ms</title></circle><circle cx="324.0" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+23.08 ms</title></circle></g><g transform="translate(340 2470)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-concat/concatLists</text><text x="52" y="33" font-size="9" fill="#999">19.36 ms (-8% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">12.46</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">24.92</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,56.2 82.2,53.6 112.4,60.8 142.7,56.0 172.9,67.5 203.1,65.8 233.3,64.5 263.6,66.5 293.8,54.9 324.0,63.2"/><circle cx="52.0" cy="56.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-21.05 ms</title></circle><circle cx="112.4" cy="57.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+21.05 ms</title></circle><circle cx="82.2" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-21.67 ms</title></circle><circle cx="142.7" cy="64.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+21.67 ms</title></circle><circle cx="112.4" cy="60.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-19.93 ms</title></circle><circle cx="172.9" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+19.93 ms</title></circle><circle cx="142.7" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-21.09 ms</title></circle><circle cx="203.1" cy="70.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+21.09 ms</title></circle><circle cx="172.9" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-18.32 ms</title></circle><circle cx="233.3" cy="69.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+18.32 ms</title></circle><circle cx="203.1" cy="65.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-18.73 ms</title></circle><circle cx="263.6" cy="67.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+18.73 ms</title></circle><circle cx="233.3" cy="64.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-19.05 ms</title></circle><circle cx="293.8" cy="69.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+19.05 ms</title></circle><circle cx="263.6" cy="66.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-18.56 ms</title></circle><circle cx="324.0" cy="58.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+18.56 ms</title></circle><circle cx="293.8" cy="54.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-21.35 ms</title></circle></g><g transform="translate(0 2660)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-concat/mergeDictionaries</text><text x="52" y="33" font-size="9" fill="#999">32.71 ms (-9% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">20.73</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">41.46</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,58.6 112.4,62.2 142.7,65.9 172.9,62.7 203.1,68.1 233.3,69.7 263.6,68.5 293.8,70.0 324.0,61.9"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-36.05 ms</title></circle><circle cx="82.2" cy="58.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+21.35 ms</title></circle><circle cx="324.0" cy="63.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+19.36 ms</title></circle></g><g transform="translate(0 2660)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">list-concat/mergeDictionaries</text><text x="52" y="33" font-size="9" fill="#999">31.78 ms (-7% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">19.57</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">39.15</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,57.3 112.4,61.3 142.7,57.9 172.9,63.7 203.1,65.3 233.3,64.1 263.6,65.7 293.8,57.1 324.0,59.6"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-34.04 ms</title></circle><circle cx="112.4" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+34.04 ms</title></circle><circle cx="82.2" cy="57.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-32.62 ms</title></circle><circle cx="142.7" cy="65.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+32.62 ms</title></circle><circle cx="112.4" cy="61.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-31.12 ms</title></circle><circle cx="172.9" cy="62.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+31.12 ms</title></circle><circle cx="142.7" cy="57.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-32.40 ms</title></circle><circle cx="203.1" cy="68.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+32.40 ms</title></circle><circle cx="172.9" cy="63.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-30.24 ms</title></circle><circle cx="233.3" cy="69.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+30.24 ms</title></circle><circle cx="203.1" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-29.63 ms</title></circle><circle cx="263.6" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+29.63 ms</title></circle><circle cx="233.3" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-30.09 ms</title></circle><circle cx="293.8" cy="70.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+30.09 ms</title></circle><circle cx="263.6" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-29.49 ms</title></circle><circle cx="324.0" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+29.49 ms</title></circle><circle cx="293.8" cy="57.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-32.71 ms</title></circle></g><g transform="translate(340 2660)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">object-shapes/sumAtk</text><text x="52" y="33" font-size="9" fill="#999">71.03 ms (-7% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">43.87</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">87.74</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.8 82.2,59.9 112.4,57.2 142.7,53.6 172.9,58.4 203.1,65.7 233.3,68.3 263.6,65.7 293.8,55.2 324.0,59.8"/><circle cx="52.0" cy="53.8" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-76.12 ms</title></circle><circle cx="82.2" cy="59.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+32.71 ms</title></circle><circle cx="324.0" cy="59.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+31.78 ms</title></circle></g><g transform="translate(340 2660)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">object-shapes/sumAtk</text><text x="52" y="33" font-size="9" fill="#999">69.28 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">43.87</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">87.74</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,59.9 82.2,57.2 112.4,53.6 142.7,58.4 172.9,65.7 203.1,68.3 233.3,65.7 263.6,55.2 293.8,59.8 324.0,61.9"/><circle cx="52.0" cy="59.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-70.93 ms</title></circle><circle cx="112.4" cy="57.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+70.93 ms</title></circle><circle cx="82.2" cy="57.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-73.22 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+73.22 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-76.30 ms</title></circle><circle cx="172.9" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+76.30 ms</title></circle><circle cx="142.7" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-72.18 ms</title></circle><circle cx="203.1" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+72.18 ms</title></circle><circle cx="172.9" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-66.03 ms</title></circle><circle cx="233.3" cy="68.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+66.03 ms</title></circle><circle cx="203.1" cy="68.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-63.83 ms</title></circle><circle cx="263.6" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+63.83 ms</title></circle><circle cx="233.3" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-66.06 ms</title></circle><circle cx="293.8" cy="55.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+66.06 ms</title></circle><circle cx="263.6" cy="55.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-74.93 ms</title></circle><circle cx="324.0" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+74.93 ms</title></circle><circle cx="293.8" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-71.03 ms</title></circle></g><g transform="translate(0 2850)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">object-shapes/attackRound</text><text x="52" y="33" font-size="9" fill="#999">1093.67 ms (-6% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">703.36</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">1406.73</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,58.1 82.2,59.7 112.4,59.4 142.7,53.6 172.9,63.3 203.1,65.6 233.3,67.7 263.6,63.8 293.8,56.9 324.0,63.1"/><circle cx="52.0" cy="58.1" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-1162.44 ms</title></circle><circle cx="82.2" cy="59.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+71.03 ms</title></circle><circle cx="324.0" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+69.28 ms</title></circle></g><g transform="translate(0 2850)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">object-shapes/attackRound</text><text x="52" y="33" font-size="9" fill="#999">1038.60 ms (-9% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">703.36</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">1406.73</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,59.7 82.2,59.4 112.4,53.6 142.7,63.3 172.9,65.6 203.1,67.7 233.3,63.8 263.6,56.9 293.8,63.1 324.0,67.2"/><circle cx="52.0" cy="59.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-1140.28 ms</title></circle><circle cx="112.4" cy="59.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+1140.28 ms</title></circle><circle cx="82.2" cy="59.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-1143.66 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+1143.66 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-1223.24 ms</title></circle><circle cx="172.9" cy="63.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+1223.24 ms</title></circle><circle cx="142.7" cy="63.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-1091.57 ms</title></circle><circle cx="203.1" cy="65.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+1091.57 ms</title></circle><circle cx="172.9" cy="65.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-1060.35 ms</title></circle><circle cx="233.3" cy="67.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+1060.35 ms</title></circle><circle cx="203.1" cy="67.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-1032.24 ms</title></circle><circle cx="263.6" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+1032.24 ms</title></circle><circle cx="233.3" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-1084.99 ms</title></circle><circle cx="293.8" cy="56.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+1084.99 ms</title></circle><circle cx="263.6" cy="56.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-1178.34 ms</title></circle><circle cx="324.0" cy="63.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+1178.34 ms</title></circle><circle cx="293.8" cy="63.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-1093.67 ms</title></circle></g><g transform="translate(340 2850)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/boundHead</text><text x="52" y="33" font-size="9" fill="#999">5.22 ms (-15% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.52</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.04</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.7 82.2,62.3 112.4,65.5 142.7,64.5 172.9,64.4 203.1,68.6 233.3,70.6 263.6,61.5 293.8,53.6 324.0,66.9"/><circle cx="52.0" cy="53.7" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.11 ms</title></circle><circle cx="82.2" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+1093.67 ms</title></circle><circle cx="324.0" cy="67.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+1038.60 ms</title></circle></g><g transform="translate(340 2850)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/boundHead</text><text x="52" y="33" font-size="9" fill="#999">5.11 ms (-8% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.52</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.04</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,62.3 82.2,65.5 112.4,64.5 142.7,64.4 172.9,68.6 203.1,70.6 233.3,61.5 263.6,53.6 293.8,66.9 324.0,68.5"/><circle cx="52.0" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.53 ms</title></circle><circle cx="112.4" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.53 ms</title></circle><circle cx="82.2" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.31 ms</title></circle><circle cx="142.7" cy="64.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.31 ms</title></circle><circle cx="112.4" cy="64.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.38 ms</title></circle><circle cx="172.9" cy="64.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.38 ms</title></circle><circle cx="142.7" cy="64.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.39 ms</title></circle><circle cx="203.1" cy="68.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.39 ms</title></circle><circle cx="172.9" cy="68.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.10 ms</title></circle><circle cx="233.3" cy="70.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.10 ms</title></circle><circle cx="203.1" cy="70.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-4.97 ms</title></circle><circle cx="263.6" cy="61.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+4.97 ms</title></circle><circle cx="233.3" cy="61.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.58 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.58 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.12 ms</title></circle><circle cx="324.0" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.12 ms</title></circle><circle cx="293.8" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.22 ms</title></circle></g><g transform="translate(0 3040)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/textOrBoundHead</text><text x="52" y="33" font-size="9" fill="#999">5.66 ms (-11% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.78</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.56</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,56.0 82.2,60.9 112.4,65.5 142.7,66.2 172.9,63.8 203.1,69.5 233.3,68.7 263.6,67.6 293.8,53.6 324.0,66.1"/><circle cx="52.0" cy="56.0" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.39 ms</title></circle><circle cx="82.2" cy="60.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.22 ms</title></circle><circle cx="324.0" cy="68.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.11 ms</title></circle></g><g transform="translate(0 3040)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/textOrBoundHead</text><text x="52" y="33" font-size="9" fill="#999">5.60 ms (-7% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.78</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.56</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,60.9 82.2,65.5 112.4,66.2 142.7,63.8 172.9,69.5 203.1,68.7 233.3,67.6 263.6,53.6 293.8,66.1 324.0,66.9"/><circle cx="52.0" cy="60.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-6.04 ms</title></circle><circle cx="112.4" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+6.04 ms</title></circle><circle cx="82.2" cy="65.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.70 ms</title></circle><circle cx="142.7" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.70 ms</title></circle><circle cx="112.4" cy="66.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.65 ms</title></circle><circle cx="172.9" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.65 ms</title></circle><circle cx="142.7" cy="63.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.83 ms</title></circle><circle cx="203.1" cy="69.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.83 ms</title></circle><circle cx="172.9" cy="69.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.41 ms</title></circle><circle cx="233.3" cy="68.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.41 ms</title></circle><circle cx="203.1" cy="68.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.47 ms</title></circle><circle cx="263.6" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.47 ms</title></circle><circle cx="233.3" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.55 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.55 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.57 ms</title></circle><circle cx="324.0" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.57 ms</title></circle><circle cx="293.8" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.66 ms</title></circle></g><g transform="translate(340 3040)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/greaterCall</text><text x="52" y="33" font-size="9" fill="#999">5.34 ms (-12% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.63</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.26</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,56.7 82.2,64.5 112.4,62.2 142.7,65.9 172.9,63.6 203.1,65.7 233.3,66.9 263.6,66.0 293.8,53.6 324.0,67.5"/><circle cx="52.0" cy="56.7" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-6.09 ms</title></circle><circle cx="82.2" cy="64.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.66 ms</title></circle><circle cx="324.0" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.60 ms</title></circle></g><g transform="translate(340 3040)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/greaterCall</text><text x="52" y="33" font-size="9" fill="#999">5.73 ms (+3% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.63</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.26</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,64.5 82.2,62.2 112.4,65.9 142.7,63.6 172.9,65.7 203.1,66.9 233.3,66.0 263.6,53.6 293.8,67.5 324.0,61.9"/><circle cx="52.0" cy="64.5" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.55 ms</title></circle><circle cx="112.4" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.55 ms</title></circle><circle cx="82.2" cy="62.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.71 ms</title></circle><circle cx="142.7" cy="65.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.71 ms</title></circle><circle cx="112.4" cy="65.9" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.45 ms</title></circle><circle cx="172.9" cy="63.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.45 ms</title></circle><circle cx="142.7" cy="63.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.61 ms</title></circle><circle cx="203.1" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.61 ms</title></circle><circle cx="172.9" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.46 ms</title></circle><circle cx="233.3" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.46 ms</title></circle><circle cx="203.1" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.38 ms</title></circle><circle cx="263.6" cy="66.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.38 ms</title></circle><circle cx="233.3" cy="66.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.44 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.44 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.31 ms</title></circle><circle cx="324.0" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.31 ms</title></circle><circle cx="293.8" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.34 ms</title></circle></g><g transform="translate(0 3230)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/notGuard</text><text x="52" y="33" font-size="9" fill="#999">5.27 ms (-2% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.46</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">6.92</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,63.5 82.2,59.1 112.4,63.0 142.7,64.8 172.9,65.3 203.1,66.9 233.3,64.8 263.6,65.0 293.8,53.6 324.0,64.8"/><circle cx="52.0" cy="63.5" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5.36 ms</title></circle><circle cx="82.2" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.34 ms</title></circle><circle cx="324.0" cy="61.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.73 ms</title></circle></g><g transform="translate(0 3230)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/notGuard</text><text x="52" y="33" font-size="9" fill="#999">5.67 ms (+0% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.46</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">6.92</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,59.1 82.2,63.0 112.4,64.8 142.7,65.3 172.9,66.9 203.1,64.8 233.3,65.0 263.6,53.6 293.8,64.8 324.0,58.8"/><circle cx="52.0" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.65 ms</title></circle><circle cx="112.4" cy="63.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.65 ms</title></circle><circle cx="82.2" cy="63.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.39 ms</title></circle><circle cx="142.7" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.39 ms</title></circle><circle cx="112.4" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.27 ms</title></circle><circle cx="172.9" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.27 ms</title></circle><circle cx="142.7" cy="65.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.24 ms</title></circle><circle cx="203.1" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.24 ms</title></circle><circle cx="172.9" cy="66.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.13 ms</title></circle><circle cx="233.3" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.13 ms</title></circle><circle cx="203.1" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.27 ms</title></circle><circle cx="263.6" cy="65.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.27 ms</title></circle><circle cx="233.3" cy="65.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.26 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.26 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.02 ms</title></circle><circle cx="324.0" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.02 ms</title></circle><circle cx="293.8" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.27 ms</title></circle></g><g transform="translate(340 3230)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/notRecordGuard</text><text x="52" y="33" font-size="9" fill="#999">5.40 ms (-8% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.60</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.20</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,59.2 82.2,62.8 112.4,65.1 142.7,69.0 172.9,64.8 203.1,69.5 233.3,69.9 263.6,70.0 293.8,53.6 324.0,66.0"/><circle cx="52.0" cy="59.2" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-5.87 ms</title></circle><circle cx="82.2" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.27 ms</title></circle><circle cx="324.0" cy="58.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.67 ms</title></circle></g><g transform="translate(340 3230)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">branching/notRecordGuard</text><text x="52" y="33" font-size="9" fill="#999">5.51 ms (-2% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">3.60</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">7.20</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,62.8 82.2,65.1 112.4,69.0 142.7,64.8 172.9,69.5 203.1,69.9 233.3,70.0 263.6,53.6 293.8,66.0 324.0,64.4"/><circle cx="52.0" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-5.62 ms</title></circle><circle cx="112.4" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+5.62 ms</title></circle><circle cx="82.2" cy="65.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-5.46 ms</title></circle><circle cx="142.7" cy="69.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+5.46 ms</title></circle><circle cx="112.4" cy="69.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-5.19 ms</title></circle><circle cx="172.9" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+5.19 ms</title></circle><circle cx="142.7" cy="64.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-5.48 ms</title></circle><circle cx="203.1" cy="69.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+5.48 ms</title></circle><circle cx="172.9" cy="69.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-5.16 ms</title></circle><circle cx="233.3" cy="69.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+5.16 ms</title></circle><circle cx="203.1" cy="69.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-5.13 ms</title></circle><circle cx="263.6" cy="70.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+5.13 ms</title></circle><circle cx="233.3" cy="70.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-5.12 ms</title></circle><circle cx="293.8" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+5.12 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-6.26 ms</title></circle><circle cx="324.0" cy="66.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+6.26 ms</title></circle><circle cx="293.8" cy="66.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-5.40 ms</title></circle></g><g transform="translate(0 3420)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">parsing/shortInteger</text><text x="52" y="33" font-size="9" fill="#999">23.10 ms (-11% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">14.93</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">29.87</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,60.8 112.4,57.1 142.7,53.6 172.9,59.8 203.1,69.2 233.3,68.7 263.6,66.5 293.8,54.3 324.0,63.6"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-25.95 ms</title></circle><circle cx="82.2" cy="60.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+5.40 ms</title></circle><circle cx="324.0" cy="64.4" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+5.51 ms</title></circle></g><g transform="translate(0 3420)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">parsing/shortInteger</text><text x="52" y="33" font-size="9" fill="#999">23.06 ms (-3% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">14.93</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">29.87</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,60.8 82.2,57.1 112.4,53.6 142.7,59.8 172.9,69.2 203.1,68.7 233.3,66.5 263.6,54.3 293.8,63.6 324.0,63.7"/><circle cx="52.0" cy="60.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-23.88 ms</title></circle><circle cx="112.4" cy="57.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+23.88 ms</title></circle><circle cx="82.2" cy="57.1" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-24.96 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+24.96 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-25.97 ms</title></circle><circle cx="172.9" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+25.97 ms</title></circle><circle cx="142.7" cy="59.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-24.17 ms</title></circle><circle cx="203.1" cy="69.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+24.17 ms</title></circle><circle cx="172.9" cy="69.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-21.47 ms</title></circle><circle cx="233.3" cy="68.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+21.47 ms</title></circle><circle cx="203.1" cy="68.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-21.63 ms</title></circle><circle cx="263.6" cy="66.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+21.63 ms</title></circle><circle cx="233.3" cy="66.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-22.25 ms</title></circle><circle cx="293.8" cy="54.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+22.25 ms</title></circle><circle cx="263.6" cy="54.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-25.75 ms</title></circle><circle cx="324.0" cy="63.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+25.75 ms</title></circle><circle cx="293.8" cy="63.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-23.10 ms</title></circle></g><g transform="translate(340 3420)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">parsing/longInteger</text><text x="52" y="33" font-size="9" fill="#999">57.86 ms (-5% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">37.04</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">74.07</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,58.6 82.2,64.3 112.4,62.3 142.7,53.6 172.9,61.8 203.1,66.1 233.3,64.7 263.6,67.5 293.8,58.9 324.0,62.8"/><circle cx="52.0" cy="58.6" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-60.85 ms</title></circle><circle cx="82.2" cy="64.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+23.10 ms</title></circle><circle cx="324.0" cy="63.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+23.06 ms</title></circle></g><g transform="translate(340 3420)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">parsing/longInteger</text><text x="52" y="33" font-size="9" fill="#999">56.87 ms (+0% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">37.04</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">74.07</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,64.3 82.2,62.3 112.4,53.6 142.7,61.8 172.9,66.1 203.1,64.7 233.3,67.5 263.6,58.9 293.8,62.8 324.0,64.2"/><circle cx="52.0" cy="64.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-56.79 ms</title></circle><circle cx="112.4" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+56.79 ms</title></circle><circle cx="82.2" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-58.18 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+58.18 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-64.41 ms</title></circle><circle cx="172.9" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+64.41 ms</title></circle><circle cx="142.7" cy="61.8" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-58.54 ms</title></circle><circle cx="203.1" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+58.54 ms</title></circle><circle cx="172.9" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-55.48 ms</title></circle><circle cx="233.3" cy="64.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+55.48 ms</title></circle><circle cx="203.1" cy="64.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-56.50 ms</title></circle><circle cx="263.6" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+56.50 ms</title></circle><circle cx="233.3" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-54.50 ms</title></circle><circle cx="293.8" cy="58.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+54.50 ms</title></circle><circle cx="263.6" cy="58.9" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-60.60 ms</title></circle><circle cx="324.0" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+60.60 ms</title></circle><circle cx="293.8" cy="62.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-57.86 ms</title></circle></g><g transform="translate(0 3610)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">parsing/hugeInteger</text><text x="52" y="33" font-size="9" fill="#999">107.93 ms (-2% seit 2026-11-17)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">66.18</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">132.36</text><text x="52" y="158" font-size="9" fill="#999">2026-11-17</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,57.5 82.2,63.4 112.4,58.4 142.7,53.6 172.9,63.0 203.1,65.7 233.3,64.1 263.6,61.7 293.8,54.8 324.0,59.2"/><circle cx="52.0" cy="57.5" r="2.5" fill="#5aa9e6"><title>2026-11-17 09:42:25
-a6ef4a1+
-110.09 ms</title></circle><circle cx="82.2" cy="63.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+57.86 ms</title></circle><circle cx="324.0" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+56.87 ms</title></circle></g><g transform="translate(0 3610)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">parsing/hugeInteger</text><text x="52" y="33" font-size="9" fill="#999">101.87 ms (-1% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">66.18</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">132.36</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,63.4 82.2,58.4 112.4,53.6 142.7,63.0 172.9,65.7 203.1,64.1 233.3,61.7 263.6,54.8 293.8,59.2 324.0,64.0"/><circle cx="52.0" cy="63.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-102.56 ms</title></circle><circle cx="112.4" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+102.56 ms</title></circle><circle cx="82.2" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-108.98 ms</title></circle><circle cx="142.7" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+108.98 ms</title></circle><circle cx="112.4" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-115.10 ms</title></circle><circle cx="172.9" cy="63.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+115.10 ms</title></circle><circle cx="142.7" cy="63.0" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-103.07 ms</title></circle><circle cx="203.1" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+103.07 ms</title></circle><circle cx="172.9" cy="65.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-99.64 ms</title></circle><circle cx="233.3" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+99.64 ms</title></circle><circle cx="203.1" cy="64.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-101.68 ms</title></circle><circle cx="263.6" cy="61.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+101.68 ms</title></circle><circle cx="233.3" cy="61.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-104.72 ms</title></circle><circle cx="293.8" cy="54.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+104.72 ms</title></circle><circle cx="263.6" cy="54.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-113.50 ms</title></circle><circle cx="324.0" cy="59.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+113.50 ms</title></circle><circle cx="293.8" cy="59.2" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-107.93 ms</title></circle></g><g transform="translate(340 3610)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">comparison/countEqual</text><text x="52" y="33" font-size="9" fill="#999">81.19 ms (-5% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">50.04</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">100.08</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.6 86.0,60.2 120.0,59.6 154.0,62.3 188.0,68.8 222.0,67.6 256.0,67.5 290.0,53.6 324.0,59.6"/><circle cx="52.0" cy="55.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+107.93 ms</title></circle><circle cx="324.0" cy="64.0" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+101.87 ms</title></circle></g><g transform="translate(340 3610)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">comparison/countEqual</text><text x="52" y="33" font-size="9" fill="#999">73.34 ms (-14% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">50.04</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">100.08</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,55.6 82.2,60.2 112.4,59.6 142.7,62.3 172.9,68.8 203.1,67.6 233.3,67.5 263.6,53.6 293.8,59.6 324.0,67.8"/><circle cx="52.0" cy="55.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-85.08 ms</title></circle><circle cx="86.0" cy="60.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+85.08 ms</title></circle><circle cx="82.2" cy="60.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-80.69 ms</title></circle><circle cx="120.0" cy="59.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+80.69 ms</title></circle><circle cx="112.4" cy="59.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-81.25 ms</title></circle><circle cx="154.0" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+81.25 ms</title></circle><circle cx="142.7" cy="62.3" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-78.62 ms</title></circle><circle cx="188.0" cy="68.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+78.62 ms</title></circle><circle cx="172.9" cy="68.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-72.36 ms</title></circle><circle cx="222.0" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+72.36 ms</title></circle><circle cx="203.1" cy="67.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-73.52 ms</title></circle><circle cx="256.0" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+73.52 ms</title></circle><circle cx="233.3" cy="67.5" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-73.58 ms</title></circle><circle cx="290.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+73.58 ms</title></circle><circle cx="263.6" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-87.03 ms</title></circle><circle cx="324.0" cy="59.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+87.03 ms</title></circle><circle cx="293.8" cy="59.6" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-81.19 ms</title></circle></g><g transform="translate(0 3800)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">comparison/countDifferent</text><text x="52" y="33" font-size="9" fill="#999">280.02 ms (-6% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">170.95</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">341.89</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 86.0,57.7 120.0,64.2 154.0,58.4 188.0,67.3 222.0,62.7 256.0,67.8 290.0,59.1 324.0,58.8"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
+81.19 ms</title></circle><circle cx="324.0" cy="67.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+73.34 ms</title></circle></g><g transform="translate(0 3800)"><rect x="6" y="4" width="328" height="178" fill="none" stroke="#333"/><text x="52" y="20" font-size="11" font-weight="bold" fill="#e8e8e8">comparison/countDifferent</text><text x="52" y="33" font-size="9" fill="#999">256.17 ms (-14% seit 2026-11-24)</text><line x1="52" y1="144.0" x2="324" y2="144.0" stroke="#3a3a3a"/><text x="46" y="144.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">0.00</text><line x1="52" y1="92.0" x2="324" y2="92.0" stroke="#3a3a3a"/><text x="46" y="92.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">170.95</text><line x1="52" y1="40.0" x2="324" y2="40.0" stroke="#3a3a3a"/><text x="46" y="40.0" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#999">341.89</text><text x="52" y="158" font-size="9" fill="#999">2026-11-24</text><text x="324" y="158" text-anchor="end" font-size="9" fill="#999">2026-12-01</text><polyline fill="none" stroke="#5aa9e6" stroke-width="1.5" points="52.0,53.6 82.2,57.7 112.4,64.2 142.7,58.4 172.9,67.3 203.1,62.7 233.3,67.8 263.6,59.1 293.8,58.8 324.0,66.1"/><circle cx="52.0" cy="53.6" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:50:24
 192598d+
-297.30 ms</title></circle><circle cx="86.0" cy="57.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
+297.30 ms</title></circle><circle cx="82.2" cy="57.7" r="2.5" fill="#5aa9e6"><title>2026-11-24 08:53:50
 192598d+
-283.56 ms</title></circle><circle cx="120.0" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
+283.56 ms</title></circle><circle cx="112.4" cy="64.2" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:23:02
 4345366
-262.32 ms</title></circle><circle cx="154.0" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
+262.32 ms</title></circle><circle cx="142.7" cy="58.4" r="2.5" fill="#5aa9e6"><title>2026-11-24 18:24:50
 4345366+
-281.35 ms</title></circle><circle cx="188.0" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
+281.35 ms</title></circle><circle cx="172.9" cy="67.3" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:17:51
 7fd2eed
-251.99 ms</title></circle><circle cx="222.0" cy="62.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
+251.99 ms</title></circle><circle cx="203.1" cy="62.7" r="2.5" fill="#5aa9e6"><title>2026-12-01 16:24:23
 7fd2eed+
-267.16 ms</title></circle><circle cx="256.0" cy="67.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
+267.16 ms</title></circle><circle cx="233.3" cy="67.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:25:30
 8614de7
-250.42 ms</title></circle><circle cx="290.0" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
+250.42 ms</title></circle><circle cx="263.6" cy="59.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 17:28:59
 8614de7+
-279.15 ms</title></circle><circle cx="324.0" cy="58.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
+279.15 ms</title></circle><circle cx="293.8" cy="58.8" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:00:26
 8614de7+
-280.02 ms</title></circle></g></g></g></svg>
+280.02 ms</title></circle><circle cx="324.0" cy="66.1" r="2.5" fill="#5aa9e6"><title>2026-12-01 19:07:02
+d3602c7+
+256.17 ms</title></circle></g></g></g></svg>

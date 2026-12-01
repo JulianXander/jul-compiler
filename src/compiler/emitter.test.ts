@@ -380,6 +380,27 @@ f = (x: Or([] Text)) =>
 		[List(Integer)] => 1
 	2`);
 	});
+	// scenario-driver in yugioh: ein optionaler Index mit Obergrenze
+	it('Empty gegen And mit Not wird zu undefined-Vergleich', () => {
+		expectBranchingEmit(`f = (x: Or([] And(PositiveInteger Not(GreaterInteger(5))))) =>
+	?(x)
+		[Empty] => 1
+	2`, `
+		return x === undefined
+			? (() => {
+				return 1
+			})()
+			: (() => {
+				return 2
+			})()`);
+	});
+	// Float und Integer teilen die Laufzeitart number, der Vergleich träfe auch 2.5f
+	it('Rückfall: Grenze gegen And mit Float', () => {
+		expectBranchingFallback(`f = (x: Or(Text And(Float Not(0.5f)))) =>
+	?(x)
+		[GreaterInteger(1)] => 1
+	2`);
+	});
 	// Ob ein beliebiger Integer gerade ist, entscheidet erst die Laufzeit. Ein Array-Test allein
 	// würde [1 3] in den ersten branch schicken.
 	it('Rückfall: Prädikat im Elementtyp, die Teilmenge ist unbekannt', () => {

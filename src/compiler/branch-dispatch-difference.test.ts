@@ -174,6 +174,12 @@ const cases: Array<[name: string, type: string, branches: string]> = [
 	['Empty gegen Liste mit Any', 'Or([] List(Any))', '[Empty] => 1\n2'],
 	['Liste mit Any gegen Text', 'Or(Text List(Any))', '[Text] => 1\n2'],
 	['Record mit Any gegen Empty', 'Or([] [a: Any])', '[Empty] => 1\n2'],
+	['Empty gegen And mit Not', 'Or([] And(PositiveInteger Not(GreaterInteger(5))))', '[Empty] => 1\n2'],
+	['Kopf PositiveInteger auf And mit Not', 'Or([] And(Integer Not(0)))', '[PositiveInteger] => 1\n2'],
+	['And mit Not liegt ganz im Kopf', 'Or([] And(PositiveInteger Not(GreaterInteger(3))))', '[PositiveInteger] => 1\n2'],
+	['Grenze auf And mit Not', 'Or(Text And(Integer Not(GreaterInteger(5))))', '[GreaterInteger(2)] => 1\n2'],
+	['Text gegen And mit Not', 'Or(Text And(Integer Not(0)))', '[Text] => 1\n2'],
+	['Literal auf And mit Not', 'And(Integer Not(0))', '[1] => 1\n2'],
 ];
 
 describe('Differenzprüfung des Branch-Dispatch gegen _branch', () => {

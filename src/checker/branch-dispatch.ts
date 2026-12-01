@@ -332,9 +332,10 @@ function getBoundStep(
 	for (const member of remaining) {
 		const memberFamily = getNumberFamily(member);
 		// Integer und Float teilen die Laufzeitart number: Ein Glied der anderen Familie ließe sich vom Vergleich
-		// nicht trennen (2.5 > 1 träfe GreaterInteger(1)).
-		if (memberFamily !== undefined
-			&& memberFamily !== required.Family) {
+		// nicht trennen (2.5 > 1 träfe GreaterInteger(1)). Ebenso ein Zahl-Glied, dessen Familie unbekannt ist.
+		if (memberFamily === undefined
+			? sharesKind(getJsKinds(member)!, numberKinds)
+			: memberFamily !== required.Family) {
 			return undefined;
 		}
 	}
@@ -625,6 +626,8 @@ function findUndispatchableType(type: CompileTimeType): CompileTimeType | undefi
 	}
 }
 
+const numberKinds = new Set<JsKind>(['number', 'bigint']);
+
 function sharesKind(first: Set<JsKind>, second: Set<JsKind>): boolean {
 	for (const kind of first) {
 		if (second.has(kind)) {
@@ -646,6 +649,15 @@ function getNumberFamily(type: CompileTimeType): 'integer' | 'float' | undefined
 			return 'float';
 		case 'bound':
 			return resolved.Family;
+		case 'lengthOf':
+			return 'integer';
+		case 'and': {
+			// Die Familie der Choices, die eine haben. Widersprechen sie sich, gilt sie als unbekannt.
+			const families = new Set(resolved.ChoiceTypes.map(getNumberFamily).filter(family => family !== undefined));
+			return families.size === 1
+				? [...families][0]
+				: undefined;
+		}
 		default:
 			return undefined;
 	}
@@ -699,6 +711,10 @@ function findUncheckableType(type: CompileTimeType, visitedAliases: Set<CompileT
 		case 'or':
 		case 'and':
 			return findFirstUncheckableType(type.ChoiceTypes, visitedAliases);
+		// And(A Not(B)) liegt für den Checker genau dann in T, wenn A in Or(T B) liegt: B steht dort
+		// auf der Seite des Obertyps, wo Any jeden Wert zulässt und nichts permissiv macht.
+		case 'not':
+			return undefined;
 		default:
 			// Unbekanntes zählt wie Any: lieber der volle Check als ein falscher Test.
 			return type;
@@ -776,6 +792,21 @@ function getJsKinds(type: CompileTimeType): Set<JsKind> | undefined {
 					return undefined;
 				}
 				choiceKinds.forEach(kind => kinds.add(kind));
+			}
+			return kinds;
+		}
+		case 'and': {
+			// Ein Wert erfüllt jeden Choice, hat also nur die Arten, die alle bekannten Choices zulassen.
+			// Ein Choice ohne bekannte Art (Not(…)) schränkt nichts ein, das Ergebnis bleibt eine Obermenge.
+			let kinds: Set<JsKind> | undefined;
+			for (const choiceType of resolved.ChoiceTypes) {
+				const choiceKinds = getJsKinds(choiceType);
+				if (!choiceKinds) {
+					continue;
+				}
+				kinds = kinds
+					? new Set([...kinds].filter(kind => choiceKinds.has(kind)))
+					: choiceKinds;
 			}
 			return kinds;
 		}
