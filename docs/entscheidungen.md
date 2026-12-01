@@ -18,14 +18,9 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Begründung:**
   - Nicht reproduzierbar: Das Faltbudget gilt global pro Check-Lauf, ein erschöpftes Budget heißt
     still „nicht gefaltet“. Dieselbe Datei bekäme je nach Projekt und Prüfreihenfolge anderen Code.
-  - Abhängig vom Build-Rechner: Zeitzone, ICU-Daten und Node-Version der Faltung landeten im
-    Programm. Solange nur der Typ gefaltet wird, ist eine Abweichung eine Ungenauigkeit, emittiert
-    wäre sie eine Verhaltensänderung.
   - Tests liefen über einen anderen Weg: Gefaltet wird über `functionLiteralToEvaluableJs`, ohne
     Typinformation, Dispatch und Tail-Call-Schleife. Ein gefalteter Testaufruf prüfte diesen Weg
     statt des erzeugten Codes, und die Coverage meldete die getestete Funktion als nicht gelaufen.
-  - Seit Code auch bei Fehlern emittiert wird ([immer-emittieren.md](immer-emittieren.md)), müsste
-    zusätzlich sicher sein, dass keine Faltung über fehlerhaftem Code in die Ausgabe gerät.
   - Geringer Nutzen: Reine Aufrufe mit konstanten Argumenten stehen vor allem in Tests und
     Konstanten auf oberster Ebene, die einmal beim Laden laufen. In heißem Code hängen die Argumente
     von Laufzeitwerten ab. Ein großer gefalteter Wert stünde dagegen wörtlich im Bundle.
