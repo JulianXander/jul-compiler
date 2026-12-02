@@ -53,6 +53,27 @@ and(
 	[false] => tempGameState
 ```
 
+Eine Aufrufkette mit Gliedern in Folgezeilen (`.f(…)` eine Ebene tiefer) darf nicht auf ` ?` enden.
+Die Branches stünden sonst auf derselben Ebene wie die Glieder. Der Parser könnte sie unterscheiden
+(ein Glied beginnt mit `.`), beim Lesen wäre es unruhig. Die Meldung empfiehlt, die Kette erst in eine
+Variable zu legen. In yugioh, core-lib und jul-examples kommt der Fall nicht vor. Lockern lässt sich
+die Regel später, verschärfen nicht.
+
+```jul
+# Fehler
+cards
+	.filter((card) => card/isFaceUp)
+	.length() ?
+	[0] => …
+
+# stattdessen
+faceUpCount = cards
+	.filter((card) => card/isFaceUp)
+	.length()
+faceUpCount ?
+	[0] => …
+```
+
 Die Branches und ihre Köpfe bleiben unverändert, auch die Tupel-Köpfe bei einem Argument (`[5] =>`).
 Der Syntaxbaum bleibt gleich (`branching` mit `args` und `branches`), Checker und Emitter sind nicht
 betroffen.
@@ -162,14 +183,9 @@ der core-lib bekämen doppelte Klammern.
 
 ## Offene Fragen
 
-- **Mehrzeilige Aufrufkette vor dem `?`.** Endet eine Kette mit Gliedern in Folgezeilen (`.f(…)` eine
-  Ebene tiefer) auf ` ?`, stünden die Branches auf derselben Ebene wie die Glieder. Der Parser kann sie
-  unterscheiden (ein Glied beginnt mit `.`), für den Leser ist es unruhig. Erlauben, die Branches
-  tiefer verlangen oder verbieten (Kette erst in eine Variable)? In yugioh, core-lib und jul-examples
-  kommt der Fall heute nicht vor.
 - **Fehlermeldungen bei falscher Stellung.** `x?` ohne Leerzeichen und ein `?` mitten in der Zeile
-  brauchen eigene Meldungen, die die richtige Schreibweise nennen. Dazu gehört ein `?(x)` in der alten
-  Form, das nach der Umstellung noch irgendwo steht.
+  brauchen eigene Meldungen, die die richtige Schreibweise nennen. Dazu gehören ein `?(x)` in der alten
+  Form, das nach der Umstellung noch irgendwo steht, und ` ?` hinter einer mehrzeiligen Aufrufkette.
 
 ## Was sich ändert
 

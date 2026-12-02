@@ -348,6 +348,24 @@ describe('Emitter branching mit Typinformation', () => {
 		}
 		return 2`);
 	});
+	// CardActionUiEvent in yugioh: Ein Record fasst mehrere Werte des Tag-Felds zusammen.
+	it('unterscheidendes Feld mit Union aus Literalen', () => {
+		expectBranchingEmit(`f = (x: Or([event: Or(§a§ §b§)] [event: §c§ id: Integer] [event: Or(§d§ §e§)])) =>
+	?(x)
+		[Or([event: Or(§a§ §b§)] [event: §c§ id: Integer])] => 1
+	2`, `
+		if (x?.['event'] === 'a' || x?.['event'] === 'b' || x?.['event'] === 'c') {
+			return 1
+		}
+		return 2`);
+	});
+	// Das Glied mit event §b§ oder §c§ liegt nur zum Teil im Kopf, das Feld entscheidet nicht.
+	it('Rückfall: Feldwerte eines Glieds nur zum Teil im Kopf', () => {
+		expectBranchingFallback(`f = (x: Or([event: §a§] [event: Or(§b§ §c§)])) =>
+	?(x)
+		[Or([event: §a§] [event: §b§])] => 1
+	2`);
+	});
 	// Das Glied mit type §a§ erfüllt den Kopf nicht sicher (id könnte 0 sein), das Feld entscheidet nicht.
 	it('Rückfall: Feld gleich, aber Glied nicht ganz im Kopf', () => {
 		expectBranchingFallback(`f = (x: Or([] [type: §a§ id: Integer] [type: §b§])) =>

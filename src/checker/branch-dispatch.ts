@@ -570,10 +570,12 @@ function getKindsCost(kinds: Set<JsKind>): number | undefined {
 }
 
 /**
- * Ein Feld, das jeder Record des Kopfs (ein Record oder eine Union von Records) mit einem Literal fordert
- * und das jedes Record-Glied als Literal festlegt: ein Wert des Kopfs heißt gefangen, sofern das Glied
- * den Kopf ganz erfüllt, ein anderer Wert heißt verfehlt. Glieder ohne Felder (Empty, Zahlen, Text)
- * liefern beim Zugriff undefined und sind damit sicher verfehlt, siehe isFieldlessFor.
+ * Ein Feld, das jeder Record des Kopfs (ein Record oder eine Union von Records) mit Literalen fordert
+ * (einem Literal oder einer Union aus Literalen wie [event: Or(§a§ §b§)]) und das jedes Record-Glied
+ * ebenso festlegt. Ein Glied, dessen Werte alle zum Kopf gehören, heißt gefangen, sofern es den Kopf ganz
+ * erfüllt. Ein Glied, dessen Werte alle außerhalb liegen, heißt verfehlt. Liegt ein Glied nur zum Teil
+ * im Kopf, entscheidet das Feld nicht. Glieder ohne Felder (Empty, Zahlen, Text) liefern beim Zugriff
+ * undefined und sind damit sicher verfehlt, siehe isFieldlessFor.
  */
 function getFieldTest(remaining: CompileTimeType[], required: CompileTimeType): BranchTest | undefined {
 	const requiredRecords = getRecordChoices(required);
@@ -592,25 +594,31 @@ function getFieldTest(remaining: CompileTimeType[], required: CompileTimeType): 
 		}
 	}
 	for (const name of Object.keys(requiredRecords[0]!.FieldTypes)) {
-		const requiredValues = requiredRecords.map(record => getFieldLiteralValue(record, name));
-		if (requiredValues.some(value => value === undefined)
+		const requiredValueSets = requiredRecords.map(record => getFieldLiteralValues(record, name));
+		if (requiredValueSets.some(values => values === undefined)
 			|| !others.every(other => isFieldlessFor(other, name))) {
 			continue;
 		}
-		const memberValues = records.map(record => getFieldLiteralValue(record, name));
+		const requiredValues = (requiredValueSets as LiteralValue[][]).flat();
+		const memberValueSets = records.map(record => getFieldLiteralValues(record, name));
 		const decides = records.every((record, index) => {
-			const memberValue = memberValues[index];
-			if (memberValue === undefined) {
+			const memberValues = memberValueSets[index];
+			if (memberValues === undefined) {
 				return false;
 			}
-			return !requiredValues.includes(memberValue)
-				|| isProvenSubtype(record, required);
+			const caughtCount = memberValues.filter(value => requiredValues.includes(value)).length;
+			if (!caughtCount) {
+				return true;
+			}
+			return caughtCount === memberValues.length
+				&& isProvenSubtype(record, required);
 		});
 		if (!decides) {
 			continue;
 		}
 		// Nur die Werte, die ein Glied haben kann, in der Reihenfolge des Kopfs
-		const values = (requiredValues as LiteralValue[]).filter((value, index) =>
+		const memberValues = (memberValueSets as LiteralValue[][]).flat();
+		const values = requiredValues.filter((value, index) =>
 			requiredValues.indexOf(value) === index
 			&& memberValues.includes(value));
 		return values.length
@@ -640,9 +648,17 @@ function getRecordChoices(type: CompileTimeType): CompileTimeDictionaryLiteralTy
 	return records;
 }
 
-function getFieldLiteralValue(record: CompileTimeDictionaryLiteralType, name: string): LiteralValue | undefined {
+/**
+ * Die Werte eines Felds, dessen Typ ein Literal oder eine Union aus Literalen ist. undefined, wenn das
+ * Feld fehlt oder mehr als Literale zulässt, auch Empty: x?.[name] ist dann auch für Glieder ohne das
+ * Feld undefined.
+ */
+function getFieldLiteralValues(record: CompileTimeDictionaryLiteralType, name: string): LiteralValue[] | undefined {
 	const fieldType = getOwnField(record.FieldTypes, name);
-	return fieldType && getLiteralValue(resolveAlias(fieldType));
+	const values = fieldType && getSingletonValues(fieldType);
+	return values?.every(value => value !== undefined)
+		? values as LiteralValue[]
+		: undefined;
 }
 
 /**
