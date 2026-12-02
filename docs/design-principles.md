@@ -88,7 +88,7 @@ Der Leser muss die Bedeutung einer Stelle aus dem ableiten können, was dort ste
 #### Beispiele
 
 - **Verstößt dagegen:** Auto-Spread im Branching — `_branch` entschied an `isRealObject`, ob ein Wert als Argumentkollektion oder Einzelwert behandelt wird. Dieselbe Zeile `x ?` bedeutete je nach Laufzeitwert etwas anderes.
-- **Folge davon:** `?(x)` statt `x ?` — präfix explizit, damit es lokal sichtbar ist.
+- **Folge davon:** Die Klammer entscheidet über die Argumente, an der Stelle und vor der Laufzeit: `x ?` ist genau ein Argument, `(a b) ?` sind zwei, `[a b] ?` ist eines, eine Liste. Wo das `?` steht, war dafür nicht entscheidend.
 - **Kein automatisches Escaping:** In einem `regex§`-Literal hätte `§(x)` einen Text escaped und ein `Regex` als Teilmuster eingesetzt. Dieselbe Schreibweise hätte je nach Typ von `x` etwas anderes bedeutet, bei `Any` erst zur Laufzeit. Interpolierbar ist deshalb nur ein `Regex`, ein Text kommt ausdrücklich über `escapeRegex(x)` hinein.
 - **Signatur statt Rumpf:** Ein deklarierter Rückgabetyp ist der Typ jedes Aufrufs, der Rumpf wird nur dagegen geprüft. Galt der engere Rumpftyp, hing der Typ eines Aufrufs an Code, der woanders steht: Eine Änderung im Rumpf brach entfernte Aufrufer, obwohl die Signatur gleich blieb, und ein Aufrufer verließ sich auf Zusagen, die niemand gegeben hatte (in yugioh ein `PendingTrigger` als `EffectIdentifier`). Wer die genauere Aussage will, schreibt sie in die Signatur, mit `TypeOf(x)` oder `:?`. Ohne Deklaration gilt der Rumpftyp, das ist die Grenze von oben. Dasselbe gilt für den Typguard einer Definition (`name: T = wert`): `name` ist ein `T`, der Wert wird nur dagegen geprüft. Sonst behielt ein importiertes `cardEffects: Dictionary(CardEffect) = [ … ]` den Typ seines Literals, und `getField` mit einem unbekannten Schlüssel ergab `Any`. Ein Schnitt aus Wert und Typguard (`And(inferiert T)`) wurde verworfen: Die Anzeige hätte den Typguard zeigen müssen, der Checker hätte also anders gerechnet, als Hover und Meldungen sagen.
 - **Offen:** Default-Export hängt daran, ob *irgendwo sonst* in der Datei eine Definition steht.
@@ -97,7 +97,7 @@ Der Leser muss die Bedeutung einer Stelle aus dem ableiten können, was dort ste
 
 #### Kosten
 
-Zeichen und Wiederholung (`?(x)` ist länger als `x ?`); Parser-Aufbau für gute Meldungen — erst großzügig konsumieren, dann prüfen, sonst erzeugt eine strenge Regex nur eine Sammelmeldung; `Or([] List(X))` steht in `core-lib.jul` überall, laut, absichtlich.
+Zeichen und Wiederholung (mehrere Argumente brauchen die Klammer, `(a b) ?`); Parser-Aufbau für gute Meldungen — erst großzügig konsumieren, dann prüfen, sonst erzeugt eine strenge Regex nur eine Sammelmeldung; `Or([] List(X))` steht in `core-lib.jul` überall, laut, absichtlich.
 
 ---
 

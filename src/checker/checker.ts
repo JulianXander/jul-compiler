@@ -2001,7 +2001,7 @@ function instantiateExpectedArgument(
 }
 
 /**
- * Die Zweige einer aufgerufenen Union von Funktionen (?(mode) [§and§] => all [§or§] => exists).
+ * Die Zweige einer aufgerufenen Union von Funktionen (mode ? [§and§] => all [§or§] => exists).
  * undefined, wenn der Typ keine Union ist oder ein Zweig keine Funktion.
  */
 function getUnionFunctionChoices(calledType: CompileTimeType): CompileTimeFunctionType[] | undefined {

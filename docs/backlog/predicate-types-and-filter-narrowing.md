@@ -2,7 +2,7 @@
 
 Ausgangspunkt war ein Fund in yugioh (Session 2026-09-10): `filter` verengte
 `List(Or(Integer Empty))` nicht auf `List(Integer)`, obwohl das Prädikat es beweist. Heute gilt:
-Erkennt der Checker im Rumpf eines Boolean-Callbacks exakt ein `?(param)`-Branching, hängt er
+Erkennt der Checker im Rumpf eines Boolean-Callbacks exakt ein `param ?`-Branching, hängt er
 `predicate: PredicateFacts` an den Funktionstyp ([syntax-tree.ts](../src/syntax-tree.ts)) -
 `ifTrue` als Obermenge, `excludedIfFalse` als Untermenge. Dasselbe gilt für einen Rumpf aus genau
 einem Aufruf, der den Parameter an ein Prädikat übergibt: Hat die gerufene JUL-Funktion Fakten,
@@ -17,11 +17,11 @@ Parameters und diesen Fakten. `filter`, `findFirst` und `findLast` schneiden ihr
 über `TypeOf(predicate)/PredicateIfTrue`.
 
 Dieselben Fakten verengen ein Branching über einen Prädikataufruf (Occurrence Typing): Bei
-`?(value.greaterInteger(1))` hat `value` in einem branch, in dem das Argument `true` ist, den Typ
+`value.greaterInteger(1) ?` hat `value` in einem branch, in dem das Argument `true` ist, den Typ
 `ifTrue`, und in einem, in dem es `false` ist, den Typ ohne `excludedIfFalse`. Welcher Wert im
 branch gilt, rechnet die Coverage aus, also auch `()` nach `[true]`. Ein Name, dessen Definition
 genau ein solcher Aufruf ist, gilt wie der Aufruf (`isBig = value.greaterInteger(1)` und dann
-`?(isBig)`), sound, weil Bindungen unveränderlich sind und Überdecken JUL3203 ist. Subjekt,
+`isBig ?`), sound, weil Bindungen unveränderlich sind und Überdecken JUL3203 ist. Subjekt,
 Fakten und die Regeln für die übrigen Argumente stehen für `filter` und das Branching an einer
 Stelle (`getPredicateCall`).
 
@@ -88,7 +88,7 @@ JULs struktureller Checker und außer Verhältnis zum Sprachumfang.
 
 ### 1. Weitere Rumpfformen
 
-Erkannt wird nur: **ein** Parameter, Rumpf **genau ein** `?(param)`-Branching oder **genau ein**
+Erkannt wird nur: **ein** Parameter, Rumpf **genau ein** `param ?`-Branching oder **genau ein**
 Aufruf eines Prädikats mit dem Parameter an der Stelle, über die es etwas aussagt, auch über
 verkettete Prädikate wie `not`. Offen sind mehrere Parameter, Rümpfe mit Definitionen vor dem
 Ergebnis, der Parameter an anderer Stelle eines Builtins (`1.greaterInteger(v)` bräuchte einen
@@ -124,11 +124,11 @@ aus genau diesem Grund.
   gemessen. Der Bench misst nur parse und check, dafür wäre `bench-runtime` da.
 - `Boolean.Without(true)` heißt `And(Boolean Not(true))`, wird aber noch nicht zu `false`
   vereinfacht (jul-examples, type-checking-test.jul).
-- Ebenso bleibt der false-Zweig von `?(value.greaterInteger(1))` als
+- Ebenso bleibt der false-Zweig von `value.greaterInteger(1) ?` als
   `And(Integer Not(GreaterInteger(1)))` stehen statt `LessInteger(2)`. Zuweisbar ist er, im Hover
   sieht man aber die lange Form.
 - Das Branching verengt über einen Namen nur eine Definition tief (`a = x.greaterInteger(1)`,
-  `b = a`, `?(b)` verengt nicht), und nicht über ein Feld (`[ok = check]`, `?(r/ok)`).
+  `b = a`, `b ?` verengt nicht), und nicht über ein Feld (`[ok = check]`, `r/ok ?`).
 - Lagert man eine Bedingung in eine Hilfsfunktion aus, die mehr als genau einen Prädikataufruf im
   Rumpf hat, geht die Verengung still verloren.
 

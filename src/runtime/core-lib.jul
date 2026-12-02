@@ -379,7 +379,7 @@ or = native(
 add = native(
 	(...args: List(Rational))
 		->
-			:?(TypeOf(args))
+			TypeOf(args) :?
 				[List(Integer)] => Add(TypeOf(args))
 				() => Rational
 	js§
@@ -428,7 +428,7 @@ addFloat = native(
 subtract = native(
 	(minuend: Rational subtrahend: Rational)
 		->
-			:?(TypeOf(minuend) TypeOf(subtrahend))
+			(TypeOf(minuend) TypeOf(subtrahend)) :?
 				[Integer Integer] => Subtract(TypeOf(minuend) TypeOf(subtrahend))
 				[Integer Fraction] => Fraction
 				[Fraction Integer] => Fraction
@@ -473,7 +473,7 @@ subtractFloat = native(
 multiply = native(
 	(...args: List(Rational))
 		->
-			:?(TypeOf(args))
+			TypeOf(args) :?
 				[List(Integer)] => Integer
 				() => Rational
 	js§
@@ -1301,7 +1301,7 @@ aggregate = native(
 #region Dictionary
 # Die Texte, die in dictionary als Schlüssel vorhanden sind, auch mit leerem Wert.
 # Bezeichnet die Schlüssel genau dieses Werts, nicht die jedes Dictionary gleichen Typs.
-# Ein Text wird zum Schlüssel über hasField oder ?(key) [KeyOf(dictionary)].
+# Ein Text wird zum Schlüssel über hasField oder key ? [KeyOf(dictionary)].
 KeyOf = native(
 	(dictionary: Or([] Dictionary(Any))) -> Type
 	js§
@@ -1327,7 +1327,7 @@ getField = native(
 		key: Text
 	)
 		->
-			:?(TypeOf(key))
+			TypeOf(key) :?
 				[KeyOf(dictionary)] => TypeOf(dictionary)/ElementType
 				() => Or([] TypeOf(dictionary)/ElementType)
 	js§
@@ -1591,7 +1591,7 @@ interval$ = native(
 		count: Or([] 0 PositiveInteger)
 	)
 		~>
-			:?(TypeOf(count))
+			TypeOf(count) :?
 				[Integer] => FiniteStream(Or(0 PositiveInteger))
 				() => Stream(Or(0 PositiveInteger))
 	js§
@@ -1611,7 +1611,7 @@ map$ = native(
 		) :> Any
 	)
 		~>
-			:?(TypeOf(source$))
+			TypeOf(source$) :?
 				[FiniteStream(Any)] => FiniteStream(TypeOf(transform$)/ReturnType)
 				() => Stream(TypeOf(transform$)/ReturnType)
 	js§
@@ -1629,7 +1629,7 @@ flatMergeMap$ = native(
 		) :> Stream(Any)
 	)
 		~>
-			:?(TypeOf(source$) TypeOf(transform$)/ReturnType)
+			(TypeOf(source$) TypeOf(transform$)/ReturnType) :?
 				[FiniteStream(Any) FiniteStream(Any)] => FiniteStream(TypeOf(transform$)/ReturnType/ValueType)
 				() => Stream(TypeOf(transform$)/ReturnType/ValueType)
 	js§
@@ -1647,7 +1647,7 @@ flatSwitchMap$ = native(
 		) :> Stream(Any)
 	)
 		~>
-			:?(TypeOf(source$) TypeOf(transform$)/ReturnType)
+			(TypeOf(source$) TypeOf(transform$)/ReturnType) :?
 				[FiniteStream(Any) FiniteStream(Any)] => FiniteStream(TypeOf(transform$)/ReturnType/ValueType)
 				() => Stream(TypeOf(transform$)/ReturnType/ValueType)
 	js§
@@ -1663,7 +1663,7 @@ combine$ = native(
 		...sources: Or([] List(Stream(Any)))
 	)
 		~>
-			:?(TypeOf(sources))
+			TypeOf(sources) :?
 				[List(FiniteStream(Any))] => FiniteStream(sources.map((value) => TypeOf(value)/ValueType))
 				() => Stream(sources.map((value) => TypeOf(value)/ValueType))
 	js§

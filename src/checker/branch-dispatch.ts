@@ -189,7 +189,7 @@ export function getAssumeTest(valueType: CompileTimeType, targetType: CompileTim
 		: { kind: 'always' };
 }
 
-/** Nur ?(x): ein geschriebenes Argument, kein Spread. */
+/** Nur ein geschriebenes Argument, kein Spread (x ?). */
 function getSingleArgument(branching: ParseBranching): ParseValueExpression | undefined {
 	const args = branching.args;
 	if (args?.type !== 'list'

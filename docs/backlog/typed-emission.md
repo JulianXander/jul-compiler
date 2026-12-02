@@ -2,7 +2,7 @@
 
 ## Ausgangslage
 
-`?(x)` wird zu `_branch(args, b1, b2, …)` ([emitter.ts](../src/emitter.ts), `case 'branching'`).
+`x ?` wird zu `_branch(args, b1, b2, …)` ([emitter.ts](../src/emitter.ts), `case 'branching'`).
 `_branch` ([runtime.ts](../src/runtime.ts)) probiert jeden Branch mit `tryAssignArgs`, also mit einem
 vollständigen strukturellen Typcheck (`getTypeError`). Bei `x: Or([] MyComplexType)` wird so
 `MyComplexType` Feld für Feld geprüft, obwohl nur `x !== undefined` zu entscheiden ist.
@@ -35,7 +35,7 @@ es auch die benannten, `_callFunction` und `assignArgs` gibt es nicht mehr.
 
 ### Umfang (alles andere bleibt `_branch`)
 
-- Genau ein geschriebenes Argument ohne Spread (`?(x)`), derselbe Fall wie `isBranchingExhaustive`.
+- Genau ein geschriebenes Argument ohne Spread (`x ?`), derselbe Fall wie `isBranchingExhaustive`.
   Bei mehreren Argumenten ist der Abzug früherer Branches je Index nicht korrekt, weil ein früherer Branch
   nur dann fängt, wenn *alle* Positionen passen.
 - Jeder Branch ist ein `functionLiteral`, entweder mit Typ-Kopf (`[T] =>`) oder mit höchstens einem Parameter

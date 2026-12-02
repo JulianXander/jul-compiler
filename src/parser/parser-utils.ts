@@ -170,13 +170,13 @@ export function checkTopLevelStatements(expressions: ParseExpression[], errors: 
 		}
 		errors.push({
 			code: ErrorCode.statementBranchingAtTopLevel,
-			message: `A branching can not be a top-level statement. Write '${discardName} = ?(…)' for a conditional side effect.`,
+			message: `A branching can not be a top-level statement. Write '${discardName} = … ?' for a conditional side effect.`,
 			startRowIndex: expression.startRowIndex,
 			startColumnIndex: expression.startColumnIndex,
-			endRowIndex: expression.startRowIndex,
+			// bis einschließlich ` ?` hinter den Argumenten
+			endRowIndex: expression.args?.endRowIndex ?? expression.startRowIndex,
 			endColumnIndex: expression.args
-				&& expression.args.endRowIndex === expression.startRowIndex
-				? expression.args.endColumnIndex
+				? expression.args.endColumnIndex + 2
 				: expression.startColumnIndex + 1,
 		});
 	});

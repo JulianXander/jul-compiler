@@ -215,7 +215,7 @@ f(1)`);
 	// eine nicht aufrufbare Funktion — gemeldet an der Funktion, nicht am branching.
 	it('branch-head-must-be-collection', () => {
 		expectCheck(`f = (x: Integer) =>
-	?(x)
+	x ?
 		Integer => 0
 	1`, {
 			errors: [
@@ -253,7 +253,7 @@ f = T => 0`);
 	// die Argumentkollektion, und der gebranchte Wert ist deren Element 0.
 	// Ein branch ist eine Funktion — ein anderer Wert kann nicht matchen.
 	it('branch-non-function-error', () => {
-		expectCheck('_ = ?([])\n\t4', {
+		expectCheck('_ = [] ?\n\t4', {
 			errors: [
 				{
 					"code": ErrorCode.branchIsNotFunction,
@@ -271,7 +271,7 @@ f = T => 0`);
 	it('branch-binds-whole-collection', () => {
 		expectCheck(`h = (x: List(Integer)) => x
 f = (someVar: List(Integer)) =>
-	result = ?(someVar)
+	result = someVar ?
 		(a: List(Integer)) => h(a)
 		() => []
 	result`);
@@ -281,22 +281,22 @@ f = (someVar: List(Integer)) =>
 	it('branch-spread-binds-elements', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (pair: [Integer Integer]) =>
-	result = ?(...pair)
+	result = (...pair) ?
 		(a: Integer b: Integer) => g(a)
 		() => 0
 	result`);
 	});
-	// Ein leerer Wert ist kein leeres Argument: ?(value) schreibt ein Argument, die
+	// Ein leerer Wert ist kein leeres Argument: value ? schreibt ein Argument, die
 	// Kollektion ist also [()] und der passende Kopf [Empty], nicht Empty.
 	it('branch-empty-value-is-one-argument', () => {
 		expectCheck(`f = (value: Or([] Integer)) =>
-	?(value)
+	value ?
 		[Empty] => 0
 	1`);
 	});
 	// Umgekehrt: ohne geschriebenes Argument ist die Kollektion selbst Empty.
 	it('branch-empty-collection-matches-empty-head', () => {
-		expectCheck(`_ = ?()
+		expectCheck(`_ = () ?
 	Empty => 0
 	() => 1`);
 	});
@@ -309,7 +309,7 @@ f = (pair: [Integer Integer]) =>
 	it('branch-narrowing-catch-all', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (countdown: Integer) =>
-	?(countdown)
+	countdown ?
 		[0] => 0
 	g(countdown)`);
 	});
@@ -318,7 +318,7 @@ f = (countdown: Integer) =>
 	it('branch-narrowing-named-param', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (countdown: Integer) =>
-	?(countdown)
+	countdown ?
 		[0] => 0
 		(y: Integer) => g(countdown)`);
 	});
@@ -327,7 +327,7 @@ f = (countdown: Integer) =>
 	it('branch-narrowing-rest-param', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (countdown: Integer) =>
-	?(countdown)
+	countdown ?
 		[0] => 0
 		(...rest: List(Integer)) => g(countdown)`);
 	});
@@ -335,7 +335,7 @@ f = (countdown: Integer) =>
 	it('branch-narrowing-untyped-param', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (countdown: Integer) =>
-	result = ?(countdown)
+	result = countdown ?
 		[0] => 0
 		(y) => g(countdown)
 	result`);
@@ -345,7 +345,7 @@ f = (countdown: Integer) =>
 	it('branch-narrowing-any-branch', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (countdown: Integer) =>
-	?(countdown)
+	countdown ?
 		[0] => 0
 	g(countdown)`);
 	});
@@ -354,7 +354,7 @@ f = (countdown: Integer) =>
 	it('branch-narrowing-type-param', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (someVar: Any) =>
-	?(someVar)
+	someVar ?
 		[Integer] => g(someVar)
 	0`);
 	});
@@ -362,7 +362,7 @@ f = (someVar: Any) =>
 	it('branch-narrowing-union', () => {
 		expectCheck(`t = (x: Text) => x
 f = (someVar: Or(Text Integer)) =>
-	?(someVar)
+	someVar ?
 		(y: Text) => t(someVar)
 	§§`);
 	});
@@ -371,7 +371,7 @@ f = (someVar: Or(Text Integer)) =>
 	it('branch-narrowing-applies', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (someVar: Or(Text Integer)) =>
-	?(someVar)
+	someVar ?
 		(y: Text) => g(someVar)
 	0`, {
 			errors: [
@@ -392,7 +392,7 @@ f = (someVar: Or(Text Integer)) =>
 	it('branch-narrowing-excludes-previous-branches', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (value: Or([] Integer)) =>
-	?(value)
+	value ?
 		[Empty] => 0
 	g(value)`);
 	});
@@ -401,7 +401,7 @@ f = (value: Or([] Integer)) =>
 	it('branch-narrowing-keeps-unhandled-types', () => {
 		expectCheck(`g = (x: Integer) => x
 f = (value: Or([] Integer)) =>
-	result = ?(value)
+	result = value ?
 		Any => g(value)
 	result`, {
 			errors: [
@@ -420,7 +420,7 @@ f = (value: Or([] Integer)) =>
 	it('branch-narrowing-multiple-values', () => {
 		expectCheck(`g = (x: Integer y: Integer) => x
 f = (a: Or(Text Integer) b: Or(Text Integer)) =>
-	?(a b)
+	(a b) ?
 		[Integer Integer] => g(a b)
 	0`);
 	});
@@ -429,7 +429,7 @@ f = (a: Or(Text Integer) b: Or(Text Integer)) =>
 	it('branch-narrowing-multi-value-head-with-covered-other-position', () => {
 		expectCheck(`g = (x: Text) => x
 f = (a: Or(Text Integer) b: Integer) =>
-	?(a b)
+	(a b) ?
 		[Integer Integer] => 0
 		[Any Any] => g(a)`);
 	});
@@ -439,7 +439,7 @@ f = (a: Or(Text Integer) b: Integer) =>
 	it('branch-narrowing-previous-multi-value-branch-does-not-exclude-per-position', () => {
 		expectCheck(`g = (x: Text) => x
 f = (a: Or(Text Integer) b: Or(Text Integer)) =>
-	result = ?(a b)
+	result = (a b) ?
 		(x: Integer y: Integer) => 0
 		(x: Any y: Any) => g(a)
 	result`, {
@@ -556,7 +556,7 @@ F([1 2])`, 'TypeOf(Or(§a§ 2))');
 	// Integer verengt, also auch beim erneuten Lesen.
 	it('branch-narrowing-through-field-path', () => {
 		expectCheck(`f = (d: [a: Or(Text Integer)]) =>
-	?(d/a)
+	d/a ?
 		(y: Integer) =>
 			narrowed: Integer = d/a
 			narrowed
@@ -572,7 +572,7 @@ Step = [
 	query: Text
 ]
 getStep = (flag: Boolean) :> Or([] Step) =>
-	?(flag)
+	flag ?
 		[true] => [
 			type = §a§
 			query = §b§
@@ -581,7 +581,7 @@ getStep = (flag: Boolean) :> Or([] Step) =>
 f = (flag: Boolean) =>
 	step = getStep(flag)
 	stepType = step/type
-	?(stepType)
+	stepType ?
 		[Text] => g(step/query)
 	§§`);
 	});
@@ -591,7 +591,7 @@ f = (flag: Boolean) =>
 	it('branch-narrowing-field-selects-choice-of-source', () => {
 		expectCheck(`f = (step: Or([type: §a§ amount: Integer] [type: §b§])) =>
 	t = step/type
-	?(t)
+	t ?
 		[§a§] =>
 			narrowed: Empty = step
 			narrowed
@@ -613,7 +613,7 @@ f = (flag: Boolean) =>
 	it('branch-narrowing-field-selects-choice-of-source-as-argument', () => {
 		expectCheck(`f = (step: Or([type: §a§ amount: Integer] [type: §b§])) =>
 	t = step/type
-	?(t)
+	t ?
 		[§a§] =>
 			sum: Integer = assume(3 Integer).add(step/amount)
 			sum
@@ -625,7 +625,7 @@ f = (flag: Boolean) =>
 Holder = [state: Flagged]
 f = (holder: Holder) :> Integer =>
 	record = holder/state
-	?(holder/state/level)
+	holder/state/level ?
 		[Empty] => 0
 	record/level`);
 	});
@@ -634,9 +634,9 @@ f = (holder: Holder) :> Integer =>
 	it('branch-narrowing-empty-field-keeps-empty-source', () => {
 		expectCheck(`Pair = [inner: Or([] Integer)]
 f = (pair: Or([] Pair)) :> Text =>
-	?(pair/inner)
+	pair/inner ?
 		[Empty] =>
-			?(pair)
+			pair ?
 				[Empty] => §pair leer§
 				Any => §inner leer§
 		Any => §inner da§`, {
@@ -649,9 +649,9 @@ f = (pair: Or([] Pair)) :> Text =>
 		expectCheck(`Pair = [inner: Or([] Integer)]
 Other = [other: Integer]
 f = (value: Or(Pair Other)) :> Text =>
-	?(value/inner)
+	value/inner ?
 		[Empty] =>
-			?(value)
+			value ?
 				[Other] => §other§
 				Any => §pair§
 		Any => §inner da§`, {
@@ -663,9 +663,9 @@ f = (value: Or(Pair Other)) :> Text =>
 	it('early-exit-over-and-of-field-equal-keeps-empty-source', () => {
 		expectCheck(`Pair = [inner: Or([] Integer)]
 f = (links: Or([] Integer) pair: Or([] Pair)) :> Text =>
-	?(and(links.equal() pair/inner.equal()))
+	and(links.equal() pair/inner.equal()) ?
 		[true] => §beide leer§
-	?(pair)
+	pair ?
 		[Empty] => §pair leer§
 		Any => §pair da§`, {
 			errors: [],
@@ -677,7 +677,7 @@ f = (links: Or([] Integer) pair: Or([] Pair)) :> Text =>
 		const parserResult = parseCode(`f = (x: [b: Boolean]) =>
 	a = c/b
 	c = a/b
-	?(a/b)
+	a/b ?
 		[true] => 1
 	a/b`, 'dummy.jul');
 		expect(() => checkTypes(parserResult, {})).not.to.throw();
@@ -688,7 +688,7 @@ f = (links: Or([] Integer) pair: Or([] Pair)) :> Text =>
 	it('branch-narrowing-destructures-by-name-in-remaining-branch', () => {
 		expectCheck(`H = [x: Integer y: Text]
 f = (v: Or(H Error)) :> [Integer Text] =>
-	?(v)
+	v ?
 		[Error] => [0 §§]
 	(x y) = v
 	[x y]`);
@@ -698,7 +698,7 @@ f = (v: Or(H Error)) :> [Integer Text] =>
 	// Parameter NonZeroInteger ohne Or passt es.
 	it('branch-narrowing-excluded-literal-passes-to-or-parameter', () => {
 		expectCheck(`f = (zahl: Integer) =>
-	?(zahl)
+	zahl ?
 		[0] => 0
 	divide(1 zahl)`);
 	});
@@ -706,14 +706,14 @@ f = (v: Or(H Error)) :> [Integer Text] =>
 	it('branch-narrowing-destructuring-reports-missing-field', () => {
 		expectErrorCodes(`H = [x: Integer y: Text]
 f = (v: Or(H Error)) =>
-	?(v)
+	v ?
 		[Error] => []
 	(x z) = v
 	[x z]`, [ErrorCode.dereferenceFailed]);
 	});
 	it('branch-narrowing-destructures-by-index-in-remaining-branch', () => {
 		expectCheck(`f = (v: Or([Integer Text] Error)) :> [Integer Text] =>
-	?(v)
+	v ?
 		[Error] => [0 §§]
 	(a b) = v
 	[a b]`);
@@ -727,14 +727,14 @@ Step = [
 	query: Text
 ]
 getStep = (flag: Boolean) :> Or([] Step) =>
-	?(flag)
+	flag ?
 		[true] => [
 			type = §a§
 			query = §b§
 		]
 	[]
 f = (flag: Boolean) =>
-	?(getStep(flag)/type)
+	getStep(flag)/type ?
 		[Text] => g(getStep(flag)/query)
 	§§`, {
 			errors: [
@@ -753,7 +753,7 @@ f = (flag: Boolean) =>
 	// nicht an Integer zuweisbar, obwohl ein vorheriger Zweig auf Integer verengt hat.
 	it('branch-narrowing-field-path-is-per-branch', () => {
 		expectCheck(`f = (d: [a: Or(Text Integer)]) =>
-	?(d/a)
+	d/a ?
 		(y: Integer) => 0
 		(y: Text) =>
 			narrowed: Integer = d/a
@@ -775,7 +775,7 @@ f = (flag: Boolean) =>
 	// verbreitern — d/a bleibt Or(Text Integer).
 	it('branch-narrowing-field-path-any-does-not-widen', () => {
 		expectCheck(`f = (d: [a: Or(Text Integer)]) =>
-	result = ?(d/a)
+	result = d/a ?
 		(y: Any) =>
 			narrowed: Integer = d/a
 			narrowed
@@ -797,7 +797,7 @@ f = (flag: Boolean) =>
 	// Or(Text Integer) — das verengte Symbol liegt im Scope des branches, nicht außen.
 	it('branch-narrowing-field-path-ends-with-the-branch', () => {
 		expectCheck(`f = (d: [a: Or(Text Integer)]) =>
-	_ = ?(d/a)
+	_ = d/a ?
 		(y: Integer) => 0
 		() => 0
 	narrowed: Integer = d/a
@@ -818,14 +818,14 @@ f = (flag: Boolean) =>
 	it('branch-narrowing-field-path-in-nested-branching', () => {
 		expectCheck(`g = (n: Integer) => n
 getD = (flag: Boolean) =>
-	?(flag)
+	flag ?
 		[true] => [a = 1]
 	[a = §x§]
 f = (flag: Boolean) =>
 	d = getD(flag)
-	?(d/a)
+	d/a ?
 		(y: Integer) =>
-			?(flag)
+			flag ?
 				[true] => g(d/a)
 			0
 	0`);
@@ -835,12 +835,12 @@ f = (flag: Boolean) =>
 	it('branch-narrowing-deep-field-path', () => {
 		expectCheck(`g = (n: Integer) => n
 getD = (flag: Boolean) =>
-	?(flag)
+	flag ?
 		[true] => [a = [b = 1]]
 	[a = [b = §x§]]
 f = (flag: Boolean) =>
 	d = getD(flag)
-	?(d/a/b)
+	d/a/b ?
 		(y: Integer) => g(d/a/b)
 	0`);
 	});
@@ -850,7 +850,7 @@ f = (flag: Boolean) =>
 	it('branch-narrowing-through-any-source-keeps-other-fields', () => {
 		expectCheck(`start: [boards: Integer index: Or([] Integer)] = [boards = 1 index = 1]
 s = assume(start Any)
-_ = ?(s/index)
+_ = s/index ?
 	[Integer] => 0
 	() =>
 		boardsValue: Integer = s/boards`, {
@@ -871,7 +871,7 @@ _ = ?(s/index)
 getCard = () :> Card =>
 	assume([dataId = §a§ face = []] Card)
 card = getCard()
-_ = ?(card/face)
+_ = card/face ?
 	[§up§] =>
 		newCard: Card = [
 			...card
@@ -886,7 +886,7 @@ _ = ?(card/face)
 	// "alles außer Integer" und wäre keinem engeren Typ zuweisbar.
 	it('narrowed-not-type-from-any-source-is-not-checked', () => {
 		expectCheck(`combined = assume([] Any)
-_ = ?(combined/index)
+_ = combined/index ?
 	[Integer] => 0
 	() =>
 		result: Or([] Integer) = combined/index
@@ -898,7 +898,7 @@ _ = ?(combined/index)
 	// Ausgeschlossenen, passt kein Wert hinein, auch wenn der Rest unbekannt ist.
 	it('narrowed-not-type-still-errors-when-target-is-subset-of-excluded', () => {
 		expectCheck(`combined = assume([] Any)
-_ = ?(combined/index)
+_ = combined/index ?
 	[Integer] => 0
 	() =>
 		result: Integer = combined/index
@@ -920,12 +920,12 @@ _ = ?(combined/index)
 	// durchlässt: aus isInteger(x) == true folgt x ist Integer.
 	it('branch-narrowing-predicate-head', () => {
 		expectCheck(`isInteger = (x: Any) :> Boolean =>
-	?(x)
+	x ?
 		[Integer] => true
 	false
 g = (n: Integer) => n
 f = (someVar: Or(Integer Text)) =>
-	?(someVar)
+	someVar ?
 		[isInteger] => g(someVar)
 	0`, {
 			errors: [],
@@ -938,12 +938,12 @@ f = (someVar: Or(Integer Text)) =>
 	// [Integer] => true ganz Integer ab, im catchAll bleibt also Text.
 	it('branch-narrowing-predicate-head-false-branch', () => {
 		expectCheck(`isInteger = (x: Any) :> Boolean =>
-	?(x)
+	x ?
 		[Integer] => true
 	false
 g = (t: Text) => t
 f = (someVar: Or(Integer Text)) =>
-	?(someVar)
+	someVar ?
 		[isInteger] => 0
 	g(someVar)`, {
 			errors: [],
@@ -952,7 +952,7 @@ f = (someVar: Or(Integer Text)) =>
 	// Ein Prädikat ist ein Type-Wert und geht deshalb als Argument für einen Type-Parameter durch.
 	it('predicate-assignable-to-type-1a', () => {
 		expectCheck(`isInteger = (x: Any) :> Boolean =>
-	?(x)
+	x ?
 		[Integer] => true
 	false
 useType = (T: Type) => T
@@ -972,7 +972,7 @@ useType(isLegal)`);
 	//#region branching: Erreichbarkeit
 	it('unreachable-branch-is-detected', () => {
 		expectCheck(`f = (value: Integer) =>
-	?(value)
+	value ?
 		[Integer] => 1
 		[Integer] => 2`, {
 			errors: [
@@ -989,7 +989,7 @@ useType(isLegal)`);
 	});
 	it('orthogonal-branches-are-not-unreachable', () => {
 		expectCheck(`f = (value: Or(Integer Empty)) =>
-	?(value)
+	value ?
 		[Integer] => 1
 	2`, {
 			errors: [],
@@ -997,7 +997,7 @@ useType(isLegal)`);
 	});
 	it('subset-branch-is-unreachable', () => {
 		expectCheck(`f = (value: Integer) =>
-	?(value)
+	value ?
 		[Integer] => 1
 		[0] => 2`, {
 			errors: [
@@ -1016,7 +1016,7 @@ useType(isLegal)`);
 	// treffen kann.
 	it('branch-disjoint-to-value-is-unreachable', () => {
 		expectCheck(`f = (value: Integer) =>
-	?(value)
+	value ?
 		[Text] => 1
 	2`, {
 			errors: [
@@ -1031,10 +1031,10 @@ useType(isLegal)`);
 			],
 		});
 	});
-	// ?([a b]) übergibt ein einziges Argument, ein Tupel. Ein zweistelliger Kopf trifft das nie.
+	// [a b] ? übergibt ein einziges Argument, ein Tupel. Ein zweistelliger Kopf trifft das nie.
 	it('branch-with-more-params-than-args-is-unreachable', () => {
 		expectCheck(`f = (value: Integer) =>
-	?([value value])
+	[value value] ?
 		(a: Integer b: Integer) => 1
 	2`, {
 			errors: [
@@ -1053,7 +1053,7 @@ useType(isLegal)`);
 	// obwohl sein erstes Element dasselbe ist.
 	it('branch-differing-in-second-position-is-reachable', () => {
 		expectCheck(`f = (a: Integer b: Or(Integer Text)) =>
-	?(a b)
+	(a b) ?
 		(x: Integer y: Integer) => 1
 		(x: Integer y: Text) => 2
 		() => 3`, {
@@ -1062,7 +1062,7 @@ useType(isLegal)`);
 	});
 	it('branch-with-matching-param-count-is-reachable', () => {
 		expectCheck(`f = (value: Integer) =>
-	result = ?(value value)
+	result = (value value) ?
 		(a: Integer b: Integer) => 1
 		() => 2
 	result`, {
@@ -1072,7 +1072,7 @@ useType(isLegal)`);
 	// Zwei Köpfe über zwei Stellen: Was der erste abfängt, trifft der zweite nie.
 	it('branch-repeating-a-multi-value-head-is-unreachable', () => {
 		expectCheck(`f = (a: Integer b: Integer) =>
-	?(a b)
+	(a b) ?
 		[Integer Integer] => 1
 		[Integer Integer] => 2`, {
 			errors: [
@@ -1090,7 +1090,7 @@ useType(isLegal)`);
 	// Die Argumente sind beide Integer, der erste Kopf fängt also jedes Paar.
 	it('branch-after-head-covering-all-argument-combinations-is-unreachable', () => {
 		expectCheck(`f = (a: Integer b: Integer) =>
-	?(a b)
+	(a b) ?
 		[Integer Integer] => 1
 		[Any Any] => 2`, {
 			errors: [
@@ -1219,7 +1219,7 @@ h(4)`, {
 		expectCheck(`isEven = (n: Integer) => n.modulo(2).equal(0)
 g = (t: Text) => t
 f = (v: Or(isEven Text)) =>
-	?(v)
+	v ?
 		[isEven] => 0
 	g(v)`);
 	});
@@ -1228,7 +1228,7 @@ f = (v: Or(isEven Text)) =>
 even = isEven
 g = (t: Text) => t
 f = (v: Or(even Text)) =>
-	?(v)
+	v ?
 		[isEven] => 0
 	g(v)`);
 	});
@@ -1238,7 +1238,7 @@ f = (v: Or(even Text)) =>
 		dividend.modulo(divisor).equal(0)
 g = (t: Text) => t
 f = (v: Or(divisibleBy(5) Text)) =>
-	?(v)
+	v ?
 		[divisibleBy(5)] => 0
 	g(v)`);
 	});
@@ -1250,7 +1250,7 @@ f = (v: Or(divisibleBy(5) Text)) =>
 		expectCheck(`isEvenA = (n: Integer) => n.modulo(2).equal(0)
 isEvenB = (n: Integer) => n.modulo(2).equal(0)
 f = (v: Or(isEvenA Empty)) :> Integer =>
-	?(v)
+	v ?
 		[isEvenB] => 1
 		[Empty] => 2`, {
 			errors: [
@@ -1275,14 +1275,14 @@ f = (v: Or(isEvenA Empty)) :> Integer =>
 	it('predicate-and-its-complement-are-exhaustive', () => {
 		expectCheck(`isEven = (n: Integer) => n.modulo(2).equal(0)
 f = (n: Integer) :> Text =>
-	?(n)
+	n ?
 		[isEven] => §gerade§
 		[Not(isEven)] => §ungerade§`);
 	});
 	it('predicate-or-empty-is-exhaustive', () => {
 		expectCheck(`isEven = (n: Integer) => n.modulo(2).equal(0)
 f = (v: Or(isEven Empty)) :> Integer =>
-	?(v)
+	v ?
 		[isEven] => 1
 		[Empty] => 2`);
 	});
@@ -1324,7 +1324,7 @@ f = (a: isChecked) => a`, {
 	it('impure-predicate-rejected-as-branch-head', () => {
 		expectCheck(`isChecked = (x: Integer) ~> Boolean => true
 f = (a: Integer) =>
-	?(a)
+	a ?
 		[isChecked] => 1
 	2`, {
 			errors: [
@@ -1412,7 +1412,7 @@ f = (a: Integer) =>
 	// den zweiten branch, er ist also erreichbar.
 	it('complement-head-after-literal-is-reachable', () => {
 		expectCheck(`f = (n: Integer) =>
-	?(n)
+	n ?
 		[0] => 1
 		[Not(1)] => 2
 	3`);
@@ -1947,7 +1947,7 @@ g = () => f([1 2 3] (index: Not(GreaterInteger(3))) => [])`);
 	// unverändert als Or(Integer Text) durchzureichen.
 	it('filter-narrows-element-type-through-predicate', () => {
 		expectCheck(`isInteger = (value: Any) :> Boolean =>
-	?(value)
+	value ?
 		[Integer] => true
 	false
 f = (values: List(Or(Integer Text))) :> Or([] List(Integer)) =>
@@ -1959,7 +1959,7 @@ f = (values: List(Or(Integer Text))) :> Or([] List(Integer)) =>
 	// true. Wahr ist das Ergebnis also nur für Integer.
 	it('filter-narrows-element-type-through-guard-predicate', () => {
 		expectCheck(`isInteger = (value: Any) :> Boolean =>
-	?(value)
+	value ?
 		[Not(Integer)] => false
 	true
 f = (values: List(Or(Integer Text))) :> Or([] List(Integer)) =>
@@ -1971,7 +1971,7 @@ f = (values: List(Or(Integer Text))) :> Or([] List(Integer)) =>
 		expectCheck(`f = (values: List(Or([] Integer))) :> Or([] List(Integer)) =>
 	values.filter(
 		(value) =>
-			?(value)
+			value ?
 				[Empty] => false
 			true
 	)`, {
@@ -1998,7 +1998,7 @@ f([] 1)`, 'Or(Empty List(1))');
 	// leer sein: Empty gehört dann in den Typ.
 	it('spread-of-two-possibly-empty-lists-may-be-empty', () => {
 		expectLastTypeString(`getList = (flag: Boolean) :> Or([] List(Integer)) =>
-	?(flag)
+	flag ?
 		[true] => []
 		Any => [1]
 condition: Boolean = true
@@ -2006,12 +2006,12 @@ condition: Boolean = true
 	});
 	it('empty-branch-after-spread-of-two-possibly-empty-lists-is-reachable', () => {
 		expectCheck(`getList = (flag: Boolean) :> Or([] List(Integer)) =>
-	?(flag)
+	flag ?
 		[true] => []
 		Any => [1]
 isSpreadEmpty = (flag: Boolean) :> Boolean =>
 	combined = [...getList(flag) ...getList(flag)]
-	?(combined)
+	combined ?
 		[Empty] => true
 		Any => false`, {
 			errors: [],
@@ -2029,7 +2029,7 @@ pushed: History = pushHistory([past = []] 1)`, {
 	// Or([] TypeOf(values)/ElementType) zu liefern.
 	it('find-first-narrows-element-type-through-predicate', () => {
 		expectCheck(`isInteger = (value: Any) :> Boolean =>
-	?(value)
+	value ?
 		[Integer] => true
 	false
 f = (values: List(Or(Integer Text))) :> Or([] Integer) =>
@@ -2046,7 +2046,7 @@ f = (values: List(Or(Integer Text))) :> Or([] Integer) =>
 	// findLast hat denselben Fix und dasselbe Narrowing wie findFirst.
 	it('find-last-narrows-element-type-through-predicate', () => {
 		expectCheck(`isInteger = (value: Any) :> Boolean =>
-	?(value)
+	value ?
 		[Integer] => true
 	false
 f = (values: List(Or(Integer Text))) :> Or([] Integer) =>
@@ -2096,7 +2096,7 @@ f = (values: List(Integer)) :> Or([] List(GreaterInteger(1))) =>
 	it('branching-false-branch-subtracts-predicate-from-call', () => {
 		expectCheck(`check = (value: Integer) => value.greaterInteger(1)
 f = (value: Integer) :> Or([] LessInteger(2)) =>
-	result = ?(value)
+	result = value ?
 		[check] => []
 		(rest: Integer) => rest
 	result`);
@@ -2104,7 +2104,7 @@ f = (value: Integer) :> Or([] LessInteger(2)) =>
 	// Ein untypisierter Parameter im Arm-Kopf ist das Argument ohne die Arme davor, nicht Any.
 	it('branching-untyped-parameter-is-argument-without-previous-branches', () => {
 		expectResolvedReturnType(`f = (x: Or(Integer Text)) =>
-	result = ?(x)
+	result = x ?
 		[Integer] => 1
 		(rest) => rest
 	result`, 'Or(1 Text)');
@@ -2115,91 +2115,91 @@ f = (value: Integer) :> Or([] LessInteger(2)) =>
 	});
 	it('branching-over-predicate-call-narrows-subject-in-true-branch', () => {
 		expectResolvedReturnType(`f = (value: Integer) =>
-	?(value.greaterInteger(1))
+	value.greaterInteger(1) ?
 		[true] => value
 		[false] => []`, 'Or(GreaterInteger(1) Empty)');
 	});
 	it('branching-over-predicate-call-narrows-subject-in-false-branch', () => {
 		expectCheck(`f = (value: Integer) :> Or([] LessInteger(2)) =>
-	?(value.greaterInteger(1))
+	value.greaterInteger(1) ?
 		[true] => []
 		[false] => value`);
 	});
 	it('branching-over-predicate-call-narrows-subject-in-rest-branch', () => {
 		expectCheck(`f = (value: Integer) :> Or([] LessInteger(2)) =>
-	?(value.greaterInteger(1))
+	value.greaterInteger(1) ?
 		[true] => []
 	value`);
 	});
 	it('branching-over-predicate-call-in-prefix-free-form', () => {
 		expectResolvedReturnType(`f = (value: Integer) =>
-	?(greaterInteger(value 1))
+	greaterInteger(value 1) ?
 		[true] => value
 		[false] => []`, 'Or(GreaterInteger(1) Empty)');
 	});
 	it('branching-over-equal-call-narrows-union-of-field', () => {
 		expectCheck(`State = Or([phase: §draw§ drawn: Integer] [phase: §battle§ attacker: Integer])
 f = (state: State) :> Integer =>
-	?(state/phase.equal(§battle§))
+	state/phase.equal(§battle§) ?
 		[true] => state/attacker
 		[false] => state/drawn`);
 	});
 	it('branching-over-definition-of-predicate-call-narrows-subject', () => {
 		expectResolvedReturnType(`f = (value: Integer) =>
 	isBig = value.greaterInteger(1)
-	?(isBig)
+	isBig ?
 		[true] => value
 		[false] => []`, 'Or(GreaterInteger(1) Empty)');
 	});
 	it('branching-over-predicate-call-calling-predicate-narrows-subject', () => {
 		expectCheck(`check = (value: Integer) => value.greaterInteger(1)
 f = (value: Integer) :> Or([] GreaterInteger(1)) =>
-	?(check(value))
+	check(value) ?
 		[true] => value
 		[false] => []`);
 	});
 	it('branching-over-predicate-call-with-unknown-bound-keeps-subject-type', () => {
 		expectResolvedReturnType(`f = (value: Integer count: Integer) =>
-	?(value.greaterInteger(count))
+	value.greaterInteger(count) ?
 		[true] => value
 		[false] => []`, 'Or(Integer Empty)');
 	});
 	//#region Verengung über not/and/or
 	it('branching-over-not-narrows-subject-in-true-branch', () => {
 		expectCheck(`f = (value: Or([] Integer)) :> Integer =>
-	?(value.equal().not())
+	value.equal().not() ?
 		[true] => value
 		[false] => 0`);
 	});
 	it('branching-over-not-narrows-subject-in-false-branch', () => {
 		expectCheck(`f = (value: Integer) :> Or([] GreaterInteger(1)) =>
-	?(value.greaterInteger(1).not())
+	value.greaterInteger(1).not() ?
 		[true] => []
 		[false] => value`);
 	});
 	it('branching-over-not-in-prefix-free-form', () => {
 		expectCheck(`f = (value: Or([] Integer)) :> Integer =>
-	?(not(value.equal()))
+	not(value.equal()) ?
 		[true] => value
 		[false] => 0`);
 	});
 	it('branching-over-double-not-narrows-subject', () => {
 		expectCheck(`f = (value: Integer) :> Or([] GreaterInteger(1)) =>
-	?(value.greaterInteger(1).not().not())
+	value.greaterInteger(1).not().not() ?
 		[true] => value
 		[false] => []`);
 	});
 	it('branching-over-definition-of-not-narrows-subject', () => {
 		expectCheck(`f = (value: Or([] Integer)) :> Integer =>
 	isSet = value.equal().not()
-	?(isSet)
+	isSet ?
 		[true] => value
 		[false] => 0`);
 	});
 	it('branching-over-predicate-calling-not-narrows-subject', () => {
 		expectCheck(`isSet = (value: Or([] Integer)) => value.equal().not()
 f = (value: Or([] Integer)) :> Integer =>
-	?(isSet(value))
+	isSet(value) ?
 		[true] => value
 		[false] => 0`);
 	});
@@ -2209,50 +2209,50 @@ f = (value: Or([] Integer)) :> Integer =>
 	});
 	it('branching-over-and-narrows-all-subjects-in-true-branch', () => {
 		expectCheck(`f = (first: Or([] Integer) second: Or([] Integer)) :> Integer =>
-	?(and(first.equal().not() second.equal().not()))
+	and(first.equal().not() second.equal().not()) ?
 		[true] => first.add(second)
 		[false] => 0`);
 	});
 	it('branching-over-and-in-prefix-form-narrows-all-subjects', () => {
 		expectCheck(`f = (first: Or([] Integer) second: Or([] Integer)) :> Integer =>
-	?(first.equal().not().and(second.equal().not()))
+	first.equal().not().and(second.equal().not()) ?
 		[true] => first.add(second)
 		[false] => 0`);
 	});
 	it('branching-over-and-narrows-same-subject-twice', () => {
 		expectCheck(`f = (value: Integer) :> Or([] And(GreaterInteger(1) Not(GreaterInteger(3)))) =>
-	?(and(value.greaterInteger(1) value.greaterInteger(3).not()))
+	and(value.greaterInteger(1) value.greaterInteger(3).not()) ?
 		[true] => value
 		[false] => []`);
 	});
 	it('branching-over-and-does-not-narrow-in-false-branch', () => {
 		expectResolvedReturnType(`f = (first: Or([] Integer) second: Or([] Integer)) =>
-	?(and(first.equal().not() second.equal().not()))
+	and(first.equal().not() second.equal().not()) ?
 		[true] => 0
 		[false] => first`, 'Or(Empty Integer)');
 	});
 	it('branching-over-and-with-spread-does-not-narrow', () => {
 		expectResolvedReturnType(`f = (value: Or([] Integer) conditions: List(Boolean)) =>
-	?(and(value.equal().not() ...conditions))
+	and(value.equal().not() ...conditions) ?
 		[true] => value
 		[false] => 0`, 'Or(Empty Integer)');
 	});
 	it('branching-over-or-narrows-all-subjects-in-false-branch', () => {
 		expectCheck(`f = (first: Or([] Integer) second: Or([] Integer)) :> Integer =>
-	?(or(first.equal() second.equal()))
+	or(first.equal() second.equal()) ?
 		[true] => 0
 		[false] => first.add(second)`);
 	});
 	it('branching-over-or-does-not-narrow-in-true-branch', () => {
 		expectResolvedReturnType(`f = (first: Or([] Integer) second: Or([] Integer)) =>
-	?(or(first.equal() second.equal()))
+	or(first.equal() second.equal()) ?
 		[true] => first
 		[false] => 0`, 'Or(Empty Integer)');
 	});
 	it('branching-over-and-of-field-paths-narrows-fields', () => {
 		expectCheck(`State = [card: Or([] Integer) zone: Or([] Integer)]
 f = (state: State) :> Integer =>
-	?(and(state/card.equal().not() state/zone.equal().not()))
+	and(state/card.equal().not() state/zone.equal().not()) ?
 		[true] => state/card.add(state/zone)
 		[false] => 0`);
 	});
@@ -2263,40 +2263,40 @@ f = (state: State) :> Integer =>
 	// auch mit length(values) als Grenze, in beiden Richtungen.
 	it('branching-over-greater-than-length-narrows-to-index-in-false-branch', () => {
 		expectCheck(`f = (values: List(Integer) index: PositiveInteger) :> Integer =>
-	?(index.greaterInteger(values.length()))
+	index.greaterInteger(values.length()) ?
 		[false] => getElement(values index)
 	0`);
 	});
 	it('branching-over-and-of-index-bounds-narrows-to-index', () => {
 		expectCheck(`f = (values: List(Integer) index: Integer) :> Integer =>
-	?(and(index.greaterInteger(0) index.greaterInteger(values.length()).not()))
+	and(index.greaterInteger(0) index.greaterInteger(values.length()).not()) ?
 		[true] => getElement(values index)
 	0`);
 	});
 	it('branching-over-greater-than-length-of-definition-narrows-to-index', () => {
 		expectCheck(`f = (values: List(Integer) index: PositiveInteger) :> Integer =>
 	count = values.length()
-	?(index.greaterInteger(count))
+	index.greaterInteger(count) ?
 		[false] => getElement(values index)
 	0`);
 	});
 	it('branching-over-greater-than-length-minus-one-narrows-to-index', () => {
 		expectCheck(`f = (values: List(Integer) index: PositiveInteger) :> Integer =>
-	?(index.greaterInteger(values.length().subtract(1)))
+	index.greaterInteger(values.length().subtract(1)) ?
 		[false] => getElement(values index)
 	0`);
 	});
 	// Größer als die Länge ist nie ein gültiger Index.
 	it('branching-over-greater-than-length-keeps-empty-in-true-branch', () => {
 		expectErrorCodes(`f = (values: List(Integer) index: PositiveInteger) :> Integer =>
-	?(index.greaterInteger(values.length()))
+	index.greaterInteger(values.length()) ?
 		[true] => getElement(values index)
 	0`, [ErrorCode.returnTypeMismatch]);
 	});
 	// Die Länge einer anderen Liste beweist nichts über values.
 	it('branching-over-greater-than-length-of-other-list-keeps-empty', () => {
 		expectErrorCodes(`f = (values: List(Integer) other: List(Integer) index: PositiveInteger) :> Integer =>
-	?(index.greaterInteger(other.length()))
+	index.greaterInteger(other.length()) ?
 		[false] => getElement(values index)
 	0`, [ErrorCode.returnTypeMismatch]);
 	});
@@ -2305,14 +2305,14 @@ f = (state: State) :> Integer =>
 	it('type-guard-on-length-narrows-rest', () => {
 		expectCheck(`f = (values: List(Integer)) :> GreaterInteger(1) =>
 	count = values.length()
-	?(count)
+	count ?
 		[Not(GreaterInteger(1))] => 2
 	count`);
 	});
 	it('type-guard-on-length-of-field-narrows-rest', () => {
 		expectCheck(`f = (history: [gameStates: List(Integer)]) :> GreaterInteger(1) =>
 	count = history/gameStates.length()
-	?(count)
+	count ?
 		[Not(GreaterInteger(1))] => 2
 	count`);
 	});
@@ -2320,7 +2320,7 @@ f = (state: State) :> Integer =>
 		expectCheck(`f = (history: [gameStates: List(Integer)]) :> Integer =>
 	gameStates = history/gameStates
 	count = gameStates.length()
-	?(count)
+	count ?
 		[Not(GreaterInteger(1))] => 0
 	gameStates.getElement(count.subtract(1))`);
 	});
@@ -2357,7 +2357,7 @@ f = (state: State) :> Integer =>
 	// Without(Any []) zu Not(Empty).
 	it('generic-return-type-survives-branching', () => {
 		expectCheck(`f = (values: List(Integer) flag: Boolean) :> Or([] List(Integer)) =>
-	picked = ?(flag)
+	picked = flag ?
 		[true] => values.slice(1)
 		[false] => values
 	picked.filterMap((value) => value)`);
@@ -2479,7 +2479,7 @@ f = (values: List(Or(Integer Text))) =>
 		expectCheck(`f = (values: List(Integer)) :> Or([] List(Integer)) =>
 	values.filterMap(
 		(value) =>
-			result = ?(value)
+			result = value ?
 				[Integer] => value
 				() => []
 			result
@@ -3535,11 +3535,11 @@ f = (e: Or(A B)) :> Or([] Integer) => e/x`);
 			],
 		});
 	});
-	// Fund: yugioh game-logic.jul, combinationFn = ?(mode) [§and§] => all [§or§] => exists:
+	// Fund: yugioh game-logic.jul, combinationFn = mode ? [§and§] => all [§or§] => exists:
 	// der Callback bei einer Union von Funktionen bekam keinen erwarteten Parametertyp (Any).
 	it('callback-param-type-when-calling-union-of-functions', () => {
 		expectCheck(`f = (values: List([a: Integer]) mode: Or(§and§ §or§)) =>
-	fn = ?(mode)
+	fn = mode ?
 		[§and§] => all
 		[§or§] => exists
 	values.fn((value) => value/b)`, {
@@ -3555,11 +3555,11 @@ f = (e: Or(A B)) :> Or([] Integer) => e/x`);
 			],
 		});
 	});
-	// Fund: yugioh game-logic.jul, ?(conditions) [List(Any)] => conditions.all((condition = value) => ...):
+	// Fund: yugioh game-logic.jul, conditions ? [List(Any)] => conditions.all((condition = value) => ...):
 	// nach dem Match auf einen Zweig verlor der Callback den Elementtyp (Any).
 	it('callback-param-type-after-match-on-list', () => {
 		expectCheck(`f = (values: Or([] List([a: Integer]))) =>
-	?(values)
+	values ?
 		[List([a: Integer])] => values.exists((value) => value/b)
 	false`, {
 			errors: [
@@ -3578,7 +3578,7 @@ f = (e: Or(A B)) :> Or([] Integer) => e/x`);
 	// verengten Typ meldet ein fehlendes Feld bzw. einen Index wie ohne Verengung.
 	it('field-on-narrowed-dictionary-parameter-is-checked', () => {
 		expectCheck(`f = (d: Or(Integer [x: Integer])) =>
-	?(d)
+	d ?
 		[[x: Integer]] => d/y
 	0`, {
 			errors: [
@@ -3595,7 +3595,7 @@ f = (e: Or(A B)) :> Or([] Integer) => e/x`);
 	});
 	it('field-on-narrowed-list-parameter-is-checked', () => {
 		expectCheck(`f = (l: Or([] List(Integer))) =>
-	?(l)
+	l ?
 		[List(Integer)] => l/foo
 	0`, {
 			errors: [
@@ -3612,7 +3612,7 @@ f = (e: Or(A B)) :> Or([] Integer) => e/x`);
 	});
 	it('element-field-on-narrowed-list-parameter-is-checked', () => {
 		expectCheck(`f = (l: Or([] List([n: Integer]))) =>
-	?(l)
+	l ?
 		[List([n: Integer])] => l/1/m
 	0`, {
 			errors: [
@@ -3630,14 +3630,14 @@ f = (e: Or(A B)) :> Or([] Integer) => e/x`);
 	// Gegenproben, die ein Umbau der Verengung nicht brechen darf.
 	it('narrowed-field-path-of-parameter-is-usable', () => {
 		expectCheck(`f = (d: [x: Or([] Integer)]) =>
-	?(d/x)
+	d/x ?
 		[Integer] => d/x.add(1)
 	0`);
 	});
 	it('return-type-stays-concrete-through-narrowed-parameter', () => {
 		expectCheck(`g = (a: List(Any)) => a
 f = (l: Or([] List(Integer))) =>
-	?(l)
+	l ?
 		[List(Integer)] =>
 			r: Text = g(l)
 	0`, {
@@ -3728,13 +3728,13 @@ f = (l: Or([] List(Integer))) =>
 	// (distributeOverChoices), vorher war mapDictionary eine List und der Spread Any.
 	it('map-dictionary-over-narrowed-dictionary-maps-each-operand', () => {
 		expectResolvedReturnType(`g = (d: Dictionary(Or(Integer Text))) =>
-	?(d/x)
+	d/x ?
 		[Integer] => d.mapDictionary((value) => [value])
 		() => []`, 'Or(And(Dictionary([Or(Integer Text)]) [x: [Integer]]) Empty)');
 	});
 	it('spread-of-narrowed-dictionary-spreads-each-operand', () => {
 		expectResolvedReturnType(`g = (d: Dictionary(Or(Integer Text))) =>
-	?(d/x)
+	d/x ?
 		[Integer] => [...d z = 3]
 		() => []`, 'Or(\n  And(\n    Dictionary(Or(Integer Text))\n    [\n      x: Integer\n      z: 3\n    ]\n  )\n  Empty\n)');
 	});
@@ -4805,7 +4805,7 @@ g = (xs: List(Text)) => §x§.f(...xs)`, {
 	it('dictionary-spread-of-incomplete-dictionary-stays-incomplete', () => {
 		expectCheck(`T = [a: Integer b: Text c: Text]
 x = assume([] Any)
-r = ?(x/b)
+r = x/b ?
 	[Or([] Integer)] => 0
 	() =>
 		y: T = [...x a = 1]
@@ -4840,7 +4840,7 @@ f(...v)`);
 	// Die Werteliste gehört dem branching, nicht einem einzelnen branch: ein späterer
 	// branch darf das zweite Element aufnehmen.
 	it('branch-value-list-is-not-discarded', () => {
-		expectCheck(`x = ?(1 2)
+		expectCheck(`x = (1 2) ?
 	(a: Integer) => a`);
 	});
 	// Der Rest-Parameter nimmt alles auf, überzählig ist damit nichts.
@@ -5408,7 +5408,7 @@ f(b = §x§ a = true)`, {
 	// Ein rekursiver Aufruf kennt den eigenen Typ noch nicht, die Namen kommen vom Funktionsliteral.
 	it('recursive-call-named-arguments-out-of-order', () => {
 		expectCheck(`f = (a: Integer b: Integer) =>
-	?(a)
+	a ?
 		[0] => b
 	f(b = 1 a = 0)`, {
 			errors: [
@@ -5557,7 +5557,7 @@ myFn = (a: List(Integer)) =>
 	it('positional-destructuring-from-list-or-empty-keeps-element-type', () => {
 		expectCheck(`myFn = (a: Or([] List(Boolean))) =>
 	(x) = a
-	?(x)
+	x ?
 		[true] => 1
 	2`);
 	});
@@ -5703,7 +5703,7 @@ p = (T: Type v: T) => v`);
 	// auch wenn der Checker es als Prädikat erkennt.
 	it('naming-case-predicate-is-lowercase', () => {
 		expectCheck(`IsInteger = (x: Any) :> Boolean =>
-	?(x)
+	x ?
 		[Integer] => true
 	false`, {
 			errors: [
@@ -5849,7 +5849,7 @@ f = (box: BoxOf(Integer)) =>
 	// Selbstreferenz im body - darf kein Zwischenergebnis festhalten.
 	it('recursive-function-return-type', () => {
 		expectCheck(`f = (x: Integer) :> Integer =>
-	?(x)
+	x ?
 		[0] => 0
 	f(x)
 g: Integer = f(3)`);
@@ -5858,7 +5858,7 @@ g: Integer = f(3)`);
 	// gemeldet.
 	it('recursive-function-return-type-is-not-checked', () => {
 		expectCheck(`f = (x: Integer) :> Integer =>
-	?(x)
+	x ?
 		[0] => 0
 	f(x)
 g: Text = f(3)`, {
@@ -5879,7 +5879,7 @@ g: Text = f(3)`, {
 	it('recursive-call-result-is-checked-in-own-body', () => {
 		expectCheck(`g = (t: Text) => 0
 f = (n: Integer) :> Integer =>
-	?(n)
+	n ?
 		[0] => 0
 	g(f(subtract(n 1)))`, {
 			errors: [
@@ -5966,7 +5966,7 @@ y: 2 = f(1)`);
 	// tatsächlich zurückgegebenen Wert bildet.
 	it('return-type-mismatch-marks-only-the-last-body-expression', () => {
 		expectCheck(`f = (x: Integer) :> Integer =>
-	?(x)
+	x ?
 		[0] => true
 	1`, {
 			errors: [
@@ -6219,7 +6219,7 @@ f = (x: Fraction y: Integer) :> Fraction =>
 	it('last-element-after-narrowing-to-list-adds-no-empty', () => {
 		const code = `needInt = (x: Integer) :> Integer => x
 a = (values: Or([] List(Integer))) :> Integer =>
-	?(values)
+	values ?
 		[List(Any)] => needInt(lastElement(values))
 	0`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6230,7 +6230,7 @@ a = (values: Or([] List(Integer))) :> Integer =>
 		// Gegenprobe: im Zweig, der die List ausschließt, ist values nur noch Empty. Die Auflösung
 		// der Verengung darf Empty dort nicht verlieren.
 		const code = `a = (values: Or([] List(Integer))) :> Or([] Integer) =>
-	?(values)
+	values ?
 		[List(Any)] => 0
 	lastElement(values)`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6346,7 +6346,7 @@ f = (a: History b: History) :> Integer =>
 	it('element-at-length-minus-one-with-narrowed-lower-bound-adds-no-empty', () => {
 		expectCheck(`f = (values: List(Integer)) :> Integer =>
 	count = length(values)
-	?(count)
+	count ?
 		[GreaterInteger(1)] => getElement(values count.subtract(1))
 	0`);
 	});
@@ -6385,7 +6385,7 @@ f = (a: History b: History) :> Integer =>
 	it('element-at-length-minus-two-with-too-low-bound-keeps-empty', () => {
 		expectCheck(`f = (values: List(Integer)) :> Or([] Integer) =>
 	count = length(values)
-	?(count)
+	count ?
 		[GreaterInteger(1)] => getElement(values count.subtract(2))
 	0`, {
 			errors: [
@@ -6404,7 +6404,7 @@ f = (a: History b: History) :> Integer =>
 	it('element-at-length-minus-one-of-other-list-keeps-empty', () => {
 		expectCheck(`f = (values: List(Integer) other: List(Integer)) :> Integer =>
 	count = length(other)
-	?(count)
+	count ?
 		[GreaterInteger(1)] => getElement(values count.subtract(1))
 	0`, {
 			errors: [
@@ -6677,8 +6677,8 @@ f(source)`;
 		// Or(FunctionType FunctionType) führen, sondern zu einer einzigen FunctionType.
 		// catchAll im 2. branch, damit das Ergebnis nicht durch das Error-in-Union-Verhalten
 		// (branching ohne catchAll) verfälscht wird - das ist hier nicht das Thema des Tests.
-		// Ein Integer, der nicht feststeht: Bei ?(5) wäre der Kopf [1] unerreichbar.
-		const code = `x = ?(assume(5 Integer))
+		// Ein Integer, der nicht feststeht: Bei 5 ? wäre der Kopf [1] unerreichbar.
+		const code = `x = assume(5 Integer) ?
 	[1] => (a) => a
 	() => (a) => a`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6695,8 +6695,8 @@ f(source)`;
 	// Fehlt ein catchAll-Branch, kann `_branch` zur Laufzeit ein Error zurückgeben (siehe
 	// runtime.ts). Der Rückgabetyp muss das zeigen.
 	it('branching-without-catchall-adds-error-to-union', () => {
-		// Ein Integer, der nicht feststeht: Bei ?(5) wäre der Kopf [1] unerreichbar.
-		const code = `x = ?(assume(5 Integer))
+		// Ein Integer, der nicht feststeht: Bei 5 ? wäre der Kopf [1] unerreichbar.
+		const code = `x = assume(5 Integer) ?
 	[1] => §eins§
 	[2] => §zwei§`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6713,8 +6713,8 @@ f(source)`;
 	});
 	// Gegenstück: Mit catchAll ist _branch nie ohne Match, Error gehört also nicht in den Typ.
 	it('branching-with-catchall-has-no-error-in-union', () => {
-		// Ein Integer, der nicht feststeht: Bei ?(5) wäre der Kopf [1] unerreichbar.
-		const code = `x = ?(assume(5 Integer))
+		// Ein Integer, der nicht feststeht: Bei 5 ? wäre der Kopf [1] unerreichbar.
+		const code = `x = assume(5 Integer) ?
 	[1] => §eins§
 	() => §andere§`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6732,7 +6732,7 @@ f(source)`;
 	// Ohne catchAll, aber die branches decken den ganzen deklarierten Eingabetyp bereits ab -
 	// _branch kann dann nie Error zurückgeben, das muss der Checker beweisen können.
 	it('branching-without-catchall-but-exhaustive-has-no-error-in-union', () => {
-		const code = `f = (x: Or(1 2)) => ?(x)
+		const code = `f = (x: Or(1 2)) => x ?
 	[1] => §eins§
 	[2] => §zwei§`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6749,7 +6749,7 @@ f(source)`;
 	// Die Köpfe decken nur [Integer Integer] und [Text Text] ab. [Integer Text] kommt durch, obwohl
 	// jede Position einzeln abgedeckt ist: _branch gibt dann Error zurück.
 	it('multi-value-branching-with-uncovered-combination-has-error-in-union', () => {
-		const code = `f = (a: Or(Text Integer) b: Or(Text Integer)) => ?(a b)
+		const code = `f = (a: Or(Text Integer) b: Or(Text Integer)) => (a b) ?
 	(x: Integer y: Integer) => 1
 	(x: Text y: Text) => 2`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6765,7 +6765,7 @@ f(source)`;
 	});
 	// Die vier Köpfe decken jede Kombination ab, auch wenn keiner eine Position allein abdeckt.
 	it('multi-value-branching-with-all-combinations-has-no-error-in-union', () => {
-		const code = `f = (a: Or(Text Integer) b: Or(Text Integer)) => ?(a b)
+		const code = `f = (a: Or(Text Integer) b: Or(Text Integer)) => (a b) ?
 	[Integer Integer] => 1
 	[Integer Text] => 2
 	[Text Integer] => 3
@@ -6783,7 +6783,7 @@ f(source)`;
 	});
 	// Motivbeispiel: Fall 3 fehlt, ohne catchAll.
 	it('branching-without-catchall-non-exhaustive-has-error-in-union', () => {
-		const code = `f = (x: Or(1 2 3)) => ?(x)
+		const code = `f = (x: Or(1 2 3)) => x ?
 	[1] => §eins§
 	[2] => §zwei§`;
 		const parsed = parseCode(code, 'dummy.jul');
@@ -6882,25 +6882,25 @@ f(source)`;
 	it('length-of-spread-of-possibly-empty-list-is-not-constant', () => {
 		expectCheck(`f = (l: Or([] List(Integer)) entry: Integer) =>
 	extended = [...l entry]
-	?(extended.length().greaterInteger(100))
+	extended.length().greaterInteger(100) ?
 		[true] => 1
 		[false] => 2`);
 	});
 	it('length-of-union-of-tuple-literal-and-list-is-not-constant', () => {
 		expectCheck(`f = (l: List(Integer) n: Integer b: Boolean) =>
-	x = ?(b)
+	x = b ?
 		[true] => [n]
 		[false] => l
-	?(x.length().greaterInteger(1))
+	x.length().greaterInteger(1) ?
 		[true] => 1
 		[false] => 2`);
 	});
 	it('union-of-tuple-literal-and-list-keeps-later-elements', () => {
 		expectCheck(`f = (l: List(Integer) n: Integer b: Boolean) =>
-	x = ?(b)
+	x = b ?
 		[true] => [n]
 		[false] => l
-	?(x.getElement(2))
+	x.getElement(2) ?
 		[Empty] => 0
 		[Integer] => 1`);
 	});
@@ -6940,7 +6940,7 @@ f([1 2])`, [ErrorCode.argumentTypeMismatch]);
 		expectParamsJulType('f = [Integer] => 1', 'parameters');
 	});
 	it('unnamed-head-of-branch-has-parameters-type', () => {
-		expectParamsJulType(`f = (x: Any) => ?(x)
+		expectParamsJulType(`f = (x: Any) => x ?
 	[Integer] => 1
 2`, 'parameters', 0);
 	});
@@ -7682,7 +7682,7 @@ getEffect = (values: List(Any) trigger: PendingTrigger) =>
 	// (And(a Not(0))) - getArgumentPurity muss auch in and/or absteigen.
 	it('fremder Parameter mit nicht-funktionalem Typ ist rein weitergebbar (branch)', () => {
 		expect(purityOfDefinition(`f = (a: Integer) =>
-	?(a)
+	a ?
 		[0] => 0
 	subtract(a 1)`, 'f')).to.equal('pure');
 	});
@@ -7850,7 +7850,7 @@ f(imp)`)).to.equal('pure');
 	});
 	it('Parameteraufruf in einem Branch-Zweig macht die Funktion bedingt rein', () => {
 		expect(purityOfDefinition(`apply = (cb: () :> Any n: Integer) -> Any =>
-	?(n)
+	n ?
 		[0] => 1
 	cb()`, 'apply')).to.equal('pureIfArgsPure');
 	});
@@ -7931,14 +7931,14 @@ f(map)`)).to.equal('impure');
 	g()`)).to.equal('impure');
 	});
 	it('Branching mit einem unreinen Zweig ist impure', () => {
-		expect(bodyPurityOf(`f = (x: Or(1 2)) => ?(x)
+		expect(bodyPurityOf(`f = (x: Or(1 2)) => x ?
 	[1] -> Integer => 1
 	[2] ~> Integer => log(2)`)).to.equal('impure');
 	});
 	it('Branching mit einer unreinen Referenz als Zweig ist impure', () => {
 		expect(bodyPurityOf(`onOne = (n: 1) -> Integer => 1
 onTwo = (n: 2) ~> Integer => log(n)
-f = (x: Or(1 2)) => ?(x)
+f = (x: Or(1 2)) => x ?
 	onOne
 	onTwo`)).to.equal('impure');
 	});
@@ -8014,7 +8014,7 @@ x`, 'Any');
 	// unerreichbar, und die Meldung käme zum gemeldeten Fehler hinzu.
 	it('invalid-parameterelement-ist-nicht-unerreichbar', () => {
 		expectCheck(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[1] => §a§
 		[undefinedName] => §b§`, {
 			errors: [
@@ -8120,7 +8120,7 @@ x`, 'Any');
 	// folgende Branch ist nicht beweisbar unerreichbar.
 	it('branch-vorheriger-parametertyp-invalid-macht-nachfolger-nicht-unerreichbar', () => {
 		expectCheck(`f = (x: Integer) =>
-	?(x)
+	x ?
 		(u: undefinedName) => 1
 		(i: Integer) => 2`, {
 			errors: [
@@ -8139,7 +8139,7 @@ x`, 'Any');
 	// Vereinigung der Branches und enthält kein Error.
 	it('branch-scrutinee-invalid-ergebnis-ohne-error', () => {
 		expectLastTypeString(`a = undefinedName
-r = ?(a)
+r = a ?
 	(i: Integer) => 1
 	(t: Text) => 2
 r`, 'Or(1 2)', [
@@ -8361,7 +8361,7 @@ d`, 'Invalid', [
 	// würde aus dem Fehler im Kopf ein ungültiger Wert und mit ihm der ganze Rückgabetyp.
 	it('invalid-kopf-verengt-nicht', () => {
 		expectLastTypeString(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[undefinedName] => x
 	0
 f`, '(x: Integer) -> Or(TypeOf(x) 0)', [
@@ -8478,7 +8478,7 @@ R = TypeOf(f)/ReturnType`)).to.equal('TypeOf(Or(Text Empty))');
 	it('filter faltet mit predicate', () => {
 		expect(typeOfLastDefinition(`x = [1 2 3 [] §asdf§].filter(
 	(value) =>
-		?(value)
+		value ?
 			[Integer] => true
 		false
 )`)).to.equal('[1 2 3]');
@@ -8590,7 +8590,7 @@ r = f()`)).to.equal('Date');
 	current: Integer
 	previous: Integer
 ) =>
-	?(countdown)
+	countdown ?
 		[0] => previous
 	fibonacciHelper(subtract(countdown 1) add(current previous) current)
 r = fibonacciHelper(10 1 0)`)).to.equal('55');
@@ -8657,7 +8657,7 @@ r = f(4)`)).to.equal('12');
 	it('freie Referenz in der Typangabe eines Branches wird in die Umgebung gebunden', () => {
 		expect(typeOfLastDefinition(`isFive = (n: Integer) => n.equal(5)
 f = (index: Integer) =>
-	?(index)
+	index ?
 		[isFive] => §five§
 	index
 r = f(5)`)).to.equal('§five§');
@@ -8668,7 +8668,7 @@ r = f(5)`)).to.equal('§five§');
 	(dividend: Integer) =>
 		dividend.modulo(divisor).equal(0)
 fizzBuzzMessage = (index: Integer) =>
-	?(index)
+	index ?
 		[divisibleBy(15)] => §FizzBuzz§
 		[divisibleBy(5)] => §Buzz§
 		[divisibleBy(3)] => §Fizz§
@@ -8696,7 +8696,7 @@ r = map([1 2] tag)`)).to.equal('[Date Date]');
 	it('toDictionary mit zwei Nutzer-Callbacks faltet', () => {
 		// Beide Callbacks müssen materialisiert werden, nicht nur der erste.
 		expect(typeOfLastDefinition(`getKey = (value: Integer index: PositiveInteger) =>
-	?(index)
+	index ?
 		[1] => §first§
 	§rest§
 getValue = (value: Integer index: PositiveInteger) => value.multiply(10)
@@ -8710,14 +8710,14 @@ r = toDictionary([1 2] getKey getValue)`)).to.equal('[\n  first: 10\n  rest: 20\
 
 // Die Definitionen f, d, s, g und n hängen nicht an der core-lib, S bis E laufen also unabhängig
 // von deren Umstellung. Jeder Fall hängt h an, geprüft wird der Rückgabetyp von h.
-const conditionalOneOperand = 'f = (a: Rational)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t[Integer] => Integer\n\t\t\t() => Fraction\n\t=> a';
-const conditionalTwoOperands = 'd = (a: Rational b: Rational)\n\t->\n\t\t:?(TypeOf(a) TypeOf(b))\n\t\t\t[Integer Integer] => Integer\n\t\t\t() => Fraction\n\t=> a';
+const conditionalOneOperand = 'f = (a: Rational)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t[Integer] => Integer\n\t\t\t() => Fraction\n\t=> a';
+const conditionalTwoOperands = 'd = (a: Rational b: Rational)\n\t->\n\t\t(TypeOf(a) TypeOf(b)) :?\n\t\t\t[Integer Integer] => Integer\n\t\t\t() => Fraction\n\t=> a';
 // Der Kopf nennt weniger Positionen als es Operanden gibt: Er ist eine Parameterliste und lässt die
 // übrigen Operanden zu, wie ein Branch-Kopf zur Laufzeit.
-const conditionalHeadShorterThanOperands = 'd = (a: Rational b: Rational c: Rational)\n\t->\n\t\t:?(TypeOf(a) TypeOf(b) TypeOf(c))\n\t\t\t[Integer Integer] => Text\n\t\t\t() => Boolean\n\t=> §x§';
-const conditionalVariadic ='s = (...xs: List(Rational))\n\t->\n\t\t:?(TypeOf(xs))\n\t\t\t[List(Integer)] => Integer\n\t\t\t() => Fraction\n\t=> 1';
-const conditionalFirstMatch = 'g = (a: Rational)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t[PositiveInteger] => Text\n\t\t\t[Integer] => Integer\n\t\t\t() => Fraction\n\t=> a';
-const conditionalWithoutCatchAll = 'n = (a: Rational)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t[Integer] => Integer\n\t=> 1';
+const conditionalHeadShorterThanOperands = 'd = (a: Rational b: Rational c: Rational)\n\t->\n\t\t(TypeOf(a) TypeOf(b) TypeOf(c)) :?\n\t\t\t[Integer Integer] => Text\n\t\t\t() => Boolean\n\t=> §x§';
+const conditionalVariadic ='s = (...xs: List(Rational))\n\t->\n\t\tTypeOf(xs) :?\n\t\t\t[List(Integer)] => Integer\n\t\t\t() => Fraction\n\t=> 1';
+const conditionalFirstMatch = 'g = (a: Rational)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t[PositiveInteger] => Text\n\t\t\t[Integer] => Integer\n\t\t\t() => Fraction\n\t=> a';
+const conditionalWithoutCatchAll = 'n = (a: Rational)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t[Integer] => Integer\n\t=> 1';
 
 describe('bedingte Typen', () => {
 	function check(code: string) {
@@ -8797,7 +8797,7 @@ describe('bedingte Typen', () => {
 		const definition = parsed.checked?.expressions?.[0] as ParseSingleDefinition;
 		const functionType = getTypeInfo(parsed.checkResult!, definition.value)?.type;
 		expect(isFunctionType(functionType) && typeToString(functionType.ReturnType, 0, 5))
-			.to.equal(':?(TypeOf(a) TypeOf(b) TypeOf(c)) [[Integer Integer] => Text, Any => Boolean]');
+			.to.equal('(TypeOf(a) TypeOf(b) TypeOf(c)) :? [[Integer Integer] => Text, Any => Boolean]');
 	});
 	it('M8 Kopf mit weniger Positionen, ein Operand überlappt', () => expectConditional(`${conditionalHeadShorterThanOperands}\nh = (x: Rational y: Integer z: Integer) => d(x y z)`, { returnType: 'Or(Text Boolean)' }));
 	//#endregion M: zwei Operanden
@@ -8817,34 +8817,34 @@ describe('bedingte Typen', () => {
 	//#region R: Rumpfprüfung gegen die Union aller Zweige
 	it('R1 Rumpf in der Union', () => expectConditional(conditionalOneOperand));
 	it('R2 Rumpf außerhalb der Union', () => {
-		expectConditional('f = (a: Rational)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t[Integer] => Integer\n\t\t\t() => Fraction\n\t=> §x§', {
+		expectConditional('f = (a: Rational)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t[Integer] => Integer\n\t\t\t() => Fraction\n\t=> §x§', {
 			errors: [{ code: ErrorCode.returnTypeMismatch, startRowIndex: 5, startColumnIndex: 4 }],
 		});
 	});
 	// Großzügig: d(1 2) sagt Integer zu, der Rumpf liefert eine Fraction.
 	it('R3 bekannte Großzügigkeit', () => {
-		expectConditional('d = (a: Rational b: Rational)\n\t->\n\t\t:?(TypeOf(a) TypeOf(b))\n\t\t\t[Integer Integer] => Integer\n\t\t\t() => Fraction\n\t=> 0.5');
+		expectConditional('d = (a: Rational b: Rational)\n\t->\n\t\t(TypeOf(a) TypeOf(b)) :?\n\t\t\t[Integer Integer] => Integer\n\t\t\t() => Fraction\n\t=> 0.5');
 	});
 	// Rational liegt nicht in Integer: Die Rumpfprüfung fängt den fehlenden catchAll teilweise auf.
 	it('R4 Teiltreffer im Rumpf', () => {
-		expectConditional('n = (a: Rational)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t[Integer] => Integer\n\t=> a', {
+		expectConditional('n = (a: Rational)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t[Integer] => Integer\n\t=> a', {
 			errors: [{ code: ErrorCode.returnTypeMismatch, startRowIndex: 4, startColumnIndex: 4 }],
 		});
 	});
 	//#endregion R: Rumpfprüfung gegen die Union aller Zweige
 	//#region E: Fehler
 	it('E1 außerhalb des Rückgabetyps', () => {
-		expectConditional('X = :?(Integer)\n\t[Integer] => Integer', {
+		expectConditional('X = Integer :?\n\t[Integer] => Integer', {
 			errors: [{ code: ErrorCode.typeBranchingOutsideReturnType, startRowIndex: 0, startColumnIndex: 4 }],
 		});
 	});
 	it('E2 Bindung im Kopf', () => {
-		expectConditional('f = (a: Rational)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t(x: Integer) => Integer\n\t\t\t() => Fraction\n\t=> a', {
+		expectConditional('f = (a: Rational)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t(x: Integer) => Integer\n\t\t\t() => Fraction\n\t=> a', {
 			errors: [{ code: ErrorCode.typeBranchHeadBinding, startRowIndex: 3, startColumnIndex: 3 }],
 		});
 	});
 	it('E3 in der Kopfzeile', () => {
-		expectConditional('F = (a: Integer) -> :?(TypeOf(a))\n\t[Integer] => Integer', {
+		expectConditional('F = (a: Integer) -> TypeOf(a) :?\n\t[Integer] => Integer', {
 			errors: [{ code: ErrorCode.returnTypeRequiresBlock, startRowIndex: 0, startColumnIndex: 20 }],
 		});
 	});
@@ -8899,11 +8899,11 @@ describe('bedingte Typen', () => {
 	});
 	//#endregion K: core-lib
 
-	// Beim Tippen: wirft nicht und meldet dasselbe wie ein halbes ?(.
+	// Beim Tippen: Ein Typ-Branching ohne Zweige wirft nicht und meldet dasselbe wie ein Branching ohne Zweige.
 	it('E4 unvollständig', () => {
 		const errorCodes = (code: string) => check(code).checked?.errors?.map(error => error.code);
-		expect(errorCodes('F = (a: Integer)\n\t->\n\t\t:?('))
-			.to.deep.equal(errorCodes('F = (a: Integer)\n\t->\n\t\t?('));
+		expect(errorCodes('F = (a: Integer)\n\t->\n\t\ta :?'))
+			.to.deep.equal(errorCodes('F = (a: Integer)\n\t->\n\t\ta ?'));
 	});
 
 	// Der Hover zeigt die aufgelöste Union, mit Alias statt ausgeschriebenem Dictionary.
@@ -8921,14 +8921,14 @@ describe('Branching als Anweisung', () => {
 	it('der Rest sieht den Wert ohne die Typen der Arme', () => {
 		expectCheck(`g = (t: Text) => t
 f = (x: Or(Integer Text)) =>
-	?(x)
+	x ?
 		[Integer] => §zahl§
 	g(x)`);
 	});
 	it('der Rest sieht einen Feldpfad ohne die Typen der Arme', () => {
 		expectCheck(`g = (t: Text) => t
 f = (d: [a: Or(Integer Text)]) =>
-	?(d/a)
+	d/a ?
 		[Integer] => §zahl§
 	g(d/a)`);
 	});
@@ -8937,49 +8937,49 @@ f = (d: [a: Or(Integer Text)]) =>
 	it('der Rest sieht den Wert ohne das Prädikat eines Arms', () => {
 		expectCheck(`check = (value: Integer) => value.greaterInteger(1)
 f = (value: Integer) :> Or([] LessInteger(2)) =>
-	?(value)
+	value ?
 		[check] => []
 	value`);
 	});
 	it('ohne die Arme davor ist der Wert im Rest nicht verengt', () => {
 		expectErrorCodes(`g = (t: Text) => t
 f = (x: Or(Integer Text)) =>
-	?(x)
+	x ?
 		[Text] => x
 	g(x)`, [ErrorCode.argumentTypeMismatch]);
 	});
 	it('der Rückgabetyp vereint Arme und Rest', () => {
 		expectResolvedReturnType(`f = (x: Or(Integer Text)) =>
-	?(x)
+	x ?
 		[Integer] => 1
 	§text§`, 'Or(1 §text§)');
 	});
 	it('der Rest wird gegen den deklarierten Rückgabetyp geprüft', () => {
 		expectErrorCodes(`f = (x: Or(Integer Text)) :> Integer =>
-	?(x)
+	x ?
 		[Integer] => 1
 	§text§`, [ErrorCode.returnTypeMismatch]);
 	});
 	it('ein Arm wird gegen den deklarierten Rückgabetyp geprüft', () => {
 		expectErrorCodes(`f = (x: Or(Integer Text)) :> Integer =>
-	?(x)
+	x ?
 		[Integer] => §zahl§
 	1`, [ErrorCode.returnTypeMismatch]);
 	});
 	it('der Rest sieht ein Boolean ohne das Literal eines Arms als das andere Literal', () => {
 		expectResolvedReturnType(`f = (b: Boolean) =>
-	?(b)
+	b ?
 		[true] => 1
 	b`, 'Or(1 false)');
 	});
 	it('ohne Treffer am Blockende ist Error im Rückgabetyp', () => {
 		expectResolvedReturnType(`f = (x: Or(Integer Text)) =>
-	?(x)
+	x ?
 		[Integer] => 1`, 'Or(1 Error)');
 	});
 	it('decken die Arme alles ab, ist der Rest unerreichbar', () => {
 		expectCheck(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[Integer] => 1
 	3`, {
 			errors: [
@@ -8996,7 +8996,7 @@ f = (x: Or(Integer Text)) =>
 	});
 	it('decken erst mehrere Arme zusammen alles ab, ist der Rest unerreichbar', () => {
 		expectCheck(`f = (x: Boolean) =>
-	?(x)
+	x ?
 		[true] => 1
 		[false] => 2
 	3`, {
@@ -9014,7 +9014,7 @@ f = (x: Or(Integer Text)) =>
 	});
 	it('hinter einem catchAll ist der Rest unerreichbar', () => {
 		expectCheck(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[0] => 1
 		() => 2
 	3`, {
@@ -9032,27 +9032,27 @@ f = (x: Or(Integer Text)) =>
 	});
 	it('ein catchAll als Anweisung am Blockende ist der Default', () => {
 		expectResolvedReturnType(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[0] => §null§
 		() => §anders§`, 'Or(§null§ §anders§)');
 	});
 	it('ungenutzte Definition im Rest', () => {
 		expectErrorCodes(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[0] => 1
 	unused = 2
 	x`, [ErrorCode.unusedDefinition]);
 	});
 	it('die letzte Definition des Rests ist das Ergebnis', () => {
 		expectCheck(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[0] => 1
 	y = 2`);
 	});
 	it('der Rest sieht die Definitionen vor dem Branching', () => {
 		expectCheck(`f = (x: Integer) =>
 	y = 2
-	?(x)
+	x ?
 		[0] => 1
 	y`);
 	});
@@ -9075,9 +9075,9 @@ describe('_', () => {
 			],
 		});
 	});
-	it('_ = ?(…) mit catchAll als Seiteneffekt', () => {
+	it('_ = … ? mit catchAll als Seiteneffekt', () => {
 		expectCheck(`f = (x: Integer) =>
-	_ = ?(x)
+	_ = x ?
 		[0] => log(§null§)
 		() => log(§sonst§)
 	x`);
@@ -9205,7 +9205,7 @@ describe('ungenutzte Definitionen', () => {
 		expectUnused('f = () =>\n\tx = [b = 1]\n\tx/b', []);
 	});
 	it('ungenutzte Definition in ?-Zweig', () => {
-		expectUnused('f = (a: Integer) =>\n\t?(a)\n\t\t(x: Integer) =>\n\t\t\tunused = 1\n\t\t\tx', [['unused', 3, 3]]);
+		expectUnused('f = (a: Integer) =>\n\ta ?\n\t\t(x: Integer) =>\n\t\t\tunused = 1\n\t\t\tx', [['unused', 3, 3]]);
 	});
 	it('teilweise genutztes Destructuring', () => {
 		expectUnused('f = () =>\n\t(a b) = [a = 1 b = 2]\n\ta', [['b', 1, 4]]);
@@ -9465,10 +9465,10 @@ describe('Warnung bei unknown', () => {
 Holder = [level: Or([] Integer) state: Flagged]
 f = (holder: Holder) :> Integer =>
 	record = holder/state
-	?(record/flag)
+	record/flag ?
 		[true] => 0
 	level = holder/level
-	?(level)
+	level ?
 		[Empty] => 0
 	level`)).to.deep.equal([]);
 	});
@@ -9478,7 +9478,7 @@ f = (holder: Holder) :> Integer =>
 Holder = [level: Or([] Integer) state: Flagged]
 f = (holder: Holder) :> Or([] Integer) =>
 	record = holder/state
-	newLevel: Or([] Integer) = ?(record/flag)
+	newLevel: Or([] Integer) = record/flag ?
 		[true] => holder/level
 		[false] => holder/level
 	newLevel`)).to.deep.equal([]);
@@ -9493,7 +9493,7 @@ f = (holder: Holder) :> Or([] Integer) =>
 step = (old: History) :> History =>
 	[states = [...old/states 1]]
 wrap = (history: Or(History Error)) :> Or(History Error) =>
-	?(history)
+	history ?
 		[Error] => history
 	step(history)`)).to.deep.equal([]);
 	});
@@ -9502,7 +9502,7 @@ wrap = (history: Or(History Error)) :> Or(History Error) =>
 		expect(unknownMessages(`step = (old: [List(Integer) Text]) :> [List(Integer) Text] =>
 	[[...old/1 1] old/2]
 wrap = (v: Or([List(Integer) Text] Error)) :> Or([List(Integer) Text] Error) =>
-	?(v)
+	v ?
 		[Error] => v
 	step(v)`)).to.deep.equal([]);
 	});
@@ -9512,7 +9512,7 @@ wrap = (v: Or([List(Integer) Text] Error)) :> Or([List(Integer) Text] Error) =>
 step = (old: History) :> History =>
 	[states = [...old/states 1]]
 wrap = (v: Or(History Text Error)) :> Or(History Text Error) =>
-	?(v)
+	v ?
 		[Error] => v
 		[Text] => v
 	step(v)`)).to.deep.equal([]);
@@ -9523,7 +9523,7 @@ wrap = (v: Or(History Text Error)) :> Or(History Text Error) =>
 step = (old: History) :> History =>
 	[states = [...old/states 1]]
 wrap = (d: [h: Or(History Error)]) :> Or(History Error) =>
-	?(d/h)
+	d/h ?
 		[Error] => d/h
 	step(d/h)`)).to.deep.equal([]);
 	});
@@ -9531,7 +9531,7 @@ wrap = (d: [h: Or(History Error)]) :> Or(History Error) =>
 	// ist ein Schnitt über dem noch offenen Parameter, und der Zugriff auf einen Schnitt fiel auf Any.
 	it('unknown-not-reported-for-element-type-of-narrowed-parameter', () => {
 		expect(unknownMessages(`f = (past: Or([] List(Text))) :> Or([] List(Text)) =>
-	?(past)
+	past ?
 		[Empty] => []
 	past.filter((value index) => index.greaterInteger(1))`)).to.deep.equal([]);
 	});
@@ -9539,7 +9539,7 @@ wrap = (d: [h: Or(History Error)]) :> Or(History Error) =>
 	it('unknown-not-reported-for-element-type-of-narrowed-field-path', () => {
 		expect(unknownMessages(`H = [past: Or([] List(Text))]
 f = (history: H) :> Or([] List(Text)) =>
-	?(history/past)
+	history/past ?
 		[Empty] => []
 	history/past.filter((value index) => index.greaterInteger(1))`)).to.deep.equal([]);
 	});
@@ -9548,7 +9548,7 @@ f = (history: H) :> Or([] List(Text)) =>
 		expect(unknownMessages(`H = [past: Or([] List(Text))]
 f = (history: H) :> Or([] List(Text)) =>
 	past = history/past
-	?(past)
+	past ?
 		[Empty] => []
 	past.filter((value index) => index.greaterInteger(1))`)).to.deep.equal([]);
 	});
@@ -9556,7 +9556,7 @@ f = (history: H) :> Or([] List(Text)) =>
 		expect(unknownMessages(`H = [past: Or([] List(Text))]
 f = (history: H) :> Or([] Text) =>
 	past = history/past
-	?(past)
+	past ?
 		[Empty] => []
 	past.findFirst((value index) => index.greaterInteger(1))`)).to.deep.equal([]);
 	});
@@ -9564,7 +9564,7 @@ f = (history: H) :> Or([] Text) =>
 	it('unknown-not-reported-for-last-element-of-narrowed-parameter', () => {
 		expect(unknownMessages(`Link = [id: Integer]
 f = (chain: Or([] List(Link))) :> Or([] Link) =>
-	?(chain)
+	chain ?
 		[List(Any)] => lastElement(chain)
 	[]`)).to.deep.equal([]);
 	});
@@ -9574,7 +9574,7 @@ f = (chain: Or([] List(Link))) :> Or([] Link) =>
 H = [past: Or([] List(Text))]
 f = (history: H) :> Or([] List(Text)) =>
 	past = history/past
-	?(past)
+	past ?
 		[Empty] => []
 	h(past)`)).to.deep.equal([]);
 	});
@@ -9582,7 +9582,7 @@ f = (history: H) :> Or([] List(Text)) =>
 	// kommt erst am Aufrufort aus dem Argument, nicht aus der Deklaration (die nur Any kennt).
 	it('unknown-not-reported-for-element-type-of-narrowed-generic-parameter', () => {
 		expect(unknownMessages(`tail = (values: Or([] List(Any))) =>
-	?(values)
+	values ?
 		[Empty] => []
 	values.filter((value index) => index.greaterInteger(1))
 g = (numbers: List(Integer)) :> Or([] List(Integer)) => tail(numbers)`)).to.deep.equal([]);
@@ -9628,7 +9628,7 @@ g = (numbers: List(Integer)) :> Or([] List(Integer)) => tail(numbers)`)).to.deep
 			'B = [type: §b§ card: Text n: Integer]',
 			'g = (t: Text) => t',
 			'f = (u: Or(A B)) =>',
-			'\t?(u)',
+			'\tu ?',
 			'\t\t[A] => g(u/card)',
 			'\t\t[B] => g(u/card)',
 		].join('\n');
@@ -9660,7 +9660,7 @@ g = (numbers: List(Integer)) :> Or([] List(Integer)) => tail(numbers)`)).to.deep
 	// Der eigene Typ steht erst nach dem Rumpf fest, bis dahin ist die Selbstreferenz Any.
 	it('recursive-call-is-not-reported', () => {
 		expect(callOfAnyPositions(`f = (n: Integer) =>
-	?(n)
+	n ?
 		[0] => 0
 	f(subtract(n 1))`)).to.deep.equal([]);
 	});
@@ -9668,14 +9668,14 @@ g = (numbers: List(Integer)) :> Or([] List(Integer)) => tail(numbers)`)).to.deep
 	// Rückgabetyp, nicht Any.
 	it('recursive-call-has-declared-return-type', () => {
 		expect(unknownMessages(`f = (n: Integer) :> Text =>
-	?(n)
+	n ?
 		[0] => §fertig§
 	f(subtract(n 1))`)).to.deep.equal([]);
 	});
 	// Ein deklarierter Rückgabetyp, der einen Parameter nennt, wird je rekursivem Aufruf aufgelöst.
 	it('recursive-call-resolves-generic-declared-return-type', () => {
 		expect(unknownMessages(`f = (a: Integer b: Integer) :> TypeOf(b) =>
-	?(a)
+	a ?
 		[0] => b
 	x: 5 = f(subtract(a 1) 5)
 	b`)).to.deep.equal([]);
@@ -9683,7 +9683,7 @@ g = (numbers: List(Integer)) :> Or([] List(Integer)) => tail(numbers)`)).to.deep
 	// Ohne deklarierten Rückgabetyp bleibt der rekursive Aufruf Any.
 	it('recursive-call-without-declared-return-type-is-unknown', () => {
 		expect(unknownMessages(`f = (n: Integer) =>
-	?(n)
+	n ?
 		[0] => 0
 	x: Integer = f(subtract(n 1))
 	x`)).to.deep.equal([
@@ -9789,19 +9789,19 @@ describe('KeyOf', () => {
 	});
 	it('Early Exit mit Not(KeyOf) verengt', () => {
 		expectErrorCodes(data + `get = (id: Text) :> Integer =>
-	?(id)
+	id ?
 		[Not(KeyOf(data))] => 0
 	data.getField(id)`, []);
 	});
 	it('Zweig mit KeyOf verengt', () => {
 		expectErrorCodes(data + `get = (id: Text) :> Integer =>
-	?(id)
+	id ?
 		[KeyOf(data)] => data.getField(id)
 		() => 0`, []);
 	});
 	it('hasField verengt im branching', () => {
 		expectErrorCodes(data + `get = (id: Text) :> Integer =>
-	?(data.hasField(id))
+	data.hasField(id) ?
 		[false] => 0
 	data.getField(id)`, []);
 	});
@@ -9812,7 +9812,7 @@ describe('KeyOf', () => {
 	// Gegenprobe: hasField auf einem anderen Dictionary beweist nichts über data.
 	it('hasField eines anderen Dictionary verengt nicht für data', () => {
 		expectErrorCodes(data + other + `get = (id: Text) :> Integer =>
-	?(other.hasField(id))
+	other.hasField(id) ?
 		[false] => 0
 	data.getField(id)`, [ErrorCode.returnTypeMismatch]);
 	});
@@ -9836,7 +9836,7 @@ g = (k: KeyOf(data)) :> Integer => make().getField(k)`, [ErrorCode.returnTypeMis
 	});
 	it('hasField verengt bei einem Parameter-Dictionary', () => {
 		expectErrorCodes(`get = (d: Dictionary(Integer) id: Text) :> Integer =>
-	?(d.hasField(id))
+	d.hasField(id) ?
 		[false] => 0
 	d.getField(id)`, []);
 	});
@@ -9856,7 +9856,7 @@ g = (ids: List(Text)) :> Or([] List(KeyOf(data))) => known(ids)`, []);
 	// Ein Schlüssel von d beweist, dass d nicht leer ist.
 	it('hasField verengt auch bei einem optionalen Dictionary', () => {
 		expectErrorCodes(`get = (d: Or([] Dictionary(Integer)) id: Text) :> Integer =>
-	?(d.hasField(id))
+	d.hasField(id) ?
 		[false] => 0
 	d.getField(id)`, []);
 	});
@@ -9929,13 +9929,13 @@ describe('Regex', () => {
 	});
 	it('ein Tippfehler im Gruppennamen ist ein Fehler', () => {
 		expectErrorCodes(`p = regex§^(?<year>[0-9]{4})$§
-f = (text: Text) => ?(matchRegex(text p))
+f = (text: Text) => matchRegex(text p) ?
 	([]) => §§
 	(captures: Any) => captures/namedCaptures/yaer`, [ErrorCode.dereferenceFailed]);
 	});
 	it('die Captures nach Position sind ein Tupel aus Match und Gruppen', () => {
 		expectLastTypeString(`p = regex§^(a)(b)?$§
-f = (text: Text) => ?(matchRegex(text p))
+f = (text: Text) => matchRegex(text p) ?
 	([]) => []
 	(captures: Any) => captures/unnamedCaptures`, '(text: Text) -> Or(Empty [Text Text Or(Empty Text)])');
 	});
@@ -9952,7 +9952,7 @@ f = (text: Text) => ?(matchRegex(text p))
 		expectLastTypeString('inner = regex§(?<a>x)§\np = regex§^§(inner)?(b)$§', 'Regex(a? _)');
 	});
 	it('ein interpoliertes Regex aus parseRegex ergibt Or(Regex Error)', () => {
-		expectLastTypeString(`f = (text: Text) => ?(parseRegex(text))
+		expectLastTypeString(`f = (text: Text) => parseRegex(text) ?
 	(failure: Error) => failure
 	(inner: Regex) => regex§^§(inner)$§`, '(text: Text) -> Or(Error Regex)');
 	});
@@ -10011,63 +10011,63 @@ describe('Hinweis branchingFallback', () => {
 	});
 	it('kein Hinweis, wenn die Laufzeitart reicht', () => {
 		expectFallbackMessages(`f = (cards: Or([] List(Integer))) :> Integer =>
-	?(cards)
+	cards ?
 		[Empty] => 0
 	cards.length()`, []);
 	});
 	it('Any im Elementtyp stört den Test nach Laufzeitart nicht', () => {
 		expectFallbackMessages(`f = (cards: Or([] List(Any))) :> Integer =>
-	?(cards)
+	cards ?
 		[Empty] => 0
 	cards.length()`, []);
 	});
 	it('Any im Elementtyp gegen einen engeren Elementtyp wird gemeldet', () => {
 		expectFallbackMessages(`f = (cards: Or(Text List(Any))) :> Integer =>
-	?(cards)
+	cards ?
 		[List(Integer)] => 0
 	1`, ['Branching uses the full runtime type check: no cheap test separates List(Integer) from Text List(Any).']);
 	});
 	it('ein Argument vom Typ Any wird als ganzer Typ genannt', () => {
 		expectFallbackMessages(`f = (value: Any) :> Integer =>
-	?(value)
+	value ?
 		[Integer] => 1
 	0`, ['Branching uses the full runtime type check: the argument type is Any.']);
 	});
 	it('mehrere Argumente werden gemeldet', () => {
 		expectFallbackMessages(`f = (a: Integer b: Integer) :> Integer =>
-	?(a b)
+	(a b) ?
 		[Integer] => 1
 	0`, ['Branching uses the full runtime type check: a cheap test needs exactly one argument without spread.']);
 	});
 	it('ein branch, der kein Funktionsliteral ist, wird gemeldet', () => {
 		expectFallbackMessages(`g = (value: Integer) :> Integer => 1
 f = (value: Integer) :> Integer =>
-	?(value)
+	value ?
 		g`, ['Branching uses the full runtime type check: this branch is not a function with a single type as head.']);
 	});
 	it('Records ohne unterscheidendes Literalfeld werden mit Kopf und Rest gemeldet', () => {
 		expectFallbackMessages(`f = (value: Or([a: Integer] [b: Text])) :> Integer =>
-	?(value)
+	value ?
 		[[a: Integer]] => 1
 	0`, ['Branching uses the full runtime type check: no cheap test separates [a: Integer] from [a: Integer] [b: Text].']);
 	});
 	it('markiert wird das Argument', () => {
 		const [hint] = getFallbackHints(`f = (value: Any) :> Integer =>
-	?(value)
+	value ?
 		[Integer] => 1
 	0`);
-		expect(hint && [hint.startRowIndex, hint.startColumnIndex, hint.endRowIndex, hint.endColumnIndex]).to.deep.equal([1, 2, 1, 9]);
+		expect(hint && [hint.startRowIndex, hint.startColumnIndex, hint.endRowIndex, hint.endColumnIndex]).to.deep.equal([1, 1, 1, 6]);
 	});
 	it('markiert wird der Kopf des branches, an dem es scheitert', () => {
 		const [hint] = getFallbackHints(`f = (value: Or([a: Integer] [b: Text])) :> Integer =>
-	?(value)
+	value ?
 		[[a: Integer]] => 1
 	0`);
 		expect(hint && [hint.startRowIndex, hint.startColumnIndex, hint.endRowIndex, hint.endColumnIndex]).to.deep.equal([2, 2, 2, 16]);
 	});
 	it('ohne die Option kein Hinweis', () => {
 		expect(getFallbackHints(`f = (value: Any) :> Integer =>
-	?(value)
+	value ?
 		[Integer] => 1
 	0`, false)).to.deep.equal([]);
 	});
@@ -10083,7 +10083,7 @@ f = (value: Integer) :> Integer =>
 	};
 	const ignoredFallback = `f = (value: Any) :> Integer =>
 	#ignore JUL5156 bewusst so
-	?(value)
+	value ?
 		[Integer] => 1
 	0`;
 	it('#ignore unterdrückt den Hinweis', () => {
@@ -10097,7 +10097,7 @@ f = (value: Integer) :> Integer =>
 	it('mit der Option meldet ein #ignore JUL5156 ohne Hinweis darunter, dass es nichts unterdrückt', () => {
 		expect(getIgnoreCodes(`f = (value: Or([] Integer)) :> Integer =>
 	#ignore JUL5156
-	?(value)
+	value ?
 		[Empty] => 0
 	value`, true)).to.deep.equal([ErrorCode.unusedIgnoreComment]);
 	});
@@ -10114,32 +10114,32 @@ describe('berechneter Wert als branch-Kopf', () => {
 	it('verengt den Rest nicht', () => {
 		expectErrorCodes(`g = (x: 1) => x
 f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[values.length().add(1)] => 0
 		() => g(index)`, [ErrorCode.argumentTypeMismatch]);
 	});
 	it('Kontrolle: ein Typ als Kopf verengt den Rest', () => {
 		expectErrorCodes(`g = (x: 1) => x
 f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[GreaterInteger(1)] => 0
 		() => g(index)`, []);
 	});
 	it('macht ein branching ohne Catch-all nicht vollständig', () => {
 		expectResolvedReturnType(`f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[1] => 0
 		[values.length().add(1)] => 1`, 'Or(0 1 Error)');
 	});
 	it('Kontrolle: ein Typ als Kopf macht das branching vollständig', () => {
 		expectResolvedReturnType(`f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[1] => 0
 		[GreaterInteger(1)] => 1`, 'Or(0 1)');
 	});
 	it('macht spätere branches nicht unerreichbar', () => {
 		expectErrorCodes(`f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[values.length().add(1)] => 0
 		[5] => 1
 	2`, []);
@@ -10148,21 +10148,21 @@ f = (values: List(Integer) index: PositiveInteger) =>
 	it('Not eines berechneten Werts verengt nicht auf das Komplement seines Typs', () => {
 		expectErrorCodes(`g = (x: 1) => x
 f = (values: List(Integer) x: PositiveInteger) =>
-	?(x)
+	x ?
 		(y: Not(values.length().add(1))) => g(y)
 	0`, [ErrorCode.argumentTypeMismatch]);
 	});
 	it('Kontrolle: Not eines Typs verengt auf das Komplement', () => {
 		expectErrorCodes(`g = (x: 1) => x
 f = (values: List(Integer) x: PositiveInteger) =>
-	?(x)
+	x ?
 		(y: Not(GreaterInteger(1))) => g(y)
 	0`, []);
 	});
 	// Zwei berechnete Werte mit gleichem Typ können verschieden sein: Der zweite Kopf ist erreichbar.
 	it('zwei Not berechneter Werte mit gleichem Typ sind nicht dasselbe', () => {
 		expectErrorCodes(`f = (values: List(Integer) x: PositiveInteger) =>
-	?(x)
+	x ?
 		(y: Not(values.length().add(1))) => 0
 		(y: Not(values.length().add(2))) => 1
 	2`, []);
@@ -10170,13 +10170,13 @@ f = (values: List(Integer) x: PositiveInteger) =>
 	// Or mit einem berechneten Wert: Der Kopf fängt 5 und einen Wert, nicht alles ab 2.
 	it('Or mit einem berechneten Wert macht das branching nicht vollständig', () => {
 		expectResolvedReturnType(`f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[1] => 0
 		[Or(5 values.length().add(1))] => 1`, 'Or(0 1 Error)');
 	});
 	it('Kontrolle: ein Typ als Kopf macht spätere branches unerreichbar', () => {
 		expectErrorCodes(`f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[GreaterInteger(1)] => 0
 		[5] => 1
 	2`, [ErrorCode.unreachableBranch]);

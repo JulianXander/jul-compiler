@@ -53,7 +53,7 @@ Abwägung:
 
 ```jul
 parseCard = (text: Text) :> Card =>
-	?(text)
+	text ?
 		(json: JsonText) => …
 		() => todo(§andere Formate§)
 ```

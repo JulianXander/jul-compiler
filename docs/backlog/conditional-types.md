@@ -17,7 +17,7 @@ Eingabe, aus einem Tuple wird nie ein Skalar.
 add = native(
 	(...args: List(Rational))
 		->
-			:?(TypeOf(args))
+			TypeOf(args) :?
 				[List(Integer)] => Add(TypeOf(args))
 				() => Rational
 	§js … §
@@ -25,7 +25,7 @@ add = native(
 multiply = native(
 	(...args: List(Rational))
 		->
-			:?(TypeOf(args))
+			TypeOf(args) :?
 				[List(Integer)] => Integer
 				() => Rational
 	§js … §
@@ -33,7 +33,7 @@ multiply = native(
 subtract = native(
 	(minuend: Rational subtrahend: Rational)
 		->
-			:?(TypeOf(minuend) TypeOf(subtrahend))
+			(TypeOf(minuend) TypeOf(subtrahend)) :?
 				[Integer Integer] => Integer
 				[Integer Fraction] => Fraction
 				[Fraction Integer] => Fraction
@@ -67,7 +67,7 @@ Wert zum Typ passt, hängt daran, dass die Implementierungen in `runtime.ts` nor
 
 ## Semantik
 
-`:?(Operanden)` bildet wie `?` eine Argumentkollektion aus **Typen** und prüft sie der Reihe
+`Operanden :?` bildet wie `?` eine Argumentkollektion aus **Typen** und prüft sie der Reihe
 nach gegen die Köpfe der Zweige. Pro Zweig gibt es drei Fälle:
 
 | Kollektion ↔ Kopf | Wirkung |
@@ -106,7 +106,7 @@ Das Ergebnis ist die Union der aufgenommenen Zweig-Ergebnisse.
    bewusst nicht in `or` absteigt.
 3. **Überlappungsregel wie oben?** Keine Wahl, sondern Voraussetzung für Korrektheit. Die
    einzige Alternative behandelt eine Überlappung wie „passt nicht“ und liefert dann falsche
-   Typen: `:?(Rational)` mit `[Integer] => Integer` und `() => Fraction` ergäbe `Fraction`,
+   Typen: `Rational :?` mit `[Integer] => Integer` und `() => Fraction` ergäbe `Fraction`,
    obwohl `5` ein Rational ist. Richtig bliebe es nur, wenn jeder catchAll von Hand die
    ganze Restmenge liefert. Die Korrektheit hinge dann an der Sorgfalt des Autors.
 4. **Wird nach einer Überlappung der Rest abgezogen?** Im MVP nicht. Für
@@ -136,7 +136,7 @@ Das Ergebnis ist die Union der aufgenommenen Zweig-Ergebnisse.
    lesbarer, und die Zweige helfen einem Aufrufer nicht. Den genauen Typ sieht er am Aufruf. So
    werden heute schon alle offenen Signaturen angezeigt (`getElement -> Any`,
    `setElement -> List(Any)`, der Hover löst per `resolvePlaceholders` auf).
-10. **Wie wird der Rumpf einer eigenen Funktion mit `-> :?(…)` geprüft?** Gegen
+10. **Wie wird der Rumpf einer eigenen Funktion mit `-> … :?` geprüft?** Gegen
     die Union aller Zweige, ohne zusätzlichen Code. Der Fall `functionLiteral` prüft den Rumpf
     schon heute gegen `resolvePlaceholders(deklariert)`. Der deklarierte Typ ist immer der
     Rückgabetyp, ein offener Platzhalter wird je Aufruf neu aufgelöst. `conditional`
@@ -155,7 +155,7 @@ Das Ergebnis ist die Union der aufgenommenen Zweig-Ergebnisse.
   zu weit sein, weil unerreichbare Zweige mitgezählt werden:
 
   ```jul
-  :?(Rational)
+  Rational :?
   	[Integer] => A
   	[Fraction] => B
   	() => C
@@ -179,14 +179,14 @@ Das Ergebnis ist die Union der aufgenommenen Zweig-Ergebnisse.
   gleich. Voraussetzung ist, dass dieses Auspacken für `conditional` die Union der `TypeOf`
   auflöst. Das muss lokal geschehen, nicht durch eine Änderung von `valueOf`, das bewusst nicht
   in `or` absteigt. Ohne diese Einschränkung würde der Wechsel die Bedeutung von
-  `T = :?(…)` ändern: aus dem einen Typwert `Or(Integer Fraction)` würde „`Integer` oder
+  `T = … :?` ändern: aus dem einen Typwert `Or(Integer Fraction)` würde „`Integer` oder
   `Fraction`“.
 
   B gehört deshalb mit dem Lockern von Frage 5 zusammen. Wer `:?` außerhalb des Rückgabetyps
   erlaubt, sollte vorher auf B wechseln, sonst entsteht Code, dessen Bedeutung sich später
   ändert.
 - **`:?` außerhalb des Rückgabetyps (optional):** Das betrifft etwa einen benannten Hilfstyp
-  `DifferenceType = (A: Type B: Type) => :?(A B) …` oder `T = :?(…)`. Solcher Code wird
+  `DifferenceType = (A: Type B: Type) => (A B) :? …` oder `T = … :?`. Solcher Code wird
   emittiert und braucht eine Runtime-Implementierung, einen Helfer neben `_branch`, der die
   Zweig-Köpfe per Teilmengenprüfung auf `RuntimeType` gegen die Operanden prüft. Zur Laufzeit
   sind die Operanden meist Singleton-Typen (`TypeOf(5)`), dann greift genau ein Zweig. Setzt
@@ -199,7 +199,7 @@ Das Ergebnis ist die Union der aufgenommenen Zweig-Ergebnisse.
   Elementtyp. Umgesetzt wird es in der eigenen Logik von `typeBranching`, nicht über das Narrowing
   von `?`.
 - **Diagnose für nicht abgedeckte Fälle (offene Frage):** Im MVP bleibt ein fehlender Treffer
-  still. Bekanntes Risiko ist der Teiltreffer: Ohne catchAll ergibt `(a: Rational) -> :?(TypeOf(a))`
+  still. Bekanntes Risiko ist der Teiltreffer: Ohne catchAll ergibt `(a: Rational) -> TypeOf(a) :?`
   mit nur `[Integer] => Integer` das Ergebnis `Integer`, denn die Überlappung wird aufgenommen und
   die Fraction-Werte fallen still heraus. Das ist ein falscher, plausibel aussehender Typ. Bei
   `native` fällt er erst zur Laufzeit auf. Optionen:

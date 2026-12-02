@@ -17,7 +17,7 @@ delay$ = (delayMs: Float value: Any) =>
 	tick$ = interval$(delayMs)
 	tick$.subscribe(
 		(tick = value) =>
-			?(tick)
+			tick ?
 				[2f] =>
 					tick$.complete()
 					result$.push(value)

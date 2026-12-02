@@ -1149,7 +1149,7 @@ function branchingStatementsToJs(
 			&& branch.params.singleFields[0]!.name.name !== discardName
 			? escapeReservedJsVariableName(branch.params.singleFields[0]!.name.name)
 			: undefined;
-		// Heißt der Parameter wie das Argument (?(x) (x: Text) => …), hat er schon den Wert, und
+		// Heißt der Parameter wie das Argument (x ? (x: Text) => …), hat er schon den Wert, und
 		// const x = x schlüge fehl.
 		const bindsArgument = !!parameterName && parameterName !== argumentJs;
 		if (test.kind === 'always') {
@@ -1180,7 +1180,7 @@ function branchingStatementsToJs(
  * über ein umschließendes Arrow genau einmal ausgewertet.
  */
 function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching, dispatch: BranchDispatch, indent: number): string {
-	// getBranchDispatch liefert nur für ?(x) mit genau einem Argument ohne Spread ein Ergebnis
+	// getBranchDispatch liefert nur für x ? mit genau einem Argument ohne Spread ein Ergebnis
 	const argument = (branching.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
 	const isReference = argument.type === 'reference';
 	const argumentJs = isReference

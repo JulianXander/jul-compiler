@@ -64,7 +64,7 @@ describe('Coverage', () => {
 	it('die Arme eines Branchings zählen einzeln', () => {
 		const coverage = coverageOf([
 			'f = (x: Integer) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[0] => §null§',
 			'\t§sonst§',
 			'a = f(1)',
@@ -75,7 +75,7 @@ describe('Coverage', () => {
 	it('ein unerreichbarer Arm fehlt im Branching', () => {
 		const coverage = coverageOf([
 			'f = (x: Integer) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[1] => 1',
 			'\t\t(t: Text) => 2',
 			'\t3',
@@ -86,7 +86,7 @@ describe('Coverage', () => {
 	it('der Rumpf eines unerreichbaren Arms ist kein Code', () => {
 		const coverage = coverageOf([
 			'f = (x: Integer) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[1] => 1',
 			'\t\t(t: Text) =>',
 			'\t\t\t2',
@@ -98,7 +98,7 @@ describe('Coverage', () => {
 	it('ein Tail-Call zählt Aufrufe, seine Arme jeden Durchlauf', () => {
 		const coverage = coverageOf([
 			'f = (n: Integer sum: Integer) =>',
-			'\t?(n)',
+			'\tn ?',
 			'\t\t[0] => sum',
 			'\tf(subtract(n 1) add(sum n))',
 			'result = f(3 0)',
@@ -130,7 +130,7 @@ describe('Coverage', () => {
 	it('die Zeile eines Arms zählt wie der Arm', () => {
 		const coverage = coverageOf([
 			'f = (x: Integer) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[0] => §null§',
 			'\t\t[1] =>',
 			'\t\t\t§eins§',

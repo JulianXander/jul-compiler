@@ -102,7 +102,7 @@
 	FiniteStream, delay$. JUL2800, JUL2900, JUL2901 und #ignore stehen schon in error-codes.md
 -branch-muster dürfen nur verlangen, was die runtime prüft: _branch prüft bei Stream nur
 	instanceof StreamClass, bei Funktionen nur typeof function (runtime.ts, case 'stream' und
-	'function' im getTypeError). ?(s) (x: Stream(Text)) => … (y: Stream(Integer)) => … nimmt zur
+	'function' im getTypeError). s ? (x: Stream(Text)) => … (y: Stream(Integer)) => … nimmt zur
 	laufzeit für jeden stream den ersten zweig, der checker verengt aber auf Stream(Text) und hält
 	den zweiten für erreichbar. funktionen genauso: der emitter schreibt für jeden funktionstyp nur
 	_Function, die runtime kennt den rückgabetyp nie und bei nativen funktionen auch die parameter
@@ -111,7 +111,7 @@
 	 eingangstyp im mustertyp enthalten ist, sonst fehler. laufzeitprojektion: jeder stream wird
 	 zu "irgendein stream" (ohne ValueType und FiniteStream), jede funktion zu "irgendeine
 	 funktion", rekursiv durch dictionary-felder, tupel, listen und Or
-	-erlaubt: ?(text) (fixedText: Text) … (textStream: Stream(Text)) bei Or(Text Stream(Text)),
+	-erlaubt: text ? (fixedText: Text) … (textStream: Stream(Text)) bei Or(Text Stream(Text)),
 	 ein alias wie PlayerInputSource (yugioh, feld mit funktionstyp) bei einem eingang, der ihn
 	 schon garantiert, FiniteStream bei einem schon endlichen eingang
 	-fehler: Stream(Text) neben Stream(Integer), zwei dictionary-muster, die sich nur in der
@@ -125,12 +125,12 @@
 	-kosten je zweig: projektion, schnitt, getTypeError. vorher und nachher messen, branching ist
 	 in yugioh häufig
 -branch verengung auch für benannte argumente
-	-getWrittenArguments liefert nur bei args.type === 'list', bei ?(a = someVar) ist es
+	-getWrittenArguments liefert nur bei args.type === 'list', bei (a = someVar) ? ist es
 	 'dictionary' und es wird gar nicht verengt
-	-verifiziert: f = (someVar: Or(Text Integer)) => ?(v = someVar) (v: Integer) => g(someVar)
+	-verifiziert: f = (someVar: Or(Text Integer)) => (v = someVar) ? (v: Integer) => g(someVar)
 	 meldet "Can not assign Text to Integer", obwohl v: Integer bereits geprüft hat
-	-sicher (keine falschen freigaben), aber ?(a = 4 b = 6) ist laut sprachregel
-	 (?, Argumentliste, Zielzustand) zu ?(4 6) gleichwertig
+	-sicher (keine falschen freigaben), aber (a = 4 b = 6) ? ist laut sprachregel
+	 (?, Argumentliste, Zielzustand) zu (4 6) ? gleichwertig
 -paramsTypeIsNotCollection erkennt and-typen nicht
 	-isDefinitelyNotCollectionType lässt 'and' bewusst durch, weil ein disjunkter schnitt zu
 	 Never normalisiert und dort nichts gemeldet werden darf
@@ -141,7 +141,7 @@
 -branching constant folding: zweig auswählen statt union, wenn der gebranchte wert feststeht
 	-feststehend <=> singleton type: integerLiteral, textLiteral, booleanLiteral, floatLiteral, typeOf
 	-die info liegt vor: x = 5 hat den typ 5, T = Integer hat den typ TypeOf(Integer)
-	-x = 5 gefolgt von ?(x) [1] => a; [5] => b liefert heute Or(a b) statt b
+	-x = 5 gefolgt von x ? [1] => a; [5] => b liefert heute Or(a b) statt b
 	-erster treffer gewinnt, so wie _branch zur laufzeit
 	-nur falten wenn das matching entscheidbar ist, sonst weiter union.
 	 "nicht entscheidbar" darf nie zu "passt nicht" werden

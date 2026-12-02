@@ -92,7 +92,7 @@ function checkInput(files: { [path: string]: string; }, request: WorkerRequest):
 
 function getPositionProblem(error: CompilerError, rows: string[]): string | undefined {
 	const { startRowIndex, startColumnIndex, endRowIndex, endColumnIndex } = error;
-	// Ein Ende darf am Anfang der Zeile hinter der Datei stehen (Ende ist exklusiv, z.B. bei `?()`)
+	// Ein Ende darf am Anfang der Zeile hinter der Datei stehen (Ende ist exklusiv, z.B. bei `() ?`)
 	const endsAfterFile = endRowIndex === rows.length && endColumnIndex === 0;
 	if (startRowIndex < 0 || startRowIndex >= rows.length || (endRowIndex >= rows.length && !endsAfterFile)) {
 		return 'Zeile außerhalb der Datei';

@@ -7,7 +7,7 @@ Alle drei Schritte sind umgesetzt, Schritt 3 nach Variante B mit `getCurrentValu
 
 `Error` ist ein eigener eingebauter Typ (`julType: 'error'`), kein Record. Er ist nominal: Zur
 Laufzeit prüft `_isOfType` mit `instanceof Error`, ein Record `[message = §x§]` ist kein Error.
-Darauf beruht die Verengung `?(x) [Error] => …`, die `Error` sauber aus `Or(GameState Error)`
+Darauf beruht die Verengung `x ? [Error] => …`, die `Error` sauber aus `Or(GameState Error)`
 herausnimmt.
 
 Sein einziges Feld `message` steht nirgends im Quelltext:
@@ -228,7 +228,7 @@ Der Kommentar über `Stream` in der core-lib wird auf den tatsächlichen Stand k
 
 - **`Error = And(nativeValue(§_ErrorInstance§) [message: Text])`**, ein Schnitt aus nominalem
   Kern und Record. Go to Definition ginge sofort, weil die Feldsuche `and` schon folgt. Aber die
-  Verengung `?(x) [Error]` müsste einen Schnitt abziehen, der Rest wäre etwas wie
+  Verengung `x ? [Error]` müsste einen Schnitt abziehen, der Rest wäre etwas wie
   `And(Or(GameState Error) Not(And(…)))`, und ob die Typalgebra das überall zu `GameState`
   vereinfacht, ist offen. Außerdem ist der Record geschlossen, ein JS-Error hat aber eigene Felder
   (`stack` in V8). Die Laufzeitprüfung bräuchte doch wieder eine Sonderregel.
@@ -281,6 +281,6 @@ Der Kommentar über `Stream` in der core-lib wird auf den tatsächlichen Stand k
   Test“ zuerst rot.
 - Hover auf `message` zeigt den Doku-Kommentar, Referenzen finden die Verwendungen.
 - Checker: `x/message` bleibt `Text` bzw. `Or([] Text)` bei `Or(Record Error)`. Die Verengung
-  `?(x) [Error]` ist unverändert, abgedeckt durch die bestehenden Tests und den Checker-Snapshot.
+  `x ? [Error]` ist unverändert, abgedeckt durch die bestehenden Tests und den Checker-Snapshot.
 - `initCoreLib` wirft bei `Fields`, das kein Record-Typ-Literal ist.
 - Bench vor und nach jedem Schritt (Typalgebra und Checker).

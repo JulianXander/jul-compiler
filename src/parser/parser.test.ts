@@ -506,7 +506,7 @@ describe('Parser', () => {
 	});
 	//#endregion Einrückung
 		it('branching-error', () => {
-			expectParse('_ = ?(4)\n\t[4] =>\n\t\tlog(\n\t\t\t4)', {
+			expectParse('_ = 4 ?\n\t[4] =>\n\t\tlog(\n\t\t\t4)', {
 				errors: [
 					{
 						code: ErrorCode.closingBracketNotOnOwnLine,
@@ -520,7 +520,7 @@ describe('Parser', () => {
 			});
 		});
 	it('branching-without-branches-is-error', () => {
-		expectParse('f = (value: Integer) =>\n\t?(value)', {
+		expectParse('f = (value: Integer) =>\n\tvalue ?', {
 			errors: [
 				{
 					code: ErrorCode.branchingHasNoBranches,
@@ -1128,7 +1128,7 @@ describe('Mehrzeiliger Funktionskopf', () => {
 	//#endregion gültig: ohne Rumpf
 	//#region gültig: Typen, die den Block brauchen
 	it('G10 Branching als Rückgabetyp', () => {
-		expectMultilineHead('f = (a: Integer)\n\t->\n\t\t?(a)\n\t\t\t[Integer] => Integer\n\t\t\t() => Text\n\t=> a', {
+		expectMultilineHead('f = (a: Integer)\n\t->\n\t\ta ?\n\t\t\t[Integer] => Integer\n\t\t\t() => Text\n\t=> a', {
 			check: expression => {
 				const value = definedValue(expression) as ParseFunctionLiteral;
 				expect(value.type).to.equal('functionLiteral');
@@ -1156,7 +1156,7 @@ describe('Mehrzeiliger Funktionskopf', () => {
 	//#region gültig: bedingter Typ im Typblock
 	// Der Knoten typeBranching ist unabhängig von branching (G10 bleibt branching).
 	it('PA1 bedingter Typ im Typblock', () => {
-		expectMultilineHead('F = (a: Integer)\n\t->\n\t\t:?(TypeOf(a))\n\t\t\t[Integer] => Integer\n\t\t\t() => Text', {
+		expectMultilineHead('F = (a: Integer)\n\t->\n\t\tTypeOf(a) :?\n\t\t\t[Integer] => Integer\n\t\t\t() => Text', {
 			check: expression => {
 				const value = definedValue(expression) as ParseFunctionTypeLiteral;
 				expect(value.type).to.equal('functionTypeLiteral');
@@ -1168,7 +1168,7 @@ describe('Mehrzeiliger Funktionskopf', () => {
 		});
 	});
 	it('PA2 bedingter Typ mit zwei Operanden', () => {
-		expectMultilineHead('F = (a: Integer b: Integer)\n\t->\n\t\t:?(TypeOf(a) TypeOf(b))\n\t\t\t[Integer Integer] => Integer', {
+		expectMultilineHead('F = (a: Integer b: Integer)\n\t->\n\t\t(TypeOf(a) TypeOf(b)) :?\n\t\t\t[Integer Integer] => Integer', {
 			check: expression => {
 				const value = definedValue(expression) as ParseFunctionTypeLiteral;
 				const returnType = value.returnType as unknown as TypeBranchingShape;
@@ -1179,7 +1179,7 @@ describe('Mehrzeiliger Funktionskopf', () => {
 		});
 	});
 	it('PA3 bedingter Typ im Funktionskopf von native', () => {
-		expectMultilineHead('f = native(\n\t(a: Integer)\n\t\t->\n\t\t\t:?(TypeOf(a))\n\t\t\t\t[Integer] => Integer\n\t\t\t\t() => Text\n\tjs§\n\t\t(a) => a\n\t§\n)', {
+		expectMultilineHead('f = native(\n\t(a: Integer)\n\t\t->\n\t\t\tTypeOf(a) :?\n\t\t\t\t[Integer] => Integer\n\t\t\t\t() => Text\n\tjs§\n\t\t(a) => a\n\t§\n)', {
 			check: expression => {
 				const call = definedValue(expression) as ParseFunctionCall;
 				expect(call.type).to.equal('functionCall');
@@ -1200,8 +1200,8 @@ describe('Mehrzeiliger Funktionskopf', () => {
 		});
 	});
 	it('G14 Branching-Zweig mit Pfeilzeilen', () => {
-		expectMultilineHead('x = ?(1)\n\t[Integer]\n\t\t-> Integer\n\t\t=> 1', {
-			equivalentTo: 'x = ?(1)\n\t[Integer] -> Integer => 1',
+		expectMultilineHead('x = 1 ?\n\t[Integer]\n\t\t-> Integer\n\t\t=> 1', {
+			equivalentTo: 'x = 1 ?\n\t[Integer] -> Integer => 1',
 		});
 	});
 	//#endregion gültig: Typ-Parameter als Kopf
@@ -1318,17 +1318,17 @@ describe('Mehrzeiliger Funktionskopf', () => {
 		});
 	});
 	it('U4 Branching als Rückgabetyp in der Kopfzeile', () => {
-		expectMultilineHead('f = (a: Integer) -> ?(a)\n\t[Integer] => Integer', {
+		expectMultilineHead('f = (a: Integer) -> a ?\n\t[Integer] => Integer', {
 			errors: [{ code: ErrorCode.returnTypeRequiresBlock, row: 0 }],
 		});
 	});
 	it('U5 Branching als Rückgabetyp inline in der Pfeilzeile', () => {
-		expectMultilineHead('f = (a: Integer)\n\t-> ?(a)\n\t\t[Integer] => Integer\n\t=> a', {
+		expectMultilineHead('f = (a: Integer)\n\t-> a ?\n\t\t[Integer] => Integer\n\t=> a', {
 			errors: [{ code: ErrorCode.returnTypeRequiresBlock, row: 1 }],
 		});
 	});
 	it('U6 :? als Rückgabetyp in der Kopfzeile', () => {
-		expectMultilineHead('f = (a: Integer) -> :?(a)\n\t[Integer] => Integer', {
+		expectMultilineHead('f = (a: Integer) -> a :?\n\t[Integer] => Integer', {
 			errors: [{ code: ErrorCode.returnTypeRequiresBlock, row: 0 }],
 		});
 	});
@@ -1729,34 +1729,34 @@ describe('Mehrzeilige Klammerlisten', () => {
 		expectMultilineHead('add(...[\n\t1\n\t2\n\t3\n])');
 	});
 	it('Branching in der Aufrufzeile, Klammer in der Zweigzeile', () => {
-		expectMultilineHead('2.add(?(1)\n\t() => 1)', {
-			equivalentTo: '2.add(\n\t?(1)\n\t\t() => 1\n)',
+		expectMultilineHead('2.add(1 ?\n\t() => 1)', {
+			equivalentTo: '2.add(\n\t1 ?\n\t\t() => 1\n)',
 			errors: [{ code: ErrorCode.blockExpressionNotOnOwnLine, row: 0 }],
 		});
 	});
 	it('Branching in der Aufrufzeile, Klammer in eigener Zeile', () => {
-		expectMultilineHead('2.add(?(1)\n\t() => 1\n)', {
-			equivalentTo: '2.add(\n\t?(1)\n\t\t() => 1\n)',
+		expectMultilineHead('2.add(1 ?\n\t() => 1\n)', {
+			equivalentTo: '2.add(\n\t1 ?\n\t\t() => 1\n)',
 			errors: [{ code: ErrorCode.blockExpressionNotOnOwnLine, row: 0 }],
 		});
 	});
 	it('Branching in der Aufrufzeile, Zweig mit Blockrumpf, Klammer in der Rumpfzeile', () => {
-		expectMultilineHead('2.add(?(1)\n\t() =>\n\t\t1)', {
-			equivalentTo: '2.add(\n\t?(1)\n\t\t() =>\n\t\t\t1\n)',
+		expectMultilineHead('2.add(1 ?\n\t() =>\n\t\t1)', {
+			equivalentTo: '2.add(\n\t1 ?\n\t\t() =>\n\t\t\t1\n)',
 			errors: [{ code: ErrorCode.blockExpressionNotOnOwnLine, row: 0 }],
 		});
 	});
 	it('Branching in eigener Zeile, Klammer in der Zweigzeile', () => {
-		expectMultilineHead('2.add(\n\t?(1)\n\t\t() => 1)', {
-			equivalentTo: '2.add(\n\t?(1)\n\t\t() => 1\n)',
+		expectMultilineHead('2.add(\n\t1 ?\n\t\t() => 1)', {
+			equivalentTo: '2.add(\n\t1 ?\n\t\t() => 1\n)',
 			errors: [{ code: ErrorCode.closingBracketNotOnOwnLine, row: 2 }],
 		});
 	});
 	it('Branching in eigener Zeile bleibt fehlerfrei', () => {
-		expectMultilineHead('2.add(\n\t?(1)\n\t\t() => 1\n)');
+		expectMultilineHead('2.add(\n\t1 ?\n\t\t() => 1\n)');
 	});
 	it('Fehler liegt auf dem Branching-Kopf', () => {
-		const errors = parseCode('2.add(?(1)\n\t() => 1)', 'dummy.jul').syntax.errors;
+		const errors = parseCode('2.add(1 ?\n\t() => 1)', 'dummy.jul').syntax.errors;
 		expect(errors).to.deep.equal([
 			{
 				code: ErrorCode.blockExpressionNotOnOwnLine,
@@ -1764,7 +1764,7 @@ describe('Mehrzeilige Klammerlisten', () => {
 				startRowIndex: 0,
 				startColumnIndex: 6,
 				endRowIndex: 0,
-				endColumnIndex: 10,
+				endColumnIndex: 9,
 			},
 		]);
 	});
@@ -1946,58 +1946,166 @@ describe('Branching als Anweisung', () => {
 	};
 
 	it('der Rest hinter dem Branching wird sein letzter Branch', () => {
-		const branching = getSingleBranching('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\ty = 2\n\ty');
+		const branching = getSingleBranching('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\ty = 2\n\ty');
 		expect(branching.branches).to.have.length(2);
 		const rest = branching.branches[1] as ParseFunctionLiteral;
 		expect(rest.isRestOfBlock).to.equal(true);
 		expect(rest.body.map(expression => expression.type)).to.deep.equal(['definition', 'reference']);
 	});
 	it('das Branching umfasst den Rest', () => {
-		const branching = getSingleBranching('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\ty = 2\n\ty');
+		const branching = getSingleBranching('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\ty = 2\n\ty');
 		expect([branching.endRowIndex, branching.endColumnIndex]).to.deep.equal([4, 2]);
 	});
 	it('die Parameter des Rests liegen in Spalte 0 seiner ersten Zeile', () => {
-		const branching = getSingleBranching('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\ty = 2\n\ty');
+		const branching = getSingleBranching('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\ty = 2\n\ty');
 		const params = (branching.branches[1] as ParseFunctionLiteral).params;
 		expect([params.startRowIndex, params.startColumnIndex, params.endRowIndex, params.endColumnIndex]).to.deep.equal([3, 0, 3, 0]);
 	});
 	it('die Definitionen des Rests stehen in seiner Symboltabelle', () => {
-		const branching = getSingleBranching('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\ty = 2\n\ty');
+		const branching = getSingleBranching('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\ty = 2\n\ty');
 		expect(Object.keys((branching.branches[1] as ParseFunctionLiteral).symbols)).to.deep.equal(['y']);
 	});
 	it('ein Branching im Rest bekommt wieder den Rest dahinter', () => {
-		const branching = getSingleBranching('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\t?(x)\n\t\t[1] => 2\n\t3');
+		const branching = getSingleBranching('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\tx ?\n\t\t[1] => 2\n\t3');
 		const innerBranching = (branching.branches[1] as ParseFunctionLiteral).body[0] as ParseBranching;
 		expect(innerBranching.branches).to.have.length(2);
 		expect((innerBranching.branches[1] as ParseFunctionLiteral).isRestOfBlock).to.equal(true);
 	});
 	it('ein Branching am Ende des Rumpfs bekommt keinen Rest', () => {
-		const branching = getSingleBranching('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1');
+		const branching = getSingleBranching('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1');
 		expect(branching.branches).to.have.length(1);
 	});
 	it('ein zugewiesenes Branching bekommt keinen Rest', () => {
-		const functionLiteral = getFirstFunction('f = (x: Integer) =>\n\ty = ?(x)\n\t\t[0] => 1\n\t\t() => 2\n\ty');
+		const functionLiteral = getFirstFunction('f = (x: Integer) =>\n\ty = x ?\n\t\t[0] => 1\n\t\t() => 2\n\ty');
 		expect(functionLiteral.body).to.have.length(2);
 	});
 	it('catchAll in einem Branching als Anweisung', () => {
-		expectErrorStarts('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\t\t() => 2', []);
+		expectErrorStarts('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\t\t() => 2', []);
 	});
 	it('Branching als Anweisung auf oberster Ebene', () => {
-		expectErrorStarts('?(1)\n\t[1] => 2', [
+		expectErrorStarts('1 ?\n\t[1] => 2', [
 			[ErrorCode.statementBranchingAtTopLevel, 0, 0],
 		]);
 	});
-	it('_ = ?(…) auf oberster Ebene', () => {
-		expectErrorStarts('_ = ?(1)\n\t[1] => 2\n\t() => 3', []);
+	it('_ = … ? auf oberster Ebene', () => {
+		expectErrorStarts('_ = 1 ?\n\t[1] => 2\n\t() => 3', []);
 	});
 	it('Funktionsliteral als Anweisung mitten im Rumpf', () => {
-		expectErrorStarts('f = (x: Integer) =>\n\t?(x)\n\t\t[0] => 1\n\t[1] => 2\n\tx', [
+		expectErrorStarts('f = (x: Integer) =>\n\tx ?\n\t\t[0] => 1\n\t[1] => 2\n\tx', [
 			[ErrorCode.unusedFunctionLiteral, 3, 1],
 		]);
 	});
 	it('Funktionsliteral als letzter Ausdruck ist das Ergebnis', () => {
 		expectErrorStarts('f = (x: Integer) =>\n\tg = 1\n\t(y: Integer) => y', []);
 	});
+});
+
+/** Der Wert der ersten Definition, ohne Parserfehler. */
+function getFirstValue(code: string): ParseValueExpression | undefined {
+	const parsed = parseCode(code, 'dummy.jul');
+	expect(parsed.syntax.errors).to.deep.equal([]);
+	return (parsed.syntax.expressions![0] as ParseSingleDefinition).value;
+}
+
+/** Die Argumente vor dem ? sind dieselben wie die eines Aufrufs mit der Argumentliste callArguments. */
+const expectBranchingArguments = reportAtCaller((code: string, callArguments: string) => {
+	const branching = getFirstValue(code) as ParseBranching;
+	expect(branching.type).to.equal('branching');
+	const call = getFirstValue(`_ = f${callArguments}`) as ParseFunctionCall;
+	expect(stripIds(stripPositions(branching.args))).to.deep.equal(stripIds(stripPositions(call.arguments)));
+});
+
+/** Die Ids hängen von der Zahl der Knoten davor ab, ein Aufruf hat einen mehr. */
+function stripIds(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map(stripIds);
+	}
+	if (value && typeof value === 'object') {
+		return Object.fromEntries(Object.entries(value)
+			.filter(([key]) => key !== 'id')
+			.map(([key, child]) => [key, stripIds(child)]));
+	}
+	return value;
+}
+
+describe('Branching mit ? am Zeilenende', () => {
+	//#region Argumente
+	it('ein Ausdruck ohne Klammer ist genau ein Argument', () => {
+		expectBranchingArguments('_ = x ?\n\t() => 1', '(x)');
+	});
+	it('eine runde Klammer ist die Argumentliste', () => {
+		expectBranchingArguments('_ = (a b) ?\n\t() => 1', '(a b)');
+	});
+	it('eine eckige Klammer ist ein Argument', () => {
+		expectBranchingArguments('_ = [a b] ?\n\t() => 1', '([a b])');
+	});
+	it('eine leere runde Klammer ist keine Argumente', () => {
+		expectBranchingArguments('_ = () ?\n\t() => 1', '()');
+	});
+	it('Spread in der Argumentliste', () => {
+		expectBranchingArguments('_ = (...xs) ?\n\t() => 1', '(...xs)');
+	});
+	it('benannte Argumente', () => {
+		expectBranchingArguments('_ = (a = 1 b = 2) ?\n\t() => 1', '(a = 1 b = 2)');
+	});
+	it('eine Aufrufkette ist ein Argument', () => {
+		expectBranchingArguments('_ = xs.filter(f).length() ?\n\t() => 1', '(xs.filter(f).length())');
+	});
+	it('ein Argument über mehrere Zeilen endet mit ) ?', () => {
+		expectBranchingArguments('_ = and(\n\ta\n\tb\n) ?\n\t() => 1', '(and(a b))');
+	});
+	//#endregion Argumente
+	//#region Reichweite
+	it('das ? reicht bis zum =', () => {
+		expect(getFirstValue('a = b.c() ?\n\t() => 1')?.type).to.equal('branching');
+	});
+	it('das ? reicht bis zum =>', () => {
+		const functionLiteral = getFirstValue('f = (x: Integer) => x ?\n\t() => 1') as ParseFunctionLiteral;
+		expect(functionLiteral.body.map(expression => expression.type)).to.deep.equal(['branching']);
+	});
+	it('das ? reicht bis zum : eines Typguards', () => {
+		const parsed = parseCode('T = [\n\ta: TypeOf(x) :?\n\t\t[Integer] => Integer\n]', 'dummy.jul');
+		const field = ((parsed.syntax.expressions![0] as ParseSingleDefinition).value as ParseDictionaryTypeLiteral).fields[0] as ParseSingleDictionaryTypeField;
+		expect(field.typeGuard?.type).to.equal('typeBranching');
+	});
+	it('Typ-Branching mit :? am Zeilenende', () => {
+		const functionLiteral = getFirstValue('f = (x: Integer)\n\t->\n\t\tTypeOf(x) :?\n\t\t\t[1] => 2\n\t=> x') as ParseFunctionLiteral;
+		expect(functionLiteral.returnType?.type).to.equal('typeBranching');
+	});
+	it('das ? eines optionalen Felds bleibt beim Feld', () => {
+		expectErrorStarts('T = [b?: Integer]', []);
+	});
+	//#endregion Reichweite
+	//#region Fehler
+	it('? vor den Argumenten', () => {
+		expectErrorStarts('_ = ?(x)\n\t() => 1', [
+			[ErrorCode.prefixBranching, 0, 4],
+		]);
+	});
+	it(':? vor den Argumenten', () => {
+		expectErrorStarts('f = (x: Integer)\n\t->\n\t\t:?(TypeOf(x))\n\t\t\t[1] => 2\n\t=> x', [
+			[ErrorCode.prefixBranching, 2, 2],
+		]);
+	});
+	it('? ohne Leerzeichen davor', () => {
+		expectErrorStarts('_ = x?\n\t() => 1', [
+			[ErrorCode.operatorSpacing, 0, 5],
+		]);
+	});
+	it('? mitten in der Zeile', () => {
+		expectErrorStarts('_ = x ? y', [
+			[ErrorCode.branchingNotAtEndOfRow, 0, 6],
+		]);
+	});
+	it('? hinter einer mehrzeiligen Aufrufkette', () => {
+		expectErrorStarts('_ = xs\n\t.filter(f)\n\t.length() ?\n\t() => 1', [
+			[ErrorCode.branchingAfterMultilineChain, 2, 11],
+		]);
+	});
+	it('? hinter einem mehrzeiligen Argument einer Kette', () => {
+		expectErrorStarts('_ = xs.filter(\n\tf\n) ?\n\t() => 1', []);
+	});
+	//#endregion Fehler
 });
 
 describe('_', () => {
@@ -2122,12 +2230,12 @@ describe('Leerzeichen um Pfeile', () => {
 		expect(functionLiteral.body.map(expression => expression.type)).to.deep.equal(['integer']);
 	});
 	it('fehlendes Leerzeichen vor => im Branching', () => {
-		expectErrorStarts('x = ?(1)\n\t[1]=> 2', [
+		expectErrorStarts('x = 1 ?\n\t[1]=> 2', [
 			[ErrorCode.operatorSpacing, 1, 4],
 		]);
 	});
 	it('fehlendes Leerzeichen nach => im Branching', () => {
-		expectErrorStarts('x = ?(1)\n\t[1] =>2', [
+		expectErrorStarts('x = 1 ?\n\t[1] =>2', [
 			[ErrorCode.operatorSpacing, 1, 4],
 		]);
 	});
@@ -2309,8 +2417,8 @@ describe('Mehrzeilige Aufrufkette', () => {
 		});
 	});
 	it('Rumpf eines Branchs', () => {
-		expectChain('f = (v) =>\n\t?(v)\n\t\t(a: Integer) => a\n\t\t\t.add(1)\n\t\t(a: Text) => a', {
-			equivalentTo: 'f = (v) =>\n\t?(v)\n\t\t(a: Integer) => a.add(1)\n\t\t(a: Text) => a',
+		expectChain('f = (v) =>\n\tv ?\n\t\t(a: Integer) => a\n\t\t\t.add(1)\n\t\t(a: Text) => a', {
+			equivalentTo: 'f = (v) =>\n\tv ?\n\t\t(a: Integer) => a.add(1)\n\t\t(a: Text) => a',
 		});
 	});
 	it('in einer einzeiligen Argumentliste', () => {
@@ -2379,12 +2487,12 @@ describe('Mehrzeilige Aufrufkette', () => {
 		});
 	});
 	it('Glied unter einem Branching', () => {
-		expectChain('f = (v) =>\n\t?(v)\n\t\t.add(1)\n\t\t(a: Integer) => a', {
+		expectChain('f = (v) =>\n\tv ?\n\t\t.add(1)\n\t\t(a: Integer) => a', {
 			errors: [[ErrorCode.chainLinkWithoutExpression, 2, 2]],
 		});
 	});
 	it('Glied flacher als der Ausdruck darüber', () => {
-		expectChain('f = (v) =>\n\t?(v)\n\t\t(a: Integer) =>\n\t\t\ta\n\t\t.add(1)', {
+		expectChain('f = (v) =>\n\tv ?\n\t\t(a: Integer) =>\n\t\t\ta\n\t\t.add(1)', {
 			errors: [[ErrorCode.chainLinkWithoutExpression, 4, 2]],
 		});
 	});

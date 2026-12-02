@@ -1299,7 +1299,7 @@ export function createCompileTimeWithElementAtType(
 }
 
 /**
- * Bedingter Typ `:?(Operanden)`: die Union der Ergebnisse der Zweige, deren Kopf die Kollektion
+ * Bedingter Typ `(Operanden) :?`: die Union der Ergebnisse der Zweige, deren Kopf die Kollektion
  * der Operanden trifft. Entsteht nur, solange ein Operand noch Platzhalter enthält - sonst wird
  * sofort ausgewertet (createConditionalType im Checker). Die Operanden sind Wertemengen, keine
  * Typwerte, genauso Kopf und Ergebnis jedes Zweigs.

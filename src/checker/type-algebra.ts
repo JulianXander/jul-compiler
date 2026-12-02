@@ -3230,7 +3230,7 @@ function isOpenHead(head: CompileTimeType): boolean {
 }
 
 /**
- * `:?(Operanden)`: prüft die Kollektion der Operanden der Reihe nach gegen die Köpfe der Zweige.
+ * `(Operanden) :?`: prüft die Kollektion der Operanden der Reihe nach gegen die Köpfe der Zweige.
  * Teilmenge: Ergebnis aufnehmen, fertig. Disjunkt: Zweig überspringen. Überlappend: Ergebnis
  * aufnehmen, weiter mit dem nächsten Zweig. Das Ergebnis ist die Union der aufgenommenen
  * Ergebnisse, ohne Treffer also Never.
@@ -5900,7 +5900,7 @@ function isTypeAssignableByStructure(
 			// Nur als Schlüssel sinnvoll, nie als Zieltyp einer Zuweisung.
 			return { assignable: undefined };
 		// Nur dieselbe Herkunft beweist etwas (oben bei der Quelle). Ein beliebiger Text verlangt eine
-		// Verengung, etwa mit hasField oder ?(x) [KeyOf(d)]. Die Schlüssel eines Record-Typs sind kein
+		// Verengung, etwa mit hasField oder x ? [KeyOf(d)]. Die Schlüssel eines Record-Typs sind kein
 		// keyOf, sondern die Union seiner Feldnamen (getKeyOfFromType).
 		case 'keyOf':
 			break;
@@ -6659,10 +6659,13 @@ export function typeToString(type: CompileTimeType, indent: number, depth: numbe
 		case 'tuple':
 			return arrayTypeToString(type.ElementTypes, indent, depth + 1, suppressAlias);
 		case 'conditional': {
-			const operands = type.Operands.map(operand => typeToString(operand, indent, depth + 1, suppressAlias)).join(' ');
+			const operands = type.Operands.map(operand => typeToString(operand, indent, depth + 1, suppressAlias));
 			const branches = type.Branches.map(branch =>
 				`${typeToString(branch.Head, indent, depth + 1, suppressAlias)} => ${typeToString(branch.Result, indent, depth + 1, suppressAlias)}`);
-			return `:?(${operands}) [${branches.join(', ')}]`;
+			const head = operands.length === 1
+				? operands[0]
+				: `(${operands.join(' ')})`;
+			return `${head} :? [${branches.join(', ')}]`;
 		}
 		case 'withElementAt':
 			return `WithElementAt(${typeToString(type.Source, indent, depth + 1, suppressAlias)} ${typeToString(type.Index, indent, depth + 1, suppressAlias)} ${typeToString(type.Value, indent, depth + 1, suppressAlias)})`;

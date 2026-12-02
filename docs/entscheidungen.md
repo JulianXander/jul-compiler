@@ -10,6 +10,28 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Branching: `?` am Zeilenende hinter den Argumenten
+
+- **02.12.2026, angenommen** (umgesetzt).
+- **Idee:** `x ?` statt `?(x)`, ohne das frühere Auto-Spread. Vor dem `?` steht eine Argumentliste,
+  ein einzelner Ausdruck braucht keine Klammer: `x ?` ist ein Argument, `(a b) ?` sind zwei, `[a b] ?`
+  ist eines, eine Liste. Ebenso `TypeOf(x) :?`. Das `?` steht mit einem Leerzeichen davor am
+  Zeilenende und greift nach links bis zum `=`, `=>` oder `:` davor, sonst über die ganze Zeile. Hinter
+  einer Aufrufkette mit Gliedern in Folgezeilen ist es verboten (JUL1123).
+- **Begründung:**
+  - In yugioh haben 2113 von 2114 Branchings genau ein Argument. Der Normalfall wird kürzer und
+    kommt ohne Klammer aus.
+  - Man liest in Datenrichtung, und das `?` am Zeilenende leitet die Branches ein wie `=>` den Rumpf.
+  - Das Problem des alten `x ?` war das Auto-Spread, nicht die Stellung: Ob `x` eine
+    Argumentkollektion ist, entschied der Laufzeitwert. Jetzt entscheidet die Klammerart, an der
+    Stelle und vor der Laufzeit.
+  - Die Einwände gegen `(x) ?` (Eintrag darunter) gelten für `(a b) ?` weiter, betreffen aber nur die
+    Fälle mit mehreren Argumenten: in yugioh einen, in der core-lib drei Typ-Branchings.
+- **Verworfen dabei:** Mehrere Werte nur als Tupel (`[a b] ?`). Eindeutig, aber die Köpfe würden zu
+  `[[Deck Deck AgentKind AgentKind]]`.
+- **Umstellung:** `scripts/migrate-branching-postfix.mjs`. Die alte Schreibweise wird weiter gelesen
+  und gemeldet (JUL1121).
+
 ## Branching mit nachgestelltem Fragezeichen: `(x) ?`
 
 - **02.12.2026, verworfen** (nicht gebaut).
@@ -18,8 +40,8 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
   Datenrichtung, erst den Wert, dann die Fallunterscheidung. Die Zeile hätte dieselbe Form wie
   Funktionsliteral `(a b) => …` und Destructuring `(a b) = …`: Klammer, Operator, Rest. Das `?` stünde
   am Zeilenende direkt vor den Branches und würde sie einleiten wie `=>` den Rumpf, statt durch die
-  Argumentliste von ihnen getrennt zu sein. Auto-Spread
-  käme damit nicht zurück, die Argumentliste stünde ausdrücklich da.
+  Argumentliste von ihnen getrennt zu sein. Auto-Spread käme damit nicht zurück, die Argumentliste
+  stünde ausdrücklich da.
 - **Begründung:**
   - Gleiche Form, entgegengesetzte Bedeutung: In `(a b) =>` und `(a b) =` ist die Klammer ein Muster
     und legt `a` und `b` neu an. In `(a b) ?` wäre sie eine Argumentliste, die vorhandene `a` und `b`
@@ -35,11 +57,11 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
     Parser müsste weiter vorausschauen, Fehlermeldungen würden ungenauer.
   - Mit `?` vorne sieht man schon am ersten Zeichen, dass verzweigt wird. Verschachtelte Branchings
     haben ihr `?` in derselben Spalte wie ihre Einrückung, statt am Ende unterschiedlich langer Zeilen.
-- **Stattdessen:** `?(…)` bleibt. Wer einen langen Ausdruck in Datenrichtung lesen will, legt ihn
-  vorher in eine Variable: `isLarge = value.greaterInteger(2)`, dann `?(isLarge)`.
-- **Nebenbefund:** Benannte Argumente im Branching (`?(a = 4 b = 6)`) nutzt in yugioh keines der rund
-  2100 Branchings. Sie bleiben erlaubt, weil `?(…)` dieselbe Argumentkollektion bildet wie `f(…)` und
-  ein Verbot eine Sonderregel wäre.
+- **Stattdessen:** Zunächst blieb `?(…)`. Noch am selben Tag ersetzt durch `x ?` mit `(a b) ?` nur
+  für mehrere Argumente (Eintrag darüber): Dort trifft der Einwand nur die seltenen Fälle.
+- **Nebenbefund:** Benannte Argumente im Branching (`(a = 4 b = 6) ?`) nutzt in yugioh keines der rund
+  2100 Branchings. Sie bleiben erlaubt, weil die Argumentliste dieselbe Argumentkollektion bildet wie
+  bei `f(…)` und ein Verbot eine Sonderregel wäre.
 
 ## Gefaltete Werte emittieren
 

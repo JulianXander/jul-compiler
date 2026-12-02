@@ -101,25 +101,25 @@ function valueToText(value: unknown): string {
 }
 
 /**
- * f = (x: T) => ?(x) mit den branches, eingerückt: ein branch (mit =>) unter dem ?, der Rest daneben
+ * f = (x: T) => x ? mit den branches, eingerückt: ein branch (mit =>) unter dem ?, der Rest daneben
  */
 function getBranchingCode(type: string, branches: string): string {
 	return `T = ${type}
 f = (x: T) =>
-	?(x)
+	x ?
 ${branches.split('\n').map(line => line.includes(' => ') ? `\t\t${line}` : `\t${line}`).join('\n')}`;
 }
 
 /**
  * Dieselben branches mit Selbstaufruf in Tail-Position, damit der Emitter f als Schleife mit if-Kette
- * ausgibt (tailExpressionToJs) statt als ?:-Kette: Jeder Wert v wird zu ?(n) [0] => f(x 1), darunter v.
+ * ausgibt (tailExpressionToJs) statt als ?:-Kette: Jeder Wert v wird zu n ? [0] => f(x 1), darunter v.
  * f(value 0) läuft damit genau ein zweites Mal durch die if-Kette über x und liefert dann v.
  */
 function getTailCode(type: string, branches: string): string {
-	const tailCall = (indent: string): string => `${indent}?(n)\n${indent}\t[0] => f(x 1)\n`;
+	const tailCall = (indent: string): string => `${indent}n ?\n${indent}\t[0] => f(x 1)\n`;
 	return `T = ${type}
 f = (x: T n: Integer) =>
-	?(x)
+	x ?
 ${branches.split('\n').map(line => {
 		const arrowIndex = line.indexOf(' => ');
 		return arrowIndex < 0
@@ -135,7 +135,7 @@ ${branches.split('\n').map(line => {
 function getExpressionCode(type: string, branches: string): string {
 	return `T = ${type}
 f = (x: T) =>
-	result = ?(x)
+	result = x ?
 ${branches.split('\n').map(line => line.includes(' => ') ? `\t\t${line}` : `\t\t() => ${line}`).join('\n')}
 	result`;
 }

@@ -110,7 +110,7 @@ describe('Emitter', () => {
 	}`);
 	});
 	it('branching', () => {
-		expectEmit('_ = ?(4)\n\t(a) => log(a)\n\t(b) => log(b)', `_branch(
+		expectEmit('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', `_branch(
 	[4],
 	_createFunction(
 		(a) => {
@@ -225,7 +225,7 @@ const expectBranchingFallback = reportAtCaller((code: string) => {
 describe('Emitter branching mit Typinformation', () => {
 	it('Empty gegen komplexen Typ wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] [a: Integer b: Text])) =>
-	?(x)
+	x ?
 		[[a: Integer b: Text]] => 1
 	2`, `
 		if (x !== undefined) {
@@ -235,7 +235,7 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('verschiedene Laufzeitarten werden mit typeof und Array.isArray unterschieden', () => {
 		expectBranchingEmit(`f = (x: Or(Text List(Integer) [name: Text])) =>
-	?(x)
+	x ?
 		[Text] => 1
 		[List(Integer)] => 2
 	3`, `
@@ -249,7 +249,7 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('Literal-Kopf wird zu Gleichheitsvergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[1] => 1
 	2`, `
 		if (x === 1) {
@@ -259,7 +259,7 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('Branch mit Parameter bekommt das Argument direkt', () => {
 		expectBranchingEmit(`f = (x: Or([] Text)) =>
-	?(x)
+	x ?
 		(t: Text) => t
 	§leer§`, `
 		if (x !== undefined) {
@@ -270,14 +270,14 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('erster Branch deckt alles ab: kein Test, keine weiteren Branches', () => {
 		expectBranchingEmit(`f = (x: Text) =>
-	?(x)
+	x ?
 		[Text] => 1
 	2`, `
 		return 1`);
 	});
 	it('nicht erschöpfend: nach dem letzten Test folgt _noBranchMatched', () => {
 		expectBranchingEmit(`f = (x: Or(Text Integer)) =>
-	?(x)
+	x ?
 		[Text] => 1`, `
 		if (typeof x === 'string') {
 			return 1
@@ -286,7 +286,7 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('letzter Literal-Branch fängt den Rest: Aufruf ohne Test statt offenem Zweig', () => {
 		expectBranchingEmit(`f = (x: Or(§a§ §b§)) =>
-	?(x)
+	x ?
 		[§a§] => 1
 		[§b§] => 2`, `
 		if (x === 'a') {
@@ -296,7 +296,7 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('Branch, der keinen der noch möglichen Werte fängt, entfällt', () => {
 		expectBranchingEmit(`f = (x: Or([] §a§)) =>
-	?(x)
+	x ?
 		[§a§] => 1
 		[Text] => 2
 	3`, `
@@ -307,7 +307,7 @@ describe('Emitter branching mit Typinformation', () => {
 	});
 	it('unterscheidendes Feld wird direkt verglichen', () => {
 		expectBranchingEmit(`f = (x: Or([kind: §circle§ radius: Float] [kind: §rect§ width: Float])) =>
-	?(x)
+	x ?
 		[[kind: §circle§ radius: Float]] => 1
 	2`, `
 		if (x?.['kind'] === 'circle') {
@@ -318,7 +318,7 @@ describe('Emitter branching mit Typinformation', () => {
 	// position-driver in yugioh: undefined?.['type'] ist undefined, Empty wird also sicher verfehlt
 	it('unterscheidendes Feld neben Empty', () => {
 		expectBranchingEmit(`f = (x: Or([] [type: §pass§] [type: §attack§ id: Integer])) =>
-	?(x)
+	x ?
 		[[type: §pass§]] => 1
 	2`, `
 		if (x?.['type'] === 'pass') {
@@ -329,7 +329,7 @@ describe('Emitter branching mit Typinformation', () => {
 	// blackwing in yugioh: Der Kopf ist eine Union von Records, das Feld wird mit mehreren Werten verglichen
 	it('unterscheidendes Feld bei Union von Records als Kopf', () => {
 		expectBranchingEmit(`f = (x: Or([type: §a§] [type: §b§ id: Integer] [type: §c§])) =>
-	?(x)
+	x ?
 		[Or([type: §a§] [type: §b§ id: Integer])] => 1
 	2`, `
 		if (x?.['type'] === 'a' || x?.['type'] === 'b') {
@@ -340,7 +340,7 @@ describe('Emitter branching mit Typinformation', () => {
 	// scripted-ai in yugioh
 	it('unterscheidendes Feld bei Not(Union von Records) neben Empty', () => {
 		expectBranchingEmit(`f = (x: Or([] [type: §a§] [type: §b§] [type: §c§])) =>
-	?(x)
+	x ?
 		[Not(Or([type: §a§] [type: §b§]))] => 1
 	2`, `
 		if (!(x?.['type'] === 'a' || x?.['type'] === 'b')) {
@@ -351,7 +351,7 @@ describe('Emitter branching mit Typinformation', () => {
 	// CardActionUiEvent in yugioh: Ein Record fasst mehrere Werte des Tag-Felds zusammen.
 	it('unterscheidendes Feld mit Union aus Literalen', () => {
 		expectBranchingEmit(`f = (x: Or([event: Or(§a§ §b§)] [event: §c§ id: Integer] [event: Or(§d§ §e§)])) =>
-	?(x)
+	x ?
 		[Or([event: Or(§a§ §b§)] [event: §c§ id: Integer])] => 1
 	2`, `
 		if (x?.['event'] === 'a' || x?.['event'] === 'b' || x?.['event'] === 'c') {
@@ -362,28 +362,28 @@ describe('Emitter branching mit Typinformation', () => {
 	// Das Glied mit event §b§ oder §c§ liegt nur zum Teil im Kopf, das Feld entscheidet nicht.
 	it('Rückfall: Feldwerte eines Glieds nur zum Teil im Kopf', () => {
 		expectBranchingFallback(`f = (x: Or([event: §a§] [event: Or(§b§ §c§)])) =>
-	?(x)
+	x ?
 		[Or([event: §a§] [event: §b§])] => 1
 	2`);
 	});
 	// Das Glied mit type §a§ erfüllt den Kopf nicht sicher (id könnte 0 sein), das Feld entscheidet nicht.
 	it('Rückfall: Feld gleich, aber Glied nicht ganz im Kopf', () => {
 		expectBranchingFallback(`f = (x: Or([] [type: §a§ id: Integer] [type: §b§])) =>
-	?(x)
+	x ?
 		[Or([type: §a§ id: PositiveInteger] [type: §b§])] => 1
 	2`);
 	});
 	// 'abc'?.['length'] ist 3, nicht undefined: Text ist für dieses Feld nicht sicher verfehlt.
 	it('Rückfall: Feld length neben Text', () => {
 		expectBranchingFallback(`f = (x: Or(Text [length: 3] [length: 4])) =>
-	?(x)
+	x ?
 		[[length: 3]] => 1
 	2`);
 	});
 	// Nur in Return-Position werden die branches zu if-Blöcken, als Wert bleibt es ein Ausdruck.
 	it('branching als Wert einer Definition bleibt eine ?:-Kette', () => {
 		expectBranchingEmit(`f = (x: Or([] Text)) =>
-	y = ?(x)
+	y = x ?
 		[Empty] => 1
 		() => 2
 	y`, `
@@ -400,27 +400,27 @@ describe('Emitter branching mit Typinformation', () => {
 	// (hier GreaterInteger(1)) beschreibt nur, welche Werte er haben kann, ein Test darauf wäre falsch.
 	it('Rückfall: Kopf ist ein berechneter Wert mit Grenztyp', () => {
 		expectBranchingFallback(`f = (values: List(Integer) index: PositiveInteger) =>
-	?(index)
+	index ?
 		[values.length().add(1)] => 0
 	1`);
 	});
 	it('Rückfall: Kopf ist ein Wert, dessen Typ eine Union von Literalen ist', () => {
 		expectBranchingFallback(`f = (a: Or(1 2) x: Integer) =>
-	?(x)
+	x ?
 		[a] => 0
 	1`);
 	});
 	// Not eines berechneten Werts schließt nur diesen einen Wert aus, nicht seinen ganzen Typ.
 	it('Rückfall: Not eines berechneten Werts mit Grenztyp', () => {
 		expectBranchingFallback(`f = (values: List(Integer) x: PositiveInteger) =>
-	?(x)
+	x ?
 		(y: Not(values.length().add(1))) => 1
 	0`);
 	});
 	it('Argument ohne Referenz wird genau einmal ausgewertet', () => {
 		expectBranchingEmit(`g = (y: Or([] Text)) => y
 f = (x: Or([] Text)) =>
-	?(g(x))
+	g(x) ?
 		[Text] => 1
 	2`, `
 		const _arg3 = g(x);
@@ -431,7 +431,7 @@ f = (x: Or([] Text)) =>
 	});
 	it('Rückfall: Any in einem Glied, die Teilmengenprüfung wäre dort permissiv', () => {
 		expectBranchingFallback(`f = (x: Or([] [a: Any])) =>
-	?(x)
+	x ?
 		[[a: Integer]] => 1
 	2`);
 	});
@@ -439,7 +439,7 @@ f = (x: Or([] Text)) =>
 	// Elemente unter Any spielen dafür keine Rolle.
 	it('Empty gegen Liste mit Any wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] List(Any))) =>
-	?(x)
+	x ?
 		[Empty] => 1
 	2`, `
 		if (x === undefined) {
@@ -449,14 +449,14 @@ f = (x: Or([] Text)) =>
 	});
 	it('Rückfall: Liste mit Any gegen Liste mit engerem Elementtyp', () => {
 		expectBranchingFallback(`f = (x: Or(Text List(Any))) =>
-	?(x)
+	x ?
 		[List(Integer)] => 1
 	2`);
 	});
 	// scenario-driver in yugioh: ein optionaler Index mit Obergrenze
 	it('Empty gegen And mit Not wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] And(PositiveInteger Not(GreaterInteger(5))))) =>
-	?(x)
+	x ?
 		[Empty] => 1
 	2`, `
 		if (x === undefined) {
@@ -467,7 +467,7 @@ f = (x: Or([] Text)) =>
 	// Float und Integer teilen die Laufzeitart number, der Vergleich träfe auch 2.5f
 	it('Rückfall: Grenze gegen And mit Float', () => {
 		expectBranchingFallback(`f = (x: Or(Text And(Float Not(0.5f)))) =>
-	?(x)
+	x ?
 		[GreaterInteger(1)] => 1
 	2`);
 	});
@@ -476,26 +476,26 @@ f = (x: Or([] Text)) =>
 	it('Rückfall: Prädikat im Elementtyp, die Teilmenge ist unbekannt', () => {
 		expectBranchingFallback(`isEven = (n: Integer) => n.modulo(2).equal(0)
 f = (x: Or(Text List(Integer))) =>
-	?(x)
+	x ?
 		[List(isEven)] => 1
 	2`);
 	});
 	it('Rückfall: untypisiertes Argument', () => {
 		expectBranchingFallback(`f = (x) =>
-	?(x)
+	x ?
 		[Integer] => 1
 	2`);
 	});
 	it('Rückfall: zwei Argumente', () => {
 		expectBranchingFallback(`f = (x: Integer y: Integer) =>
-	?(x y)
+	(x y) ?
 		[1 Integer] => 1
 	2`);
 	});
 	// Ein Schlüssel ist ein Text, die Quelle des KeyOf spielt für die Laufzeitart keine Rolle.
 	it('KeyOf gegen Empty wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (d: Dictionary(Integer) key: Or([] KeyOf(d))) =>
-	?(key)
+	key ?
 		[Empty] => 1
 	2`, `
 		if (key === undefined) {
@@ -506,7 +506,7 @@ f = (x: Or(Text List(Integer))) =>
 	// Eine Länge ist eine positive ganze Zahl.
 	it('LengthOf gegen Literal wird zu Gleichheitsvergleich', () => {
 		expectBranchingEmit(`f = (values: List(Integer)) =>
-	?(values.length())
+	values.length() ?
 		[1] => 1
 	2`, `
 		const _arg2 = length(values);
@@ -517,7 +517,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('Rückfall: komplexe Typen, die sich nur tief in der Struktur unterscheiden', () => {
 		expectBranchingFallback(`f = (x: Or(List(Integer) List(Or(Integer Text)))) =>
-	?(x)
+	x ?
 		[List(Integer)] => 1
 	2`);
 	});
@@ -525,7 +525,7 @@ f = (x: Or(Text List(Integer))) =>
 	// macht den Record nicht unbestimmbar: gefragt ist nur, welcher der möglichen Fälle vorliegt.
 	it('bound im Record: Error gegen Record mit PositiveInteger-Feld wird zu instanceof', () => {
 		expectBranchingEmit(`f = (x: Or(Error [a: PositiveInteger])) =>
-	?(x)
+	x ?
 		[Error] => 1
 	2`, `
 		if (x instanceof Error) {
@@ -535,7 +535,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('bound im Record: Empty gegen Record mit PositiveInteger-Feld wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] [a: PositiveInteger])) =>
-	?(x)
+	x ?
 		[Empty] => 1
 	2`, `
 		if (x === undefined) {
@@ -545,7 +545,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('bound im Record: Kopf mit dem Record-Typ wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] [a: PositiveInteger])) =>
-	?(x)
+	x ?
 		[[a: PositiveInteger]] => 1
 	2`, `
 		if (x !== undefined) {
@@ -555,7 +555,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('bound im Record: unterscheidendes Feld wird direkt verglichen', () => {
 		expectBranchingEmit(`f = (x: Or([kind: §a§ id: PositiveInteger] [kind: §b§ id: PositiveInteger])) =>
-	?(x)
+	x ?
 		[[kind: §a§ id: PositiveInteger]] => 1
 	2`, `
 		if (x?.['kind'] === 'a') {
@@ -565,7 +565,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('bound als Glied: Text gegen PositiveInteger wird zu typeof', () => {
 		expectBranchingEmit(`f = (x: Or(Text PositiveInteger)) =>
-	?(x)
+	x ?
 		[Text] => 1
 	2`, `
 		if (typeof x === 'string') {
@@ -575,7 +575,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('bound als Glied: Kopf PositiveInteger auf Or([] PositiveInteger) wird zu undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] PositiveInteger)) =>
-	?(x)
+	x ?
 		[PositiveInteger] => 1
 	2`, `
 		if (x !== undefined) {
@@ -585,7 +585,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('bound im Record: Record mit PositiveInteger-Feld ist Teilmenge von Record mit Integer-Feld', () => {
 		expectBranchingEmit(`f = (x: Or(Text [a: PositiveInteger])) =>
-	?(x)
+	x ?
 		[[a: Integer]] => 1
 	2`, `
 		if (typeof x !== 'string') {
@@ -595,14 +595,14 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('Rückfall: Record mit Integer-Feld ist keine Teilmenge von Record mit PositiveInteger-Feld', () => {
 		expectBranchingFallback(`f = (x: Or(Text [a: Integer])) =>
-	?(x)
+	x ?
 		[[a: PositiveInteger]] => 1
 	2`);
 	});
 	// Integer und PositiveInteger haben dieselbe Laufzeitart, die Grenze entscheidet der Vergleich.
 	it('Kopf PositiveInteger auf Integer wird zu Vergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[PositiveInteger] => 1
 	2`, `
 		if (x > 0) {
@@ -612,7 +612,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('Kopf PositiveInteger auf Or([] Integer): erst typeof, dann Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] Integer)) =>
-	?(x)
+	x ?
 		[PositiveInteger] => 1
 	2`, `
 		if (((typeof x === 'number' || typeof x === 'bigint') && x > 0)) {
@@ -622,7 +622,7 @@ f = (x: Or(Text List(Integer))) =>
 	});
 	it('Rückfall: bound in einem Glied mit Any bleibt unbrauchbar', () => {
 		expectBranchingFallback(`f = (x: Or([] [a: PositiveInteger b: Any])) =>
-	?(x)
+	x ?
 		[[a: PositiveInteger b: Integer]] => 1
 	2`);
 	});
@@ -630,7 +630,7 @@ f = (x: Or(Text List(Integer))) =>
 	it('Kopf mit Union von Text-Literalen wird zu Gleichheitsvergleichen', () => {
 		expectBranchingEmit(`Phase = Or(§draw§ §standby§ §main1§ §battle§ §main2§ §end§)
 f = (x: Phase) =>
-	?(x)
+	x ?
 		[Or(§draw§ §standby§)] => 1
 		[Or(§main1§ §main2§)] => 2
 		[Or(§battle§)] => 3
@@ -648,7 +648,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf mit Union von Integer-Literalen und Empty wird zu Gleichheitsvergleichen', () => {
 		expectBranchingEmit(`f = (x: Or([] 1 2 3 4 5 6 7 8)) =>
-	?(x)
+	x ?
 		[Or([] 1 2 3 4)] => 0
 		[Or(5 6)] => 1
 	2`, `
@@ -662,7 +662,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf mit Union von Literalen: Glieder außerhalb des Kopfs entfallen', () => {
 		expectBranchingEmit(`f = (x: Or(§a§ §b§ §c§)) =>
-	?(x)
+	x ?
 		[Or(§a§ §z§)] => 1
 	2`, `
 		if (x === 'a') {
@@ -673,7 +673,7 @@ f = (x: Phase) =>
 	// Der Test nach Laufzeitart greift zuerst: a und b sind die einzigen Texte im Typ.
 	it('Kopf mit Union von Literalen, Argument mit anderer Laufzeitart: typeof reicht', () => {
 		expectBranchingEmit(`f = (x: Or(§a§ §b§ Integer)) =>
-	?(x)
+	x ?
 		[Or(§a§ §b§)] => 1
 	2`, `
 		if (typeof x === 'string') {
@@ -684,7 +684,7 @@ f = (x: Phase) =>
 	// Text wird nur zum Teil gefangen. Der Vergleich mit den Werten ist trotzdem für jeden Wert exakt.
 	it('Kopf mit Union von Literalen, Argument mit Text: Vergleich mit den Werten', () => {
 		expectBranchingEmit(`f = (x: Or(Text Integer)) =>
-	?(x)
+	x ?
 		[Or(§a§ §b§)] => 1
 	2`, `
 		if (x === 'a' || x === 'b') {
@@ -694,7 +694,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf mit Union von Literalen, Argument mit Integer: Vergleich mit den Werten', () => {
 		expectBranchingEmit(`f = (x: Or([] Integer)) =>
-	?(x)
+	x ?
 		[Or(1 2)] => 1
 	2`, `
 		if (x === 1 || x === 2) {
@@ -706,7 +706,7 @@ f = (x: Phase) =>
 	// was der Kopf ganz fängt.
 	it('Not(Union von Literalen) auf einen Integer-Bereich', () => {
 		expectBranchingEmit(`f = (x: And(PositiveInteger Not(GreaterInteger(8)))) =>
-	?(x)
+	x ?
 		[Not(Or(1 2 3 4 5))] => 1
 	2`, `
 		if (!(x === 1 || x === 2 || x === 3 || x === 4 || x === 5)) {
@@ -716,7 +716,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf GreaterInteger mit Literal-Grenze auf Integer wird zu Vergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[GreaterInteger(1)] => 1
 	2`, `
 		if (x > 1) {
@@ -726,7 +726,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf LessInteger mit Literal-Grenze auf Integer wird zu Vergleich', () => {
 		expectBranchingEmit(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[LessInteger(1)] => 1
 	2`, `
 		if (x < 1) {
@@ -736,7 +736,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf mit Grenze, Argument mit anderer Laufzeitart: erst typeof, dann Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or(Text Integer)) =>
-	?(x)
+	x ?
 		[GreaterInteger(1)] => 1
 	2`, `
 		if (((typeof x === 'number' || typeof x === 'bigint') && x > 1)) {
@@ -746,20 +746,20 @@ f = (x: Phase) =>
 	});
 	it('Kopf mit Grenze, die das Argument statisch erfüllt: kein Test', () => {
 		expectBranchingEmit(`f = (x: GreaterInteger(5)) =>
-	?(x)
+	x ?
 		[GreaterInteger(1)] => 1
 	2`, `
 		return 1`);
 	});
 	it('Rückfall: Kopf mit Grenze, die erst zur Laufzeit feststeht', () => {
 		expectBranchingFallback(`f = (x: Integer count: Integer) =>
-	?(x)
+	x ?
 		[GreaterInteger(count)] => 1
 	2`);
 	});
 	it('Kopf Not(Integer) auf Or([] PositiveInteger) wird zum undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] PositiveInteger)) =>
-	?(x)
+	x ?
 		[Not(Integer)] => 1
 	2`, `
 		if (x === undefined) {
@@ -769,7 +769,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf Not(Liste) auf Or([] List(Integer)) wird zum undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] List(Integer))) =>
-	?(x)
+	x ?
 		[Not(List(Integer))] => 1
 	2`, `
 		if (x === undefined) {
@@ -779,7 +779,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf Not(Literal) wird zum verneinten Gleichheitsvergleich', () => {
 		expectBranchingEmit(`f = (x: Or(§up§ §down§)) =>
-	?(x)
+	x ?
 		[Not(§up§)] => 1
 	2`, `
 		if (!(x === 'up')) {
@@ -789,7 +789,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf Not(Union von Literalen) auf Or([] 1 2) wird zum undefined-Vergleich', () => {
 		expectBranchingEmit(`f = (x: Or([] 1 2)) =>
-	?(x)
+	x ?
 		[Not(Or(1 2))] => 1
 	2`, `
 		if (x === undefined) {
@@ -799,7 +799,7 @@ f = (x: Phase) =>
 	});
 	it('Kopf Not(Record) mit unterscheidendem Feld wird zum verneinten Feldvergleich', () => {
 		expectBranchingEmit(`f = (x: Or([kind: §circle§ radius: Float] [kind: §rect§ width: Float])) =>
-	?(x)
+	x ?
 		[Not([kind: §circle§ radius: Float])] => 1
 	2`, `
 		if (!(x?.['kind'] === 'circle')) {
@@ -809,7 +809,7 @@ f = (x: Phase) =>
 	});
 	it('nach Kopf Not(Text) bleibt Text: der folgende Text-Branch braucht keinen Test, kein _noBranchMatched', () => {
 		expectBranchingEmit(`f = (x: Or([] Text)) =>
-	?(x)
+	x ?
 		[Not(Text)] => 1
 		[Text] => 2`, `
 		if (x === undefined) {
@@ -819,7 +819,7 @@ f = (x: Phase) =>
 	});
 	it('Rückfall: Kopf Not mit Grenze, die erst zur Laufzeit feststeht', () => {
 		expectBranchingFallback(`f = (x: Integer count: Integer) =>
-	?(x)
+	x ?
 		[Not(GreaterInteger(count))] => 1
 	2`);
 	});
@@ -953,7 +953,7 @@ f = (x: Integer) =>
 	// Der eigene Typ steht beim rekursiven Aufruf noch nicht fest (Any): Die Namen kommen vom Literal.
 	it('rekursiver Aufruf mit Namen wird positional', () => {
 		expectCallEmit(`f = (n: Integer acc: Integer) =>
-	?(n)
+	n ?
 		[0] => acc
 	f(n = subtract(n 1) acc = add(acc n))`, `
 		if (n === 0) {
@@ -1344,7 +1344,7 @@ describe('Emitter Runtime-Import', () => {
 		expectRuntimeImport('f = (a: Integer) => a', ['Integer', '_createFunction']);
 	});
 	it('Branching importiert _branch', () => {
-		expectRuntimeImport('_ = ?(4)\n\t(a) => log(a)\n\t(b) => log(b)', ['_branch', '_createFunction', 'log']);
+		expectRuntimeImport('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', ['_branch', '_createFunction', 'log']);
 	});
 	it('Builtin-Name in einem Textliteral wird mit importiert', () => {
 		expectRuntimeImport('a = §map§', ['map']);
@@ -1492,7 +1492,7 @@ describe('Emitter Ausführung', () => {
 	it('Kopf mit Grenze fängt keinen Text, dessen Inhalt jenseits der Grenze liegt', () => {
 		const code = [
 			'f = (x: Or(Text Integer)) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[GreaterInteger(1)] => 1',
 			'\t2',
 			'result = [f(§5§) f(0) f(5)]',
@@ -1584,7 +1584,7 @@ describe('Emitter Ausführung', () => {
 	it('ein Tupeltyp als Kopf trifft kein längeres Array', () => {
 		const code = [
 			'f = (x: Any) =>',
-			'	?(x)',
+			'	x ?',
 			'		[[Integer]] => 1',
 			'	2',
 			'result = f([1 2])',
@@ -1594,7 +1594,7 @@ describe('Emitter Ausführung', () => {
 	it('ein Tupeltyp als Kopf trifft ein Array mit genau so vielen Elementen', () => {
 		const code = [
 			'f = (x: Any) =>',
-			'	?(x)',
+			'	x ?',
 			'		[[Integer]] => 1',
 			'	2',
 			'result = f([1])',
@@ -1606,7 +1606,7 @@ describe('Emitter Ausführung', () => {
 	it('ein Kopf mit weniger Positionen als Operanden trifft', () => {
 		const code = [
 			'f = (a: Any b: Any) =>',
-			'	?(a b)',
+			'	(a b) ?',
 			'		[Integer] => 1',
 			'	2',
 			'result = f(1 §x§)',
@@ -1616,7 +1616,7 @@ describe('Emitter Ausführung', () => {
 	it('ein Kopf mit weniger Positionen als Operanden prüft die genannte Position', () => {
 		const code = [
 			'f = (a: Any b: Any) =>',
-			'	?(a b)',
+			'	(a b) ?',
 			'		[Integer] => 1',
 			'	2',
 			'result = f(§x§ 1)',
@@ -1675,7 +1675,7 @@ describe('Emitter Branching als Anweisung und _', () => {
 	it('ein Treffer beendet die Funktion, sonst läuft der Rest', () => {
 		const code = [
 			'f = (x: Integer) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[0] => §null§',
 			'\tsuffix = §!§',
 			'\t§sonst§(suffix)§',
@@ -1686,9 +1686,9 @@ describe('Emitter Branching als Anweisung und _', () => {
 	it('mehrere Branchings nacheinander', () => {
 		const code = [
 			'f = (x: Integer) =>',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[0] => §null§',
-			'\t?(x)',
+			'\tx ?',
 			'\t\t[1] => §eins§',
 			'\t§viele§',
 			'result = [f(0) f(1) f(2)]',
@@ -1699,17 +1699,17 @@ describe('Emitter Branching als Anweisung und _', () => {
 		const code = [
 			'result = [1 2 3].map(',
 			'\t(value) =>',
-			'\t\t?(value)',
+			'\t\tvalue ?',
 			'\t\t\t[2] => 0',
 			'\t\tvalue',
 			')',
 		].join('\n');
 		expect(runEmitted(code, 'result')).to.deep.equal([1, 0, 3]);
 	});
-	it('_ = ?(…) beendet die Funktion nicht', () => {
+	it('_ = … ? beendet die Funktion nicht', () => {
 		const code = [
 			'f = (x: Integer) =>',
-			'\t_ = ?(x)',
+			'\t_ = x ?',
 			'\t\t[0] => 1',
 			'\t\t() => 2',
 			'\t3',
@@ -1742,7 +1742,7 @@ describe('Emitter Branching als Anweisung und _', () => {
 describe('Emitter Tail-Call-Optimierung', () => {
 	it('ein Selbstaufruf in Tail-Position wird zur Schleife', () => {
 		expectBranchingEmit(`f = (n: Integer sum: Integer) =>
-	?(n)
+	n ?
 		[0] => sum
 	f(subtract(n 1) add(sum n))`, `
 		while (true) {
@@ -1756,7 +1756,7 @@ describe('Emitter Tail-Call-Optimierung', () => {
 	it('die Rekursion überläuft den Stack nicht', () => {
 		const code = [
 			'f = (n: Integer sum: Integer) =>',
-			'\t?(n)',
+			'\tn ?',
 			'\t\t[0] => sum',
 			'\tf(subtract(n 1) add(sum n))',
 			'result = f(200000 0)',
@@ -1766,7 +1766,7 @@ describe('Emitter Tail-Call-Optimierung', () => {
 	it('ein einzelner Parameter wird ohne Array zugewiesen', () => {
 		const code = [
 			'f = (n: Integer) =>',
-			'\t?(n)',
+			'\tn ?',
 			'\t\t[0] => 0',
 			'\tf(subtract(n 1))',
 			'result = f(200000)',
@@ -1775,14 +1775,14 @@ describe('Emitter Tail-Call-Optimierung', () => {
 	});
 	it('ein Aufruf außerhalb der Tail-Position bleibt Rekursion', () => {
 		expect(emitCheckedFunctionBody(`f = (n: Integer) =>
-	?(n)
+	n ?
 		[0] => 0
 	add(1 f(subtract(n 1)))`)).to.not.contain('while');
 	});
 	// Eine Closure sähe sonst die Parameter der Folgeiterationen
 	it('eine Closure im Rumpf verhindert die Schleife', () => {
 		expect(emitCheckedFunctionBody(`f = (n: Integer g: Any) =>
-	?(n)
+	n ?
 		[0] => g
 	f(subtract(n 1) () => n)`)).to.not.contain('while');
 	});
@@ -1800,7 +1800,7 @@ describe('Emitter: Kopf aus Positionen', () => {
 	});
 	it('Listenliteral als Kopf eines Branch-Arms steht unter head', () => {
 		const js = emitChecked(`f = (a: Any b: Any) =>
-	?(a b)
+	(a b) ?
 		[Integer] => 1
 	2`);
 		expect(js).to.contain('head: [Integer]');
@@ -1852,7 +1852,7 @@ describe('Emitter: params nur, wo die Laufzeit sie liest', () => {
 		expect(js).to.contain('_createFunction');
 	});
 	it('Branch in _branch behält die Parameterliste auch ohne Typen', () => {
-		const js = emitUnchecked(`_ = ?(4)
+		const js = emitUnchecked(`_ = 4 ?
 	(a) => log(a)
 	(b) => log(b)`);
 		expect(js.match(/_createFunction/g)).to.have.length(2);
@@ -2327,33 +2327,33 @@ describe('Emitter Coverage', () => {
 	});
 	it('Arme als if-Blöcke bleiben bis auf die Zähler gleich', () => {
 		expectCoverageNeutral(`f = (x: Or(Text List(Integer) [name: Text])) =>
-	?(x)
+	x ?
 		[Text] => 1
 		[List(Integer)] => 2
 	3`, 4);
 	});
 	it('Arme als ?:-Kette bleiben bis auf die Zähler gleich', () => {
 		expectCoverageNeutral(`f = (x: Or([] Text)) =>
-	y = ?(x)
+	y = x ?
 		[Empty] => 1
 		() => 2
 	y`, 3);
 	});
 	it('Arme über _branch bleiben bis auf die Zähler gleich', () => {
 		expectCoverageNeutral(`f = (x: Or(Text [length: 3] [length: 4])) =>
-	?(x)
+	x ?
 		[[length: 3]] => 1
 	2`, 3);
 	});
 	it('Tail-Call bleibt bis auf die Zähler gleich', () => {
 		expectCoverageNeutral(`f = (n: Integer sum: Integer) =>
-	?(n)
+	n ?
 		[0] => sum
 	f(subtract(n 1) add(sum n))`, 3);
 	});
 	it('Tail-Call zählt den Aufruf vor der Schleife, nicht jeden Durchlauf', () => {
 		const { js, literalIds } = emitForCoverage(`f = (n: Integer sum: Integer) =>
-	?(n)
+	n ?
 		[0] => sum
 	f(subtract(n 1) add(sum n))`, true);
 		expect(js).to.contain(`_coverageCounts[${literalIds[0]}]++;\n\t\twhile (true) {`);
@@ -2367,7 +2367,7 @@ describe('Emitter Coverage', () => {
 	});
 	it('ein unerreichbarer Arm bekommt keinen Zähler', () => {
 		const { coverageIds, literalIds } = emitForCoverage(`f = (x: Integer) =>
-	?(x)
+	x ?
 		[1] => 1
 		(t: Text) => 2
 	3`, true);
@@ -2383,7 +2383,7 @@ describe('Emitter Coverage', () => {
 	});
 	it('mit Fehlern im Code entsteht gültiges JS', () => {
 		const filePath = join(errorRoot, 'main.jul');
-		const code = 'f = (a: Integer) =>\n\tb = \n\t?(a)\n\t\t[1] => \n\ta\nlog(f(1))';
+		const code = 'f = (a: Integer) =>\n\tb = \n\ta ?\n\t\t[1] => \n\ta\nlog(f(1))';
 		const documents: ParsedDocuments = {};
 		loadFile(filePath, documents, createInMemoryHost({ [filePath]: code }));
 		const js = emitToJs(documents[filePath]!, code, '', './runtime.js', './test-runtime.js', documents, { coverage: true }).compiled;

@@ -169,7 +169,7 @@ describe('ReferenceIndex: Feldnamen an Stellen mit erwartetem Typ', () => {
 			'nameUsage = name',
 			'aliasedUsage = aliased',
 			's = (flag: Boolean) :> MyType =>',
-			'	?(flag)',
+			'	flag ?',
 			'		[true] => [name = §t§]',
 			'		[false] => [name = §u§]',
 			'',
@@ -418,7 +418,7 @@ describe('ReferenceIndex: Felder eines verengten Dictionary-Typs', () => {
 		load(filePath, documents, createInMemoryHost({ [filePath]: code }));
 	});
 
-	// So verengt ein Branch über ?(s/x) den Typ von s: Die Schnittmenge mit einem Dictionary ohne
+	// So verengt ein Branch über s/x ? den Typ von s: Die Schnittmenge mit einem Dictionary ohne
 	// Herkunft muss die Felder weiter an ihrer Deklaration finden, sonst scheitert Go-to-Definition.
 	it('das Feld der Schnittmenge mit einer Verengung findet sein Symbol an der Deklaration', () => {
 		const xSymbol = getFieldSymbolOfType(documents, filePath, 'State', 'x');

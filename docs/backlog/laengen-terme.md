@@ -4,7 +4,7 @@ Entwurf. Angestoßen vom assume-Abbau in yugioh (Funde 57 und 59 in `yugioh/docs
 
 **Nachtrag 2026-11-06:** Eine Länge mit Längen-Term gilt in `Is`-Zusicherungen wie ein Literal
 (`isSingletonValue`, `hasUndecidableBound` in `checker.ts`), denn sie bezeichnet genau einen Wert.
-Damit verengen Boolean-Bedingungen: `?(index.greaterInteger(values.length()))` mit `[false]`, auch
+Damit verengen Boolean-Bedingungen: `index.greaterInteger(values.length()) ?` mit `[false]`, auch
 in `and`/`not` und mit Konstante. Die Zusicherung wird nur aufgelöst, wenn ihre Grenze sonst
 unentscheidbar wäre (Länge eines Parameters im Rumpf), die Zähler auf yugioh bleiben praktisch gleich.
 
@@ -52,7 +52,7 @@ g = (a: History b: History) :> Integer =>
 
 ```jul
 count = values.length()
-?(count)
+count ?
 	[GreaterInteger(1)] =>
 		values.getElement(count.subtract(1))   # Or(Empty T), obwohl 1 ≤ count - 1 ≤ Länge
 ```
@@ -123,11 +123,11 @@ Eine Grenze (`bound`) darf heute schon einen beliebigen Typ als `Value` haben. N
   Term. Sonst gilt, was über den Term an Zahlen bekannt ist: Die Länge einer `List(T)` ist ≥ 1.
 - `add`/`subtract` mit einer Konstanten verschieben den Offset. Mit einem Nicht-Konstanten fallen sie
   auf die Zahlengrenzen zurück, wie heute.
-- Die Verengung `?(count) [GreaterInteger(1)]` schneidet die Zahlengrenze in den Typ von `count`,
+- Die Verengung `count ? [GreaterInteger(1)]` schneidet die Zahlengrenze in den Typ von `count`,
   der Term bleibt erhalten. `count.subtract(1)` ist dann `1 ≤ i ≤ len(values) - 1`.
 
 Gleichungen zwischen verschiedenen Termen (`len(a) = len(b)`) gibt es nicht. Ein Vergleich wie
-`?(a.length().equal(b.length()))` beweist also nichts, dafür bräuchte es einen Solver.
+`a.length().equal(b.length()) ?` beweist also nichts, dafür bräuchte es einen Solver.
 
 ### 4. Zugriff
 
@@ -184,7 +184,7 @@ Jeder Schritt mit Bench vorher und nachher auf yugioh und mit Tests vor dem Fix.
   wachsen Typanzahl und Cache-Fehlschläge auf yugioh? Messen ab Schritt 1.
 - **Fehlermeldungen:** `typeToString` sollte die Länge meist weglassen. Wann ist `List(Text)` mit
   `len(values)` für den Leser nötig, etwa in der Meldung zu `getElement`?
-- **`Or([] List(T))` mit eingeengter Länge:** Wird nur die Länge eingeengt (`?(length) [PositiveInteger]`),
+- **`Or([] List(T))` mit eingeengter Länge:** Wird nur die Länge eingeengt (`length ? [PositiveInteger]`),
   bleibt die Liste selbst `Or([] List(T))`. Ob die Länge ≥ 1 die Liste auf `List(T)` einengen darf, ist
   eine eigene Regel (Verengung über abgeleitete Werte).
 - **Tupel:** Sie haben eine feste Länge und brauchen keinen Term. Ein Tupel als Pfad ändert nichts.

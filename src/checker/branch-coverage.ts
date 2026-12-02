@@ -22,7 +22,7 @@ import {
 /**
  * Was die branches eines branchings abfangen, über alle Argumentstellen zugleich.
  *
- * Bei ?(a b) kommt immer ein Paar an. Mit a, b: Or(Integer Text) gibt es vier Sorten von Paaren,
+ * Bei (a b) ? kommt immer ein Paar an. Mit a, b: Or(Integer Text) gibt es vier Sorten von Paaren,
  * eine Tabelle:
  *
  *                  b = Integer   b = Text
@@ -122,7 +122,7 @@ export interface BranchHead {
 export interface BranchStep {
 	/**
 	 * Der Kopf trifft beweisbar nichts mehr: Er überlappt keine Box des Rests. Auch ohne
-	 * vorherigen branch, etwa ein zweistelliger Kopf bei ?([a b]).
+	 * vorherigen branch, etwa ein zweistelliger Kopf bei [a b] ?.
 	 */
 	readonly unreachable: boolean;
 	/** Der Rest, nachdem dieser Kopf abgefangen hat, was er sicher fängt */

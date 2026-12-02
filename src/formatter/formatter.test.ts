@@ -53,7 +53,7 @@ describe('Formatter', () => {
 		expectFormat('x = [].map(a (value) =>\n\t§test§\n)', 'x = [].map(\n\ta\n\t(value) =>\n\t\t§test§\n)');
 	});
 	it('Branching erzwingt mehrzeilig', () => {
-		expectFormat('x = 2.add(?(1)\n\t() => 1)', 'x = 2.add(\n\t?(1)\n\t\t() => 1\n)');
+		expectFormat('x = 2.add(1 ?\n\t() => 1)', 'x = 2.add(\n\t1 ?\n\t\t() => 1\n)');
 	});
 	//#endregion umbrechen
 

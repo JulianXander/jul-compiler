@@ -1405,13 +1405,11 @@ function valueExpressionBaseParser(
 	if (endOfCodeError) {
 		return endOfCodeError;
 	}
-	// Branching (`?` und `:?`) beginnt den Ausdruck und hat keinen linken Operanden. Es wird deshalb
-	// vor der simpleExpression geprüft und nicht wie der Rumpf oder Rückgabepfeil danach angehängt.
-	if (rows[startRowIndex]?.startsWith(':?', startColumnIndex)) {
-		return branchingParser(rows, startRowIndex, startColumnIndex, indent, 'typeBranching');
+	if (rows[startRowIndex]?.startsWith(':?(', startColumnIndex)) {
+		return prefixBranchingParser(rows, startRowIndex, startColumnIndex, indent, 'typeBranching');
 	}
-	if (rows[startRowIndex]?.startsWith('?', startColumnIndex)) {
-		return branchingParser(rows, startRowIndex, startColumnIndex, indent, 'branching');
+	if (rows[startRowIndex]?.startsWith('?(', startColumnIndex)) {
+		return prefixBranchingParser(rows, startRowIndex, startColumnIndex, indent, 'branching');
 	}
 	const firstResult = simpleExpressionBaseParser(rows, startRowIndex, startColumnIndex, indent);
 	if (!firstResult.hasParsed) {
@@ -1427,6 +1425,30 @@ function valueExpressionBaseParser(
 	let endRowIndex = firstResult.endRowIndex;
 	let endColumnIndex = firstResult.endColumnIndex;
 	let mergedErrors = firstResult.errors;
+	// Branching: `?` bzw. `:?` am Zeilenende, die simpleExpression davor sind die Argumente.
+	const branchingToken = findBranchingToken(rows[endRowIndex], endColumnIndex);
+	if (branchingToken?.atEndOfRow) {
+		return postfixBranchingParser(rows, firstResult, startRowIndex, startColumnIndex, indent, branchingToken);
+	}
+	if (branchingToken) {
+		// Mitten in der Zeile fehlt der Platz für die Zweige. Der Rest der Zeile wird übersprungen,
+		// damit nur diese Meldung erscheint.
+		const tokenText = branchingToken.kind === 'branching' ? '?' : ':?';
+		return {
+			hasParsed: true,
+			endRowIndex: endRowIndex,
+			endColumnIndex: rows[endRowIndex]!.length,
+			parsed: parsed1,
+			errors: mergeErrors(mergedErrors, [{
+				code: ErrorCode.branchingNotAtEndOfRow,
+				message: `${tokenText} must be at the end of the row, the branches follow indented below.`,
+				startRowIndex: endRowIndex,
+				startColumnIndex: branchingToken.columnIndex,
+				endRowIndex: endRowIndex,
+				endColumnIndex: rows[endRowIndex]!.length,
+			}]),
+		};
+	}
 	// Was auf die simpleExpression folgt: Rumpf, Rückgabepfeil mit Typ, ein ungültiger Pfeil am
 	// Zeilenende, Pfeilzeilen unter dem Kopf oder nichts. Das erste passende Prädikat gewinnt.
 	let restResult: ParserResult<FunctionHeadRest> | undefined;
@@ -2344,37 +2366,188 @@ function functionArgumentsParser(
 
 //#endregion SimpleExpression
 
+//#region Branching
+
 /**
- * `?` und `:?` teilen sich die Form: Präfix-Token, Argumentliste, eingerückte Zweige.
+ * `?` und `:?` teilen sich die Form: Argumente, Token am Zeilenende, eingerückte Zweige.
  */
-function branchingParser(
+type BranchingKind = 'branching' | 'typeBranching';
+
+interface BranchingToken {
+	kind: BranchingKind;
+	/** Spalte des `?` bzw. `:?`. */
+	columnIndex: number;
+	length: number;
+	spaceMissing: boolean;
+	atEndOfRow: boolean;
+}
+
+/**
+ * `?` bzw. `:?` direkt hinter einer simpleExpression, die bei columnIndex endet. Richtig steht es
+ * mit einem Leerzeichen davor am Zeilenende. Ohne Leerzeichen zählt es nur am Zeilenende, sonst
+ * gehörte das `?` eines optionalen Felds (`b?: X`) dazu.
+ */
+function findBranchingToken(row: string | undefined, columnIndex: number): BranchingToken | undefined {
+	if (row === undefined) {
+		return undefined;
+	}
+	const spaceMissing = row[columnIndex] !== ' ';
+	const tokenColumnIndex = spaceMissing
+		? columnIndex
+		: columnIndex + 1;
+	const kind: BranchingKind | undefined = row.startsWith(':?', tokenColumnIndex)
+		? 'typeBranching'
+		: row[tokenColumnIndex] === '?'
+			? 'branching'
+			: undefined;
+	if (!kind) {
+		return undefined;
+	}
+	const length = kind === 'typeBranching' ? 2 : 1;
+	const atEndOfRow = isRestOfRowBlank(row, tokenColumnIndex + length);
+	if (spaceMissing && !atEndOfRow) {
+		return undefined;
+	}
+	return {
+		kind: kind,
+		columnIndex: tokenColumnIndex,
+		length: length,
+		spaceMissing: spaceMissing,
+		atEndOfRow: atEndOfRow,
+	};
+}
+
+/**
+ * Die Argumente vor dem Token: Eine runde Klammer ist die Argumentliste wie beim Aufruf, damit
+ * `...` und benannte Argumente gelten. Jeder andere Ausdruck ist genau ein Argument.
+ */
+function branchingArguments(expression: SimpleExpression, errors: CompilerError[]): BracketedExpression {
+	if (expression.type === 'binding') {
+		return bracketedExpressionToValueExpression(expression, errors, true);
+	}
+	const value = baseValueExpressionToValueExpression(expression, errors);
+	return {
+		type: 'list',
+		values: [value],
+		startRowIndex: value.startRowIndex,
+		startColumnIndex: value.startColumnIndex,
+		endRowIndex: value.endRowIndex,
+		endColumnIndex: value.endColumnIndex,
+	};
+}
+
+/**
+ * Endet der Ausdruck mit einem Infix-Aufruf, der in einer Folgezeile steht? Bricht eine Kette um,
+ * steht jedes Glied in einer eigenen Zeile, es genügt also das letzte.
+ */
+function endsWithMultilineChain(expression: SimpleExpression): boolean {
+	let current: ParseValueExpression | undefined = expression;
+	while (current) {
+		if (current.type === 'nestedReference') {
+			current = current.source;
+			continue;
+		}
+		if (current.type !== 'functionCall') {
+			return false;
+		}
+		if (current.prefixArgument) {
+			return current.functionExpression !== undefined
+				&& current.functionExpression.startRowIndex > current.prefixArgument.endRowIndex;
+		}
+		current = current.functionExpression;
+	}
+	return false;
+}
+
+/**
+ * Branching hinter einer bereits gelesenen simpleExpression, deren Token am Zeilenende steht.
+ */
+function postfixBranchingParser(
+	rows: string[],
+	argumentsResult: ParserResult<SimpleExpression>,
+	startRowIndex: number,
+	startColumnIndex: number,
+	indent: number,
+	token: BranchingToken,
+): ParserResult<ParseBranching | ParseTypeBranching> {
+	const errors = [...(argumentsResult.errors ?? [])];
+	const argumentsExpression = argumentsResult.parsed!;
+	const rowIndex = argumentsResult.endRowIndex;
+	const tokenText = token.kind === 'branching' ? '?' : ':?';
+	const tokenEndColumnIndex = token.columnIndex + token.length;
+	if (token.spaceMissing) {
+		errors.push({
+			code: ErrorCode.operatorSpacing,
+			message: `Write a space before ${tokenText}.`,
+			startRowIndex: rowIndex,
+			startColumnIndex: token.columnIndex,
+			endRowIndex: rowIndex,
+			endColumnIndex: tokenEndColumnIndex,
+		});
+	}
+	if (endsWithMultilineChain(argumentsExpression)) {
+		errors.push({
+			code: ErrorCode.branchingAfterMultilineChain,
+			message: `${tokenText} can not follow a multiline call chain. Assign the chain to a name and write 'name ${tokenText}'.`,
+			startRowIndex: rowIndex,
+			startColumnIndex: token.columnIndex,
+			endRowIndex: rowIndex,
+			endColumnIndex: tokenEndColumnIndex,
+		});
+	}
+	const args = branchingArguments(argumentsExpression, errors);
+	return branchesParser(rows, rowIndex, tokenEndColumnIndex, indent, token.kind, args, startRowIndex, startColumnIndex, errors);
+}
+
+/**
+ * Die frühere Schreibweise `?(x)` bzw. `:?(x)`. Sie wird gelesen und gemeldet, damit der Baum beim
+ * Umstellen vollständig bleibt.
+ */
+function prefixBranchingParser(
 	rows: string[],
 	startRowIndex: number,
 	startColumnIndex: number,
 	indent: number,
-	kind: 'branching' | 'typeBranching',
+	kind: BranchingKind,
 ): ParserResult<ParseBranching | ParseTypeBranching> {
-	const endOfCodeError = checkEndOfCode(rows, startRowIndex, startColumnIndex, 'branching');
-	if (endOfCodeError) {
-		return endOfCodeError;
-	}
 	const token = kind === 'branching' ? '?' : ':?';
-	if (!rows[startRowIndex]?.startsWith(token, startColumnIndex)) {
-		return tokenFailure(rows, startRowIndex, startColumnIndex, token);
-	}
-	// dieselbe Argumentliste wie beim Aufruf, damit ... und benannte Argumente hier gelten
 	const argumentsResult = functionArgumentsParser(rows, startRowIndex, startColumnIndex + token.length, indent);
-	let sequenceErrors = argumentsResult.errors;
 	if (!argumentsResult.hasParsed) {
 		return {
 			hasParsed: false,
 			endRowIndex: argumentsResult.endRowIndex,
 			endColumnIndex: argumentsResult.endColumnIndex,
-			errors: sequenceErrors,
+			errors: argumentsResult.errors,
 		};
 	}
-	const newLineResult = newLineParser(rows, argumentsResult.endRowIndex, argumentsResult.endColumnIndex, indent);
-	sequenceErrors = mergeErrors(sequenceErrors, newLineResult.errors);
+	const errors = [...(argumentsResult.errors ?? [])];
+	errors.push({
+		code: ErrorCode.prefixBranching,
+		message: `Write ${token} at the end of the row, after the arguments: 'x ${token}' or '(a b) ${token}'.`,
+		startRowIndex: startRowIndex,
+		startColumnIndex: startColumnIndex,
+		endRowIndex: startRowIndex,
+		endColumnIndex: startColumnIndex + token.length,
+	});
+	return branchesParser(rows, argumentsResult.endRowIndex, argumentsResult.endColumnIndex, indent, kind, argumentsResult.parsed!, startRowIndex, startColumnIndex, errors);
+}
+
+/**
+ * Die eingerückten Zweige unter der Zeile, die bei (rowIndex, columnIndex) endet.
+ */
+function branchesParser(
+	rows: string[],
+	rowIndex: number,
+	columnIndex: number,
+	indent: number,
+	kind: BranchingKind,
+	args: BracketedExpression,
+	startRowIndex: number,
+	startColumnIndex: number,
+	headErrors: CompilerError[],
+): ParserResult<ParseBranching | ParseTypeBranching> {
+	const newLineResult = newLineParser(rows, rowIndex, columnIndex, indent);
+	let sequenceErrors = mergeErrors(headErrors.length ? headErrors : undefined, newLineResult.errors);
 	if (!newLineResult.hasParsed) {
 		return {
 			hasParsed: false,
@@ -2402,7 +2575,7 @@ function branchingParser(
 		typeof x === 'object');
 	const branching: ParseBranching | ParseTypeBranching = {
 		type: kind,
-		args: argumentsResult.parsed!,
+		args: args,
 		branches: branches,
 		startRowIndex: startRowIndex,
 		startColumnIndex: startColumnIndex,
@@ -2428,6 +2601,8 @@ function branchingParser(
 		errors: errors,
 	};
 }
+
+//#endregion Branching
 
 //#region Funktionskopf
 
@@ -3084,34 +3259,26 @@ function returnTypeInlineParser(
 	startColumnIndex: number,
 	indent: number,
 ): ParserResult<ParseValueExpression> {
-	const row = rows[startRowIndex];
-	const branchingKind = row?.startsWith(':?', startColumnIndex)
-		? 'typeBranching'
-		: row?.[startColumnIndex] === '?'
-			? 'branching'
-			: undefined;
-	if (branchingKind !== undefined) {
-		const tokenLength = branchingKind === 'typeBranching' ? 2 : 1;
-		const result = branchingParser(rows, startRowIndex, startColumnIndex, indent, branchingKind);
-		const errors = result.errors ?? [];
+	const result = simpleExpressionBaseParser(rows, startRowIndex, startColumnIndex, indent);
+	const branchingToken = result.hasParsed
+		? findBranchingToken(rows[result.endRowIndex], result.endColumnIndex)
+		: undefined;
+	if (branchingToken?.atEndOfRow) {
+		const branchingResult = postfixBranchingParser(rows, result, startRowIndex, startColumnIndex, indent, branchingToken);
+		const errors = branchingResult.errors ?? [];
 		errors.push({
 			code: ErrorCode.returnTypeRequiresBlock,
 			message: 'Branching as return type must be written as a block below the return arrow.',
 			startRowIndex: startRowIndex,
 			startColumnIndex: startColumnIndex,
-			endRowIndex: startRowIndex,
-			endColumnIndex: startColumnIndex + tokenLength,
+			endRowIndex: result.endRowIndex,
+			endColumnIndex: branchingToken.columnIndex + branchingToken.length,
 		});
 		return {
-			...result,
-			parsed: result.parsed && {
-				...result.parsed,
-				startColumnIndex: startColumnIndex,
-			},
+			...branchingResult,
 			errors: errors,
 		};
 	}
-	const result = simpleExpressionBaseParser(rows, startRowIndex, startColumnIndex, indent);
 	const paramsBase = result.parsed;
 	if (paramsBase?.type !== 'binding'
 		|| !findInlineReturnArrow(rows[result.endRowIndex], result.endRowIndex, result.endColumnIndex)) {

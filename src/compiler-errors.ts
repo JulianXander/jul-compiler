@@ -72,6 +72,10 @@ export enum ErrorCode {
 	emptyRowInChain = 1118,
 	chainLinkWithoutExpression = 1119,
 	chainLinkArgumentsMissing = 1120,
+	// Branching
+	prefixBranching = 1121,
+	branchingNotAtEndOfRow = 1122,
+	branchingAfterMultilineChain = 1123,
 	// Abbruch, nicht geparster Restcode
 	unparsedCode = 1150,
 	expectedNestedKey = 1151,
@@ -235,7 +239,7 @@ export enum ErrorCode {
 	branchingHasNoBranches = 3000,
 	/**
 	 * Ein Branching als Anweisung auf oberster Dateiebene. Es gibt dort keine Funktion, die ein
-	 * Treffer verlassen könnte. Ein bedingter Seiteneffekt wird `_ = ?(…)` geschrieben.
+	 * Treffer verlassen könnte. Ein bedingter Seiteneffekt wird `_ = … ?` geschrieben.
 	 */
 	statementBranchingAtTopLevel = 3002,
 	/**
@@ -419,6 +423,9 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.emptyRowInChain]: { type: 'syntax', severity: 'error' },
 	[ErrorCode.chainLinkWithoutExpression]: { type: 'syntax', severity: 'error' },
 	[ErrorCode.chainLinkArgumentsMissing]: { type: 'syntax', severity: 'error' },
+	[ErrorCode.prefixBranching]: { type: 'syntax', severity: 'error' },
+	[ErrorCode.branchingNotAtEndOfRow]: { type: 'syntax', severity: 'error' },
+	[ErrorCode.branchingAfterMultilineChain]: { type: 'syntax', severity: 'error' },
 	[ErrorCode.unparsedCode]: { type: 'syntax', severity: 'error' },
 	[ErrorCode.expectedNestedKey]: { type: 'syntax', severity: 'error' },
 	[ErrorCode.expectedExpression]: { type: 'syntax', severity: 'error' },

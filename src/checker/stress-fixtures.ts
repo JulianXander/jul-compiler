@@ -123,10 +123,10 @@ withNewHistory = (uiState: UiState newHistory: GameHistory) :> UiState =>
 		...uiState
 		history = newHistory
 	]
-	newPassUntilPhase = ?(oldPassUntilPhase)
+	newPassUntilPhase = oldPassUntilPhase ?
 		[Text] =>
 			stopPassing = not(gameState/input.equal([type = §pass§]))
-			?(stopPassing)
+			stopPassing ?
 				[true] => []
 				[false] => oldPassUntilPhase
 		() => []
@@ -135,7 +135,7 @@ withNewHistory = (uiState: UiState newHistory: GameHistory) :> UiState =>
 		passUntilPhase = newPassUntilPhase
 	]
 advance = (previousUiState: UiState result: Or([] GameHistory Error)) =>
-	uiState = ?(result)
+	uiState = result ?
 		[Error] =>
 			failedUiState: UiState = [
 				...previousUiState
@@ -147,9 +147,9 @@ advance = (previousUiState: UiState result: Or([] GameHistory Error)) =>
 			withNewHistory(previousUiState result)
 		() => previousUiState
 	currentGameState = getCurrentGameState(uiState/history)
-	?(currentGameState/priority)
+	currentGameState/priority ?
 		[1] =>
-			?(uiState/passUntilPhase)
+			uiState/passUntilPhase ?
 				[Text] =>
 					advance(uiState [])
 			uiState
@@ -182,7 +182,7 @@ firstTwo = (items: [Item Item Item]) =>
 countAfter = (items: List(Item) removed: List(Item)) =>
 	length([...items ...removed])
 pick = (items: List(Item) index: PositiveInteger) =>
-	?(index.equal(1))
+	index.equal(1) ?
 		[true] => getElement(items 1)
 		[false] => lastItem(items)
 `;

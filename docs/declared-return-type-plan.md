@@ -81,7 +81,7 @@ Zu prüfen:
 
    ```
    	:>
-   		:?(TypeOf(refs))
+   		TypeOf(refs) :?
    			[Empty] => Empty
    			() => List(GameCardId)
    ```
