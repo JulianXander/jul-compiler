@@ -10,6 +10,33 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Branching mit nachgestelltem Fragezeichen: `(x) ?`
+
+- **02.12.2026, verworfen** (nicht gebaut).
+- **Idee:** Die Argumente des Branchings stehen in Klammern vorne, das `?` dahinter:
+  `(a b) ?` statt `?(a b)`, mit den Branches eingerückt darunter. Wie beim früheren `x ?` liest man in
+  Datenrichtung, erst den Wert, dann die Fallunterscheidung. Die Zeile hätte dieselbe Form wie
+  Funktionsliteral `(a b) => …` und Destructuring `(a b) = …`: Klammer, Operator, Rest. Auto-Spread
+  käme damit nicht zurück, die Argumentliste stünde ausdrücklich da.
+- **Begründung:**
+  - Gleiche Form, entgegengesetzte Bedeutung: In `(a b) =>` und `(a b) =` ist die Klammer ein Muster
+    und legt `a` und `b` neu an. In `(a b) ?` wäre sie eine Argumentliste, die vorhandene `a` und `b`
+    auswertet, das Muster steht in den Branch-Köpfen. `(a b) = pair` und `(a b) ?` sähen bis zum
+    Operator gleich aus. Ob die Klammer Namen anlegt oder benutzt, entschiede erst das Zeichen danach,
+    das verstößt gegen [Klarheit](design-principles.md).
+  - Die Klammer kodiert die Rolle: Eine Argumentliste steht hinter etwas (`f(x)`), Parameterliste und
+    Destructuring-Ziel stehen vorne. `?(x)` ist ein Aufruf und reiht sich bei den Aufrufen ein, `(x) ?`
+    wäre eine vierte Rolle für die runde Klammer.
+  - Ein `(…)` am Zeilenanfang wäre dreifach mehrdeutig (Parameterliste, Destructuring, Branching). Der
+    Parser müsste weiter vorausschauen, Fehlermeldungen würden ungenauer.
+  - Mit `?` vorne sieht man schon am ersten Zeichen, dass verzweigt wird. Verschachtelte Branchings
+    haben ihr `?` in derselben Spalte wie ihre Einrückung, statt am Ende unterschiedlich langer Zeilen.
+- **Stattdessen:** `?(…)` bleibt. Wer einen langen Ausdruck in Datenrichtung lesen will, legt ihn
+  vorher in eine Variable: `isLarge = value.greaterInteger(2)`, dann `?(isLarge)`.
+- **Nebenbefund:** Benannte Argumente im Branching (`?(a = 4 b = 6)`) nutzt in yugioh keines der rund
+  2100 Branchings. Sie bleiben erlaubt, weil `?(…)` dieselbe Argumentkollektion bildet wie `f(…)` und
+  ein Verbot eine Sonderregel wäre.
+
 ## Gefaltete Werte emittieren
 
 - **01.12.2026, verworfen** (nicht gebaut, nicht gemessen).
