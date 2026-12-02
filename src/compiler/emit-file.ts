@@ -56,11 +56,13 @@ export function emitToJs(
 	testRuntimeImportPath: string,
 	documents: ParsedDocuments,
 	options: Omit<EmitOptions, 'hasDefaultExport'> = {},
-): { outFilePath: string; compiled: string; sourceMap?: RawSourceMap; mappings?: SourceMapping[]; runtimeNames: string[]; } {
+): { outFilePath: string; compiled: string; sourceMap?: RawSourceMap; mappings?: SourceMapping[]; runtimeNames: string[]; coverageIds: number[]; } {
 	const sourceFilePath = parsed.filePath;
 	let compiled: string;
 	// Nur .jul und .json importieren die Runtime.
 	let runtimeNames: string[] = [];
+	// Nur mit EmitOptions.coverage, siehe syntaxTreeToJsWithMappings.
+	let coverageIds: number[] = [];
 	const outFilePath = getOutFilePath(sourceFilePath, outputFolderPath);
 	let sourceMap: RawSourceMap | undefined;
 	let mappings: SourceMapping[] | undefined;
@@ -92,6 +94,7 @@ export function emitToJs(
 			});
 			compiled = emitted.js;
 			runtimeNames = emitted.runtimeNames;
+			coverageIds = emitted.coverageIds;
 			if (extension === Extension.jul) {
 				sourceMap = createSourceMap(emitted.mappings, sourceFilePath, outFilePath, sourceCode);
 				mappings = emitted.mappings;
@@ -131,7 +134,7 @@ export function emitToJs(
 			throw new Error(`Unexpected extension for emitToJs: ${assertNever}`);
 		}
 	}
-	return { outFilePath: outFilePath, compiled: compiled, sourceMap: sourceMap, mappings: mappings, runtimeNames: runtimeNames };
+	return { outFilePath: outFilePath, compiled: compiled, sourceMap: sourceMap, mappings: mappings, runtimeNames: runtimeNames, coverageIds: coverageIds };
 }
 
 /**

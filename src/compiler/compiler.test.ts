@@ -409,6 +409,15 @@ describe('formatTestSummary', () => {
 	it('fehlgeschlagen und Fehler im Code: nennt die Fehleranzahl', () => {
 		expect(stripAnsi(formatTestSummary({ ...noFailures, testCount: 2, failedCount: 1, errorCount: 2 }))).to.equal('tests failed - 2 tests, 1 failed, 2 errors');
 	});
+	it('mit Coverage die Quote am Ende', () => {
+		expect(stripAnsi(formatTestSummary({ ...noFailures, testCount: 2, coverage: { coveredCount: 412, functionCount: 473 } }))).to.equal('tests passed - 2 tests, coverage 87 % (412/473 functions)');
+	});
+	it('Coverage rundet ab, 100 % nur wenn alles lief', () => {
+		expect(stripAnsi(formatTestSummary({ ...noFailures, testCount: 1, coverage: { coveredCount: 999, functionCount: 1000 } }))).to.equal('tests passed - 1 test, coverage 99 % (999/1000 functions)');
+	});
+	it('Coverage ohne Funktionsliterale ohne Quote', () => {
+		expect(stripAnsi(formatTestSummary({ ...noFailures, testCount: 1, coverage: { coveredCount: 0, functionCount: 0 } }))).to.equal('tests passed - 1 test, coverage - (0 functions)');
+	});
 });
 
 describe('formatLoadFailure', () => {

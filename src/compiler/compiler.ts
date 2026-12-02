@@ -7,14 +7,15 @@ import { format } from 'util';
 import webpack from 'webpack';
 import { emitToJs, getOutFilePath } from './emit-file.js';
 import { shakeRuntime } from '../runtime/runtime-shaking.js';
-import { _getLoadFailure, _runTests, TestLocation, TestResult } from '../runtime/test-runtime.js';
+import { _getLoadFailure, _runTests, _takeCoverageCounters, TestLocation, TestResult } from '../runtime/test-runtime.js';
+import { CoverageTotals, FileCoverage, getCoverageTotals, getFileCoverage } from './coverage.js';
 import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, CompilerErrorSeverity, CompilerErrorType, ErrorCode, errorInfos, Positioned } from '../compiler-errors.js';
 import { loadFile, ProjectHost } from './project-loader.js';
 import { createFileSystemHost } from './node-host.js';
 import { parseTodoComments, TodoComment } from '../parser/comment-directives.js';
 import { ParsedFile } from '../syntax-tree.js';
-import { changeExtension, Extension } from '../util.js';
+import { changeExtension, Extension, isTestFilePath } from '../util.js';
 import { executingDirectory, tryCreateDirectory } from '../node-util.js';
 
 const runtimeFileName = 'runtime.js';
@@ -304,6 +305,11 @@ export interface TestProjectOptions {
 	 * Siehe CheckOptions.warnUnknown. Default: aus, die CLI reicht den Wert der Config durch.
 	 */
 	warnUnknown?: boolean;
+	/**
+	 * Zählt, wie oft jedes Funktionsliteral der .jul-Dateien des Projekts lief (ohne *.test.jul und
+	 * node_modules), und meldet die Quote in der Schlusszeile und als Report-Ereignis coverage.
+	 */
+	coverage?: boolean;
 }
 
 /**
@@ -315,7 +321,7 @@ export interface TestProjectOptions {
 export async function testProject(
 	rootFolder: string,
 	outputFolderPath: string,
-	{ files, names, reportPath, warnUnknown = false }: TestProjectOptions = {},
+	{ files, names, reportPath, warnUnknown = false, coverage = false }: TestProjectOptions = {},
 ): Promise<void> {
 	const startTime = performance.now();
 	const renderer = new LiveRenderer();
@@ -366,12 +372,34 @@ export async function testProject(
 	}
 	//#endregion report errors
 
+	//#region coverage load
+	// Auch die Dateien, die kein Test importiert: Sie werden emittiert, aber nie geladen, und gehen
+	// mit 0 in die Quote ein. Erst nach der Fehlerausgabe, die bleibt dieselbe wie ohne Coverage.
+	const isCoveredFile = (filePath: string) =>
+		coverage
+		&& extname(filePath) === Extension.jul
+		&& !isTestFilePath(filePath)
+		&& !relative(rootFolder, filePath).split(/[\\/]/).some(segment => segment === '..' || segment === 'node_modules');
+	if (coverage) {
+		findJulFiles(rootFolder, outputFolderPath)
+			.filter(isCoveredFile)
+			.forEach(filePath => {
+				loadFile(filePath, documents, host);
+			});
+	}
+	//#endregion coverage load
+
 	//#region emit
 	// Ausgabepfade neben der Quelldatei statt im Out-Ordner: Relative Importe untereinander lösen
 	// dann wie gewohnt auf, und eingebundene .js/.ts-Dateien finden ihre Pakete in node_modules.
 	const sources = new Map<string, { source: string; format: 'module' | 'json'; }>();
+	const coverageIdsByPath = new Map<string, number[]>();
 	Object.values(documents).forEach(document => {
-		const { outFilePath, compiled, sourceMap } = emitToJs(document, getSourceCode(host, document.filePath)!, '', runtimeSourcePath, testRuntimeSourcePath, documents, { checkAssertions: true });
+		const isCovered = isCoveredFile(document.filePath);
+		const { outFilePath, compiled, sourceMap, coverageIds } = emitToJs(document, getSourceCode(host, document.filePath)!, '', runtimeSourcePath, testRuntimeSourcePath, documents, { checkAssertions: true, coverage: isCovered });
+		if (isCovered) {
+			coverageIdsByPath.set(document.filePath, coverageIds);
+		}
 		sources.set(pathToFileURL(resolve(outFilePath)).href, {
 			// Inline, der Testlauf schreibt nichts auf die Platte.
 			source: sourceMap
@@ -452,6 +480,14 @@ export async function testProject(
 		hooks.deregister();
 		Object.assign(console, originalConsole);
 	}
+	let coverageTotals: CoverageTotals | undefined;
+	if (coverage) {
+		const counters = _takeCoverageCounters();
+		const fileCoverages = [...coverageIdsByPath].map(([filePath, coverageIds]) =>
+			getFileCoverage(documents[filePath]!, new Set(coverageIds), counters.get(filePath)));
+		coverageTotals = getCoverageTotals(fileCoverages);
+		writeReport(toReportCoverage(coverageTotals, fileCoverages));
+	}
 	writeReport({ type: 'finished', testCount: testCount, failedCount: failedCount, skippedCount: skippedCount });
 	// Ohne Treffer wäre der Lauf sonst grün, ein Tippfehler im Namen fiele nicht auf.
 	if (names !== undefined && !testCount) {
@@ -468,6 +504,7 @@ export async function testProject(
 		skippedCount: skippedCount,
 		loadFailedCount: loadFailedCount,
 		errorCount: errorCount,
+		coverage: coverageTotals,
 	})} ${durationSuffix(startTime)}`]);
 	if (hasFailure || hasError) {
 		process.exitCode = 1;
@@ -487,8 +524,12 @@ export function formatTestSummary(counts: {
 	 * Fehler im Code (ohne Warnungen und Hinweise).
 	 */
 	errorCount: number;
+	/**
+	 * Nur mit jul test --coverage.
+	 */
+	coverage?: CoverageTotals;
 }): string {
-	const { testCount, failedCount, skippedCount, loadFailedCount, errorCount } = counts;
+	const { testCount, failedCount, skippedCount, loadFailedCount, errorCount, coverage } = counts;
 	const hasFailure = failedCount > 0 || loadFailedCount > 0;
 	const testSummary = [
 		`- ${pluralize(testCount, 'test')}`,
@@ -496,6 +537,7 @@ export function formatTestSummary(counts: {
 		...skippedCount ? [`${skippedCount} skipped`] : [],
 		...loadFailedCount ? [`${pluralize(loadFailedCount, 'file')} failed to load`] : [],
 		...errorCount ? [pluralize(errorCount, 'error')] : [],
+		...coverage ? [formatCoverage(coverage)] : [],
 	].join(', ');
 	// Bei Fehlern im Code kein "passed", auch wenn alle Tests grün sind: Wer die Zeile überfliegt
 	// oder nach "passed" filtert, hielte den Lauf sonst für grün.
@@ -504,6 +546,16 @@ export function formatTestSummary(counts: {
 		: errorCount
 			? `${colorize('tests finished with errors', ConsoleColor.lightRed)} ${testSummary}`
 			: `${colorize('tests passed', ConsoleColor.green)} ${testSummary}`;
+}
+
+/**
+ * Abgerundet, damit 100 % nur dasteht, wenn wirklich alles lief.
+ */
+function formatCoverage({ coveredCount, functionCount }: CoverageTotals): string {
+	if (!functionCount) {
+		return 'coverage - (0 functions)';
+	}
+	return `coverage ${Math.floor(coveredCount / functionCount * 100)} % (${coveredCount}/${functionCount} functions)`;
 }
 
 /**
@@ -562,12 +614,77 @@ export type TestReportEvent =
 		failure: string;
 		failureLocation: TestLocation | undefined;
 	}
+	| ({
+		/**
+		 * Nur mit --coverage, vor finished. Dateien ohne instrumentiertes Funktionsliteral stehen
+		 * trotzdem darin, mit ihren Zeilen.
+		 */
+		type: 'coverage';
+		files: ReportFileCoverage[];
+	} & CoverageTotals)
 	| {
 		type: 'finished';
 		testCount: number;
 		failedCount: number;
 		skippedCount: number;
 	};
+
+/**
+ * Eine Stelle ohne Datei, 1-basiert wie TestLocation.
+ */
+export interface ReportPosition {
+	row: number;
+	column: number;
+}
+
+/**
+ * FileCoverage im Format des Reports: absoluter Pfad, 1-basiert.
+ */
+export interface ReportFileCoverage {
+	file: string;
+	functions: {
+		name: string | undefined;
+		start: ReportPosition;
+		end: ReportPosition;
+		count: number;
+	}[];
+	branchings: {
+		start: ReportPosition;
+		end: ReportPosition;
+		/**
+		 * Indizes in functions.
+		 */
+		arms: number[];
+	}[];
+	lines: {
+		row: number;
+		count: number;
+	}[];
+}
+
+export function toReportCoverage(totals: CoverageTotals, files: readonly FileCoverage[]): TestReportEvent {
+	const toStart = (range: Positioned): ReportPosition => ({ row: range.startRowIndex + 1, column: range.startColumnIndex + 1 });
+	const toEnd = (range: Positioned): ReportPosition => ({ row: range.endRowIndex + 1, column: range.endColumnIndex + 1 });
+	return {
+		type: 'coverage',
+		...totals,
+		files: files.map(file => ({
+			file: resolve(file.filePath),
+			functions: file.functions.map(coveredFunction => ({
+				name: coveredFunction.name,
+				start: toStart(coveredFunction),
+				end: toEnd(coveredFunction),
+				count: coveredFunction.count,
+			})),
+			branchings: file.branchings.map(branching => ({
+				start: toStart(branching),
+				end: toEnd(branching),
+				arms: branching.arms,
+			})),
+			lines: file.lines.map(line => ({ row: line.rowIndex + 1, count: line.count })),
+		})),
+	};
+}
 
 /**
  * Leert die Datei und liefert eine Funktion, die je Ereignis sofort eine Zeile anhängt. Bis zu
@@ -687,7 +804,18 @@ export function formatTodoList(todos: readonly { filePath: string; todo: TodoCom
  * nicht erst - bei node_modules oder .git ist das der Großteil der Laufzeit.
  */
 function findTestFiles(rootFolder: string, outputFolderPath: string): string[] {
-	return globSync('**/*.test.jul', {
+	return findFiles('**/*.test.jul', rootFolder, outputFolderPath);
+}
+
+/**
+ * Alle .jul-Dateien, mit denselben Ausnahmen wie findTestFiles.
+ */
+function findJulFiles(rootFolder: string, outputFolderPath: string): string[] {
+	return findFiles('**/*.jul', rootFolder, outputFolderPath);
+}
+
+function findFiles(pattern: string, rootFolder: string, outputFolderPath: string): string[] {
+	return globSync(pattern, {
 		cwd: rootFolder,
 		exclude: ['node_modules', relative(rootFolder, outputFolderPath)],
 	})

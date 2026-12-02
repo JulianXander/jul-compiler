@@ -42,6 +42,33 @@ export const test = /*#__PURE__*/ _createFunction(
 		]
 	}
 );
+//#region Coverage
+
+const coverageCounters = /*#__PURE__*/ new Map<string, Float64Array>();
+
+/**
+ * Für jul test --coverage: die Zähler einer Datei, je Funktionsliteral unter seiner Knoten-Id.
+ * Ruft das erzeugte Modul beim Laden auf (EmitOptions.coverage). Float64Array statt Uint32Array:
+ * Ein Überlauf nach 2^32 Aufrufen fiele auf 0 und meldete das Literal als nicht gelaufen.
+ */
+export function _coverageCounters(filePath: string, size: number): Float64Array {
+	const counters = new Float64Array(size);
+	coverageCounters.set(filePath, counters);
+	return counters;
+}
+
+/**
+ * Die Zähler aller bisher geladenen Dateien, unter dem Pfad, den der Emitter eingesetzt hat. Leert
+ * das Register.
+ */
+export function _takeCoverageCounters(): Map<string, Float64Array> {
+	const result = new Map(coverageCounters);
+	coverageCounters.clear();
+	return result;
+}
+
+//#endregion Coverage
+
 export interface TestResult {
 	name: string;
 	location: TestLocation | undefined;

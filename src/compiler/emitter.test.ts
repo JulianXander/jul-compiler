@@ -4,7 +4,7 @@ import { checkTypes } from '../checker/checker.js';
 import { getFileCheckResult } from '../checker/check-result.js';
 import { ErrorCode, errorInfos } from '../compiler-errors.js';
 import { EmitOptions, functionLiteralToEvaluableJs, getUsedRuntimeNames, jsonValueToJs, syntaxTreeToJs, syntaxTreeToJsWithMappings } from './emitter.js';
-import { ParseFunctionLiteral, ParseSingleDefinition } from '../syntax-tree.js';
+import { forEachChild, ParseFunctionLiteral, ParseSingleDefinition, PositionedExpression } from '../syntax-tree.js';
 import { reportAtCaller } from '../test-util.js';
 import * as runtime from '../runtime/runtime.js';
 import { join, resolve } from 'path';
@@ -2235,3 +2235,144 @@ describe('Emitter regex', () => {
 });
 
 //#endregion Regex
+
+//#region Coverage
+
+interface CoverageEmit {
+	js: string;
+	coverageIds: number[];
+	/**
+	 * Die Knoten-Ids aller Funktionsliterale im Baum, in Quelltextreihenfolge.
+	 */
+	literalIds: number[];
+}
+
+function emitForCoverage(code: string, coverage: boolean): CoverageEmit {
+	const parsed = parseCode(code, 'dummy.jul');
+	checkTypes(parsed, {});
+	const errors = parsed.checked!.errors.filter(error => errorInfos[error.code].severity === 'error');
+	expect(errors.map(error => error.message)).to.deep.equal([]);
+	const expressions = parsed.checked!.expressions!;
+	const { js, coverageIds } = syntaxTreeToJsWithMappings(parsed.checkResult!, expressions, './runtime.js', 'dummy.jul', './test-runtime.js', { coverage });
+	const literalIds: number[] = [];
+	const collect = (expression: PositionedExpression): undefined => {
+		if (expression.type === 'functionLiteral') {
+			literalIds.push(expression.id!);
+		}
+		return forEachChild(expression, collect);
+	};
+	expressions.forEach(collect);
+	return { js, coverageIds, literalIds };
+}
+
+/**
+ * Das JS mit Coverage, ohne Zähler, Zähler-Array und dessen Import.
+ */
+function withoutCoverage(js: string): string {
+	return js
+		.replaceAll(/\n\t*_coverageCounts\[\d+\]\+\+;/g, '')
+		.replace(/^const _coverageCounts = .*\n/m, '')
+		.replace(/^import \{ _coverageCounters \} from '\.\/test-runtime\.js';\n/m, '');
+}
+
+/**
+ * Bis auf die Zähler dasselbe JS wie ohne Coverage, also keine Entscheidung des Emitters gekippt, und
+ * je emittiertem Funktionsliteral genau ein Zähler.
+ */
+const expectCoverageNeutral = reportAtCaller((code: string, counterCount: number) => {
+	const withCoverage = emitForCoverage(code, true);
+	expect(withoutCoverage(withCoverage.js)).to.equal(emitForCoverage(code, false).js);
+	expect(withCoverage.js.match(/_coverageCounts\[\d+\]\+\+;/g) ?? []).to.have.length(counterCount);
+	expect(new Set(withCoverage.coverageIds).size).to.equal(counterCount);
+});
+
+describe('Emitter Coverage', () => {
+	it('ohne Option weder Zähler noch Import', () => {
+		const { js, coverageIds } = emitForCoverage('f = (x: Integer) => x', false);
+		expect(js).to.not.contain('_coverage');
+		expect(coverageIds).to.deep.equal([]);
+	});
+	it('ein Funktionsliteral zählt als erste Anweisung im Rumpf', () => {
+		const { js, literalIds } = emitForCoverage('f = (x: Integer) => x', true);
+		expect(js).to.contain(`(x) => {\n\t\t_coverageCounts[${literalIds[0]}]++;\n\t\treturn x`);
+	});
+	it('das Zähler-Array kommt aus der Test-Runtime, unter dem Pfad der Datei', () => {
+		const { js, literalIds } = emitForCoverage('f = (x: Integer) => x', true);
+		expect(js).to.contain(`import { _coverageCounters } from './test-runtime.js';\nconst _coverageCounts = _coverageCounters('dummy.jul', ${literalIds[0]! + 1});\n`);
+	});
+	it('eine Datei ohne Funktionsliterale legt das Array trotzdem an', () => {
+		const { js } = emitForCoverage('x = 1', true);
+		expect(js).to.contain(`const _coverageCounts = _coverageCounters('dummy.jul', 0);`);
+	});
+	it('Funktionsliteral bleibt bis auf den Zähler gleich', () => {
+		expectCoverageNeutral('f = (x: Integer) => x\ng = () => f(1)', 2);
+	});
+	it('Arme als if-Blöcke bleiben bis auf die Zähler gleich', () => {
+		expectCoverageNeutral(`f = (x: Or(Text List(Integer) [name: Text])) =>
+	?(x)
+		[Text] => 1
+		[List(Integer)] => 2
+	3`, 4);
+	});
+	it('Arme als ?:-Kette bleiben bis auf die Zähler gleich', () => {
+		expectCoverageNeutral(`f = (x: Or([] Text)) =>
+	y = ?(x)
+		[Empty] => 1
+		() => 2
+	y`, 3);
+	});
+	it('Arme über _branch bleiben bis auf die Zähler gleich', () => {
+		expectCoverageNeutral(`f = (x: Or(Text [length: 3] [length: 4])) =>
+	?(x)
+		[[length: 3]] => 1
+	2`, 3);
+	});
+	it('Tail-Call bleibt bis auf die Zähler gleich', () => {
+		expectCoverageNeutral(`f = (n: Integer sum: Integer) =>
+	?(n)
+		[0] => sum
+	f(subtract(n 1) add(sum n))`, 3);
+	});
+	it('Tail-Call zählt den Aufruf vor der Schleife, nicht jeden Durchlauf', () => {
+		const { js, literalIds } = emitForCoverage(`f = (n: Integer sum: Integer) =>
+	?(n)
+		[0] => sum
+	f(subtract(n 1) add(sum n))`, true);
+		expect(js).to.contain(`_coverageCounts[${literalIds[0]}]++;\n\t\twhile (true) {`);
+	});
+	it('Callback als Schleife bleibt bis auf den Zähler gleich', () => {
+		expectCoverageNeutral('values = [1 2 3]\nresult = values.map((value) => add(value 10))', 1);
+	});
+	it('Callback als Schleife zählt je Durchlauf', () => {
+		const { js, literalIds } = emitForCoverage('values = [1 2 3]\nresult = values.map((value) => add(value 10))', true);
+		expect(js.indexOf(`_coverageCounts[${literalIds[0]}]++;`)).to.be.greaterThan(js.indexOf('for (let _listIndex'));
+	});
+	it('ein unerreichbarer Arm bekommt keinen Zähler', () => {
+		const { coverageIds, literalIds } = emitForCoverage(`f = (x: Integer) =>
+	?(x)
+		[1] => 1
+		(t: Text) => 2
+	3`, true);
+		// f, die beiden Arme und der flache Rest nach dem Branching, der ebenfalls ein Arm ist
+		expect(literalIds).to.have.length(4);
+		expect(coverageIds).to.have.members([literalIds[0], literalIds[1], literalIds[3]]);
+	});
+	it('constant folding emittiert ohne Zähler', () => {
+		const parsed = parseCode('f = (x: Integer) => x', 'dummy.jul');
+		checkTypes(parsed, {});
+		const literal = (parsed.checked!.expressions![0] as ParseSingleDefinition).value as ParseFunctionLiteral;
+		expect(functionLiteralToEvaluableJs(getFileCheckResult(parsed), literal)).to.not.contain('_coverage');
+	});
+	it('mit Fehlern im Code entsteht gültiges JS', () => {
+		const filePath = join(errorRoot, 'main.jul');
+		const code = 'f = (a: Integer) =>\n\tb = \n\t?(a)\n\t\t[1] => \n\ta\nlog(f(1))';
+		const documents: ParsedDocuments = {};
+		loadFile(filePath, documents, createInMemoryHost({ [filePath]: code }));
+		const js = emitToJs(documents[filePath]!, code, '', './runtime.js', './test-runtime.js', documents, { coverage: true }).compiled;
+		const syntaxErrors = typescript.transpileModule(js, { reportDiagnostics: true }).diagnostics ?? [];
+		expect(syntaxErrors.map(error => typescript.flattenDiagnosticMessageText(error.messageText, '\n'))).to.deep.equal([]);
+		expect(js).to.contain('_coverageCounts[');
+	});
+});
+
+//#endregion Coverage

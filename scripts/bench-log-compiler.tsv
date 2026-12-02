@@ -677,3 +677,9 @@
 2026-12-01 19:20:14	ef36dc0+	-	ADV-DEV-56627	yugioh	parse+check	5	23767.89	24003.11	24003.11	nach: Warnung ineffectiveNot (JUL5157) bei And
 2026-12-01 19:20:14	ef36dc0+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1465.87	1497.79	1497.79	nach: Warnung ineffectiveNot (JUL5157) bei And
 2026-12-01 19:20:14	ef36dc0+	-	ADV-DEV-56627	yugioh	parse	5	115.41	127.80	127.80	nach: Warnung ineffectiveNot (JUL5157) bei And
+2026-12-02 00:18:34	3d68d78	-	ADV-DEV-56627	yugioh	parse+check	5	22778.06	23971.38	23971.38	vor test-coverage
+2026-12-02 00:18:34	3d68d78	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1364.02	1412.22	1412.22	vor test-coverage
+2026-12-02 00:18:34	3d68d78	-	ADV-DEV-56627	yugioh	parse	5	122.08	138.48	138.48	vor test-coverage
+2026-12-02 00:29:31	3d68d78+	-	ADV-DEV-56627	yugioh	parse+check	5	21973.04	23399.95	23399.95	nach test-coverage
+2026-12-02 00:29:31	3d68d78+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1293.28	1312.35	1312.35	nach test-coverage
+2026-12-02 00:29:31	3d68d78+	-	ADV-DEV-56627	yugioh	parse	5	107.26	109.66	109.66	nach test-coverage

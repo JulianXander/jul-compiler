@@ -43,8 +43,8 @@ try {
 	// Kommando, seine Optionen stehen in buildOptions.
 	// help und version sind Kommandos, keine Flags - sie sind eigene Aktionen, keine Abwandlung.
 	// repeatable: darf mehrfach stehen, die Werte sammeln sich. Sonst ist eine Wiederholung ein
-	// Fehler, weil unklar wäre, welcher Wert gilt.
-	const knownOptions: Record<string, { value: string; description: string; repeatable?: true; }> = {
+	// Fehler, weil unklar wäre, welcher Wert gilt. Ohne value ist die Option ein Schalter ohne Wert.
+	const knownOptions: Record<string, { value?: string; description: string; repeatable?: true; }> = {
 		'--config': {
 			value: '<path>',
 			description: 'Path to the jul-config.yaml. Default: jul-config.yaml in the current directory.',
@@ -63,6 +63,9 @@ try {
 			value: '<path>',
 			description: 'Write one JSON line per test result to this file, for tools like the VSCode Test Explorer.',
 		},
+		'--coverage': {
+			description: 'Count how often each function and each branch of the *.jul files (without tests) ran, and report the share that ran at least once.',
+		},
 	};
 	const buildOptions: string[] = ['--config'];
 	// satisfies statt Annotation, damit Command die Union der Kommandonamen ist und der switch unten
@@ -74,7 +77,7 @@ try {
 		},
 		test: {
 			description: 'Check and run all *.test.jul files below the config folder, without writing output.',
-			options: ['--config', '--file', '--name', '--report'],
+			options: ['--config', '--file', '--name', '--report', '--coverage'],
 		},
 		todo: {
 			description: 'List all #TODO comments in the *.jul files below the config folder, with clickable positions.',
@@ -108,11 +111,20 @@ try {
 		if (!option) {
 			throw new Error(`Unknown option: ${name}. Known options: ${Object.keys(knownOptions).join(', ')}`);
 		}
-		const value = separatorIndex === -1
-			? args[++index]
-			: arg.slice(separatorIndex + 1);
-		if (!value || value.startsWith('--')) {
-			throw new Error(`Missing value for option ${name}.`);
+		let value: string | undefined;
+		if (option.value === undefined) {
+			if (separatorIndex !== -1) {
+				throw new Error(`Option ${name} takes no value.`);
+			}
+			value = 'true';
+		}
+		else {
+			value = separatorIndex === -1
+				? args[++index]
+				: arg.slice(separatorIndex + 1);
+			if (!value || value.startsWith('--')) {
+				throw new Error(`Missing value for option ${name}.`);
+			}
 		}
 		const values = optionValues[name];
 		if (!values) {
@@ -170,6 +182,7 @@ try {
 				files: optionValues['--file'],
 				names: optionValues['--name'],
 				reportPath: optionValues['--report']?.[0],
+				coverage: !!optionValues['--coverage'],
 			});
 			break;
 		}
@@ -195,7 +208,7 @@ try {
 				[name, withOptions(knownCommand.description, knownCommand.options)]));
 			console.log('\nOptions:');
 			printEntries(Object.entries(knownOptions).map(([name, option]) =>
-				[`${name} ${option.value}`, option.description]));
+				[option.value === undefined ? name : `${name} ${option.value}`, option.description]));
 			break;
 		}
 		case 'version': {

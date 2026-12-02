@@ -62,6 +62,15 @@ let checkAssertions = false;
  */
 let hasDefaultExport: EmitOptions['hasDefaultExport'];
 /**
+ * Siehe EmitOptions.coverage. Wie emitSourcePositions nur beim Emittieren einer ganzen Datei,
+ * functionLiteralToEvaluableJs (constant folding) zählt nie.
+ */
+let emitCoverage = false;
+/**
+ * Die Knoten-Ids der Funktionsliterale, die beim laufenden Emit einen Zähler bekommen haben.
+ */
+let coverageIds: number[] = [];
+/**
  * Messinstrument, siehe countCopyJs.
  */
 const countCopies = typeof process !== 'undefined'
@@ -201,6 +210,12 @@ export interface EmitOptions {
 	 * wurde, der Import bindet dann undefined. Ohne diese Option gilt jede Datei als geladen.
 	 */
 	hasDefaultExport?: (importedPath: string) => boolean | undefined;
+	/**
+	 * Für jul test --coverage: Jedes Funktionsliteral zählt seine Aufrufe in
+	 * `_coverageCounts[<Knoten-Id>]`, das Array legt die Test-Runtime unter dem Pfad der Datei an
+	 * (_coverageCounters). Die Ids der gezählten Literale liefert syntaxTreeToJsWithMappings.
+	 */
+	coverage?: boolean;
 }
 
 /**
@@ -255,13 +270,15 @@ export function syntaxTreeToJsWithMappings(
 	filePath: string = '',
 	testRuntimeImportPath: string = '',
 	options: EmitOptions = {},
-): { js: string; mappings: SourceMapping[]; runtimeNames: string[]; } {
+): { js: string; mappings: SourceMapping[]; runtimeNames: string[]; coverageIds: number[]; } {
 	const isValueFile = julHasDefaultExport(expressions);
 	useTypeInfo = true;
 	emitSourcePositions = true;
 	sourceFilePath = filePath;
 	checkAssertions = !!options.checkAssertions;
 	hasDefaultExport = options.hasDefaultExport;
+	emitCoverage = !!options.coverage;
+	coverageIds = [];
 	try {
 		const bodyJs = expressions.flatMap((expression, index) => {
 			const isDefaultExport = index === expressions.length - 1
@@ -279,14 +296,23 @@ export function syntaxTreeToJsWithMappings(
 			const isLast = index === expressions.length - 1;
 			return [markerJs + (isLast ? expressionJs : terminateStatementJs(expressionJs))];
 		}).join('\n');
+		// Auch ohne Literale: Dass das Array angelegt wurde, zeigt, dass die Datei geladen wurde.
+		const coverageJs = emitCoverage
+			? `const _coverageCounts = _coverageCounters(${stringToJs(filePath)}, ${coverageIds.reduce((max, id) => Math.max(max, id), -1) + 1});\n`
+			: '';
+		const moduleJs = coverageJs + bodyJs;
 		// Die Marker stehen erst nach dem Import im Text, extractSourceMappings zählt die Zeilen des
 		// Imports also mit.
-		const runtimeNames = getUsedRuntimeNames(bodyJs, runtimeKeys);
+		const runtimeNames = getUsedRuntimeNames(moduleJs, runtimeKeys);
 		const runtimeImportJs = getRuntimeImportJs(runtimeImportPath, runtimeNames);
-		const testRuntimeImportJs = isTestFilePath(filePath)
-			? getTestRuntimeImportJs(testRuntimeImportPath, getUsedRuntimeNames(bodyJs, testRuntimeKeys))
+		const testRuntimeImportJs = isTestFilePath(filePath) || emitCoverage
+			? getTestRuntimeImportJs(testRuntimeImportPath, getUsedRuntimeNames(moduleJs, testRuntimeKeys))
 			: '';
-		return { ...extractSourceMappings(runtimeImportJs + testRuntimeImportJs + bodyJs), runtimeNames: runtimeNames };
+		return {
+			...extractSourceMappings(runtimeImportJs + testRuntimeImportJs + moduleJs),
+			runtimeNames: runtimeNames,
+			coverageIds: coverageIds,
+		};
 	}
 	finally {
 		useTypeInfo = false;
@@ -294,7 +320,26 @@ export function syntaxTreeToJsWithMappings(
 		sourceFilePath = '';
 		checkAssertions = false;
 		hasDefaultExport = undefined;
+		emitCoverage = false;
+		coverageIds = [];
 	}
+}
+
+/**
+ * Der Zähler für jul test --coverage als erste Anweisung im Rumpf eines Funktionsliterals, in jeder
+ * Form, die der Emitter für den Rumpf wählt (Arrow, inline Arm, Schleifenrumpf). Er steht als
+ * eigene Anweisung im fertigen Rumpf, nachdem Dispatch, Inlining und Tail-Call entschieden sind,
+ * und darf keine dieser Entscheidungen ändern. Ohne Coverage leer.
+ */
+function coverageCounterJs(literal: ParseFunctionLiteral): string {
+	const id = literal.id;
+	// Ohne Id stammt der Knoten nicht aus dem Parser der Datei.
+	if (!emitCoverage
+		|| id === undefined) {
+		return '';
+	}
+	coverageIds.push(id);
+	return `_coverageCounts[${id}]++;`;
 }
 
 /**
@@ -310,7 +355,7 @@ export function syntaxTreeToJsWithMappings(
  */
 export function functionLiteralToEvaluableJs(checkResult: CheckResult, literal: ParseFunctionLiteral): string {
 	const indent = 1;
-	const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, literal.params, literal.body, indent);
+	const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, literal, indent);
 	// Eine Selbstreferenz im Rumpf nennt sich beim ursprünglichen Definitionsnamen (referenceToJs
 	// emittiert ihn wörtlich) - die Bindung hier muss also genauso heißen, sonst läuft die
 	// Rekursion an dieser Closure vorbei in einen ReferenceError.
@@ -500,7 +545,7 @@ ${getDefinitionJs(topLevel, nameJs, valueJs)}`;
 			const tail = useTypeInfo && isNamed
 				? analyzeTailCalls(checkResult, expression, parent.name.name)
 				: undefined;
-			const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, expression.params, expression.body, indent, tail);
+			const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, expression, indent, tail);
 			if (!needsRuntimeParams(expression)) {
 				// Nichts liest die Parameterliste: ein nacktes Arrow, ohne _createFunction.
 				if (isNamed) {
@@ -778,9 +823,13 @@ function getPathFromImport(importExpression: ParseFunctionCall): string | undefi
 
 //#endregion import
 
-function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression[], indent: number, tail?: TailContext): string {
+/**
+ * `counterJs` steht als erste Anweisung im Rumpf, siehe coverageCounterJs.
+ */
+function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression[], indent: number, tail?: TailContext, counterJs = ''): string {
 	const delimiter = getRowDelimiterJs(indent);
-	const js = delimiter + expressions.flatMap((expression, index) => {
+	const counterStatements = counterJs ? [counterJs] : [];
+	const js = delimiter + counterStatements.concat(expressions.flatMap((expression, index) => {
 		const isLast = index === expressions.length - 1;
 		// Als letzte Zeile bleibt es stehen und liefert undefined (Empty) als Rückgabewert.
 		if (!isLast
@@ -808,7 +857,7 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 			return `${markerJs}return ${expressionJs}`;
 		}
 		return markerJs + terminateStatementJs(expressionToJs(checkResult, expression, indent));
-	}).join(delimiter);
+	})).join(delimiter);
 	return js;
 }
 
@@ -822,11 +871,11 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
  */
 function functionLiteralToJsParts(
 	checkResult: CheckResult,
-	params: SimpleExpression | ParseParameterFields,
-	body: ParseExpression[],
+	literal: ParseFunctionLiteral,
 	indent: number,
 	tail?: TailContext,
 ): { functionJs: string; paramsJs: string; delimiterJs: string; } {
+	const { params, body } = literal;
 	let argsJs: string;
 	let paramsJs: string;
 	if (params.type === 'parameters') {
@@ -849,9 +898,11 @@ function functionLiteralToJsParts(
 		paramsJs = dictionaryToJs([headFieldJs], indent);
 	}
 	const delimiterJs = getRowDelimiterJs(indent + 1);
+	const counterJs = coverageCounterJs(literal);
+	// Bei der Schleife vor dem while: gezählt wird der Aufruf, nicht jeder Durchlauf.
 	const functionJs = tail
-		? `(${argsJs}) => {${getRowDelimiterJs(indent + 2)}while (true) {${functionBodyToJs(checkResult, body, indent + 3, tail)}${getRowDelimiterJs(indent + 2)}}${delimiterJs}}`
-		: `(${argsJs}) => {${functionBodyToJs(checkResult, body, indent + 2)}${delimiterJs}}`;
+		? `(${argsJs}) => {${counterJs ? getRowDelimiterJs(indent + 2) + counterJs : ''}${getRowDelimiterJs(indent + 2)}while (true) {${functionBodyToJs(checkResult, body, indent + 3, tail)}${getRowDelimiterJs(indent + 2)}}${delimiterJs}}`
+		: `(${argsJs}) => {${functionBodyToJs(checkResult, body, indent + 2, undefined, counterJs)}${delimiterJs}}`;
 	return { functionJs, paramsJs, delimiterJs };
 }
 
@@ -1103,7 +1154,7 @@ function branchingStatementsToJs(
 		const bindsArgument = !!parameterName && parameterName !== argumentJs;
 		if (test.kind === 'always') {
 			// functionBodyToJs beginnt mit einem Zeilenumbruch, auf dieser Ebene steht er schon davor.
-			const bodyJs = functionBodyToJs(checkResult, branch.body, indent, tail).slice(delimiterJs.length);
+			const bodyJs = functionBodyToJs(checkResult, branch.body, indent, tail, coverageCounterJs(branch)).slice(delimiterJs.length);
 			if (bindsArgument) {
 				statementsJs.push(`const ${parameterName} = ${argumentJs};`);
 			}
@@ -1113,7 +1164,7 @@ function branchingStatementsToJs(
 		const bindingJs = bindsArgument
 			? `${getRowDelimiterJs(indent + 1)}const ${parameterName} = ${argumentJs};`
 			: '';
-		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail)}${delimiterJs}}`);
+		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail, coverageCounterJs(branch))}${delimiterJs}}`);
 	}
 	statementsJs.push(`return _noBranchMatched(${argumentJs});`);
 	return statementsJs.join(delimiterJs);
@@ -1163,7 +1214,7 @@ function branchCallToJs(checkResult: CheckResult, branch: ParseValueExpression, 
 	if (branch.type !== 'functionLiteral') {
 		throw new Error('branch is not a functionLiteral');
 	}
-	const { functionJs } = functionLiteralToJsParts(checkResult, branch.params, branch.body, indent);
+	const { functionJs } = functionLiteralToJsParts(checkResult, branch, indent);
 	// Ein Typ-Kopf und () binden nichts, nur ein einzelner Parameter bekommt das Argument.
 	const bindsArgument = branch.params.type === 'parameters'
 		&& branch.params.singleFields.length === 1;
@@ -2068,7 +2119,9 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 			: `const ${escapeReservedJsVariableName(field.name.name)} = ${inlinedListParameterJs[inlined.parameters[index]!]};`)
 		.filter(isDefined);
 	const body = callback.body;
-	const statements = body.slice(0, -1).map(statement => sourcePositionMarkerJs(statement) + expressionToJs(checkResult, statement, bodyIndent));
+	const counterJs = coverageCounterJs(callback);
+	const statements = counterJs ? [counterJs] : [];
+	statements.push(...body.slice(0, -1).map(statement => sourcePositionMarkerJs(statement) + expressionToJs(checkResult, statement, bodyIndent)));
 	const last = body[body.length - 1]!;
 	statements.push(`${sourcePositionMarkerJs(last)}${inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs)}`);
 	const header = [`const _listValues = ${valuesJs};`];

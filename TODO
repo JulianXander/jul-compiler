@@ -1,5 +1,4 @@
--test coverage reporten, siehe docs/test-coverage-plan.md
-	-später: statische Erreichbarkeit im Language Server, Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf)
+-statische Test-Erreichbarkeit im Language Server: Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf), ergänzt jul test --coverage (docs/test-coverage-plan.md)
 -multi target compilation paradigm
 	-config: targets: ["browser", "node", "exe", "etc"]
 	?default target: ["browser"]? oder immer explizit in jul config? explizit ist besser als implizit
