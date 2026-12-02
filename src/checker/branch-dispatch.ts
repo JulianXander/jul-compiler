@@ -241,16 +241,19 @@ function getBranchRequirement(checkResult: CheckResult, branch: ParseValueExpres
  * Ob der Parametertyp des branch genau die Werte beschreibt, die der Kopf fängt. Ein Wert im Kopf
  * heißt "gleich diesem Wert". Bei einem berechneten Wert ([values.length().add(1)]) ist der
  * Parametertyp aber nur der statische Typ des Werts (GreaterInteger(1)), eine Obermenge. Ein Test
- * daraus würde zu viel fangen (Jul-Fund 96 in yugioh). Exakt sind nur Typen (TypeOf) und
- * Literale, auch zusammengesetzt als Tupel oder Record.
+ * daraus würde zu viel fangen (Jul-Fund 96 in yugioh), und der Checker darf ihn nicht vom Rest
+ * abziehen (branch-coverage.ts, BranchHead.exact). Exakt sind nur Typen (TypeOf) und Literale,
+ * auch zusammengesetzt als Tupel oder Record.
  */
-function hasExactHead(checkResult: CheckResult, branch: ParseFunctionLiteral): boolean {
+export function hasExactHead(checkResult: CheckResult, branch: ParseFunctionLiteral): boolean {
 	const params = branch.params;
 	if (params.type === 'parameters') {
-		const typeGuard = params.singleFields[0]?.typeGuard;
-		// Ohne Typ-Angabe fängt der Parameter alles.
-		return !typeGuard
-			|| isExactHeadType(getTypeInfo(checkResult, typeGuard)?.type);
+		const fields = params.rest
+			? [...params.singleFields, params.rest]
+			: params.singleFields;
+		// Ohne Typ-Angabe fängt ein Parameter alles.
+		return fields.every(field => !field.typeGuard
+			|| isExactHeadType(getTypeInfo(checkResult, field.typeGuard)?.type));
 	}
 	return isExactHeadType(getTypeInfo(checkResult, params)?.type);
 }
@@ -267,6 +270,11 @@ function isExactHeadType(type: CompileTimeType | undefined): boolean {
 		case 'floatLiteral':
 		case 'textLiteral':
 		case 'empty':
+			return true;
+		// Ein Funktionswert im Kopf ist ein Prädikat: Die Abdeckung zieht ihn über seine Identität ab
+		// (branch-coverage.ts), der Dispatch lehnt ihn ohnehin ab (getRequirementForType).
+		case 'function':
+		case 'predicate':
 			return true;
 		// [x] => ist ein Tupel aus dem einen Kopf, [[1 2]] => ein Tupel im Tupel.
 		case 'tuple':

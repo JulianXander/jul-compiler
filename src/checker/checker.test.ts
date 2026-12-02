@@ -10071,6 +10071,56 @@ f = (value: Integer) :> Integer =>
 
 //#endregion Hinweis branchingFallback
 
+//#region berechneter Wert als branch-Kopf
+
+// Ein Wert im Kopf heißt "gleich diesem Wert". Bei einem berechneten Wert ist sein statischer Typ
+// (hier GreaterInteger(1)) nur eine Obermenge: Er darf den Rest nicht verengen (Jul-Fund 96 in yugioh).
+// Die Kontrollen mit einem Typ als Kopf zeigen das richtige Verhalten dort, wo es gilt.
+describe('berechneter Wert als branch-Kopf', () => {
+	it('verengt den Rest nicht', () => {
+		expectErrorCodes(`g = (x: 1) => x
+f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[values.length().add(1)] => 0
+		() => g(index)`, [ErrorCode.argumentTypeMismatch]);
+	});
+	it('Kontrolle: ein Typ als Kopf verengt den Rest', () => {
+		expectErrorCodes(`g = (x: 1) => x
+f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[GreaterInteger(1)] => 0
+		() => g(index)`, []);
+	});
+	it('macht ein branching ohne Catch-all nicht vollständig', () => {
+		expectResolvedReturnType(`f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[1] => 0
+		[values.length().add(1)] => 1`, 'Or(0 1 Error)');
+	});
+	it('Kontrolle: ein Typ als Kopf macht das branching vollständig', () => {
+		expectResolvedReturnType(`f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[1] => 0
+		[GreaterInteger(1)] => 1`, 'Or(0 1)');
+	});
+	it('macht spätere branches nicht unerreichbar', () => {
+		expectErrorCodes(`f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[values.length().add(1)] => 0
+		[5] => 1
+	2`, []);
+	});
+	it('Kontrolle: ein Typ als Kopf macht spätere branches unerreichbar', () => {
+		expectErrorCodes(`f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[GreaterInteger(1)] => 0
+		[5] => 1
+	2`, [ErrorCode.unreachableBranch]);
+	});
+});
+
+//#endregion berechneter Wert als branch-Kopf
+
 //#region Warnung ineffectiveNot
 
 describe('Warnung ineffectiveNot', () => {

@@ -108,7 +108,7 @@ import {
 	mayNarrowAt,
 	narrowArgumentType,
 } from './branch-coverage.js';
-import { getBranchDispatchOrFallback } from './branch-dispatch.js';
+import { getBranchDispatchOrFallback, hasExactHead } from './branch-dispatch.js';
 import {
 	addFromTypes,
 	subtractFromTypes,
@@ -2623,7 +2623,14 @@ function inferType(
 				checkContext.result.coverageBeforeBranch.set(branch.id!, coverage);
 				setInferredType(branch, typeContext, undefined, checkContext);
 				checkIsFunction(checkContext.result, branch, ErrorCode.branchIsNotFunction, 'Expected branch to be a function.', errors);
-				const head = getBranchHeadOfFunction(getTypeInfo(checkContext.result, branch) && resolvePlaceholders(getTypeInfo(checkContext.result, branch)!.type));
+				const typedHead = getBranchHeadOfFunction(getTypeInfo(checkContext.result, branch) && resolvePlaceholders(getTypeInfo(checkContext.result, branch)!.type));
+				// Ein berechneter Wert im Kopf ([values.length().add(1)]) fängt nur diesen einen Wert,
+				// sein Typ ist eine Obermenge: Er verengt den eigenen branch, zieht aber nichts ab.
+				const head = typedHead.exact
+					&& branch.type === 'functionLiteral'
+					&& !hasExactHead(checkContext.result, branch)
+					? { ...typedHead, exact: false }
+					: typedHead;
 				// Ein geschriebener catchAll gilt als erreichbar (applyBranchHead), er darf defensiv
 				// dastehen. Der Rest eines Rumpfs ist dagegen gewöhnlicher Code: Ist nachweislich nichts
 				// mehr übrig, wird er nie ausgeführt.
