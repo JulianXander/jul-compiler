@@ -16,7 +16,9 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Idee:** Die Argumente des Branchings stehen in Klammern vorne, das `?` dahinter:
   `(a b) ?` statt `?(a b)`, mit den Branches eingerückt darunter. Wie beim früheren `x ?` liest man in
   Datenrichtung, erst den Wert, dann die Fallunterscheidung. Die Zeile hätte dieselbe Form wie
-  Funktionsliteral `(a b) => …` und Destructuring `(a b) = …`: Klammer, Operator, Rest. Auto-Spread
+  Funktionsliteral `(a b) => …` und Destructuring `(a b) = …`: Klammer, Operator, Rest. Das `?` stünde
+  am Zeilenende direkt vor den Branches und würde sie einleiten wie `=>` den Rumpf, statt durch die
+  Argumentliste von ihnen getrennt zu sein. Auto-Spread
   käme damit nicht zurück, die Argumentliste stünde ausdrücklich da.
 - **Begründung:**
   - Gleiche Form, entgegengesetzte Bedeutung: In `(a b) =>` und `(a b) =` ist die Klammer ein Muster
