@@ -4969,6 +4969,94 @@ export function valueOf(type: CompileTimeType | undefined): CompileTimeType {
 	}
 }
 
+/**
+ * Der Typ eines Ausdrucks in Typ-Position (Kopf eines branch, TypeGuard, Ziel von assume, Argument
+ * von Not, Or und And). Ein Wert steht dort für "gleich diesem Wert". Exakt ist das nur bei einem
+ * Typ (TypeOf) und bei Literalen, auch als Tupel oder Record daraus. Bei einem berechneten Wert
+ * ([values.length().add(1)]) ist sein statischer Typ (GreaterInteger(1)) nur die Obermenge des
+ * einen Werts. valueOf liest ihn trotzdem als die ganze Menge, so fing der Kopf zu viel, und Not
+ * nahm zu viel heraus (Jul-Fund 96 in yugioh). Hier wird er zu einem Prädikat mit dieser
+ * Obermenge und leerer Untermenge: Es verengt, beweist aber nichts. Sein Funktionstyp ist nicht
+ * pure, damit gelten zwei solche Prädikate nie als dasselbe (isSamePredicate) und keines wird
+ * gefaltet (tryFoldPredicate): Zwei berechnete Werte mit gleichem Typ können verschieden sein.
+ * valueOf bleibt für die Operanden von Typfunktionen: In GreaterInteger(count) ist count ein Wert.
+ */
+export function readValueAsType(type: CompileTimeType | undefined): CompileTimeType {
+	if (!type) {
+		return builtinAny;
+	}
+	switch (type.julType) {
+		case 'typeOf':
+			return type.value;
+		case 'booleanLiteral':
+		case 'integerLiteral':
+		case 'floatLiteral':
+		case 'textLiteral':
+		case 'empty':
+			return type;
+		case 'tuple': {
+			const elements = type.ElementTypes.map(readValueAsType);
+			return elements.every((element, index) => element === type.ElementTypes[index])
+				? type
+				: createCompileTimeTupleType(elements);
+		}
+		case 'dictionaryLiteral':
+			return createCompileTimeDictionaryLiteralType(mapFieldTypes(type.Fields, fieldType => readValueAsType(fieldType)), type.complete);
+		// Wie valueOf: ein Prädikat, ein Wert, der erst am Aufruf feststeht, oder nichts Bekanntes.
+		case 'function':
+		case 'predicate':
+		case 'mapElements':
+		case 'nestedReference':
+		case 'parameterReference':
+		case 'valueAsType':
+		case 'parameters':
+		case 'any':
+		case 'invalid':
+		case 'never':
+		case 'type':
+		case 'conditional':
+		case 'withElementAt':
+			return valueOf(type);
+		// Ein Wert aus einer Menge mit mehr als einem Element
+		case 'alias':
+		case 'and':
+		case 'or':
+		case 'not':
+		case 'blob':
+		case 'add':
+		case 'subtract':
+		case 'boolean':
+		case 'concat':
+		case 'date':
+		case 'error':
+		case 'regex':
+		case 'float':
+		case 'bound':
+		case 'integer':
+		case 'lengthOf':
+		case 'keyOf':
+		case 'indexRange':
+		case 'text':
+		case 'list':
+		case 'dictionary':
+		case 'stream':
+			return createUnknownValuePredicate(valueOf(type));
+		default: {
+			const assertNever: never = type;
+			throw new Error('Unexpected type.julType: ' + (assertNever as CompileTimeType).julType);
+		}
+	}
+}
+
+/** Ein unbekannter Wert aus upperBound als Typ, siehe readValueAsType */
+function createUnknownValuePredicate(upperBound: CompileTimeType): CompileTimeType {
+	const functionType = createCompileTimeFunctionType(
+		createParametersType([{ name: 'value', type: upperBound }]),
+		builtinBoolean,
+		'unknown');
+	return createCompileTimePredicateType(functionType, upperBound, builtinNever, `ValueOf(${typeToString(upperBound, 0, 1)})`);
+}
+
 //#region TypeAssignability
 
 /**

@@ -27,7 +27,7 @@ import { extname, isAbsolute } from '../path-util.js';
 import { getPathExpression, getPathFromImport as getImportedPath, isImportFunction, isImportFunctionCall, isNamedFunction } from '../parser/parser.js';
 import { getAssertCallArguments, getCheckedEscapableName, getJunction, getTestCallArguments, julHasDefaultExport } from '../parser/parser-utils.js';
 import { BranchDispatch, BranchTest, getAssumeTest, getBranchDispatch, JsKind, LiteralValue } from '../checker/branch-dispatch.js';
-import { hasArgumentSubstitution, isFunctionType, isParametersType, isSubtypeOf, resolveAlias, resolvePlaceholders, typeToString, valueOf } from '../checker/type-algebra.js';
+import { hasArgumentSubstitution, isFunctionType, isParametersType, isSubtypeOf, resolveAlias, resolvePlaceholders, typeToString, readValueAsType } from '../checker/type-algebra.js';
 import { classifyCopySource, copyingBuiltinNames } from './copy-sites.js';
 
 const runtimeKeys = Object.keys(runtime);
@@ -2308,7 +2308,7 @@ function assumeCallToJs(
 		|| !rawTargetType) {
 		return valueJs;
 	}
-	const targetType = valueOf(rawTargetType);
+	const targetType = readValueAsType(rawTargetType);
 	if (targetType.julType === 'any'
 		|| hasArgumentSubstitution(targetType)) {
 		return valueJs;

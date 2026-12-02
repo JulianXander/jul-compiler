@@ -392,6 +392,13 @@ describe('Emitter branching mit Typinformation', () => {
 		[a] => 0
 	1`);
 	});
+	// Not eines berechneten Werts schließt nur diesen einen Wert aus, nicht seinen ganzen Typ.
+	it('Rückfall: Not eines berechneten Werts mit Grenztyp', () => {
+		expectBranchingFallback(`f = (values: List(Integer) x: PositiveInteger) =>
+	?(x)
+		(y: Not(values.length().add(1))) => 1
+	0`);
+	});
 	it('Argument ohne Referenz wird genau einmal ausgewertet', () => {
 		expectBranchingEmit(`g = (y: Or([] Text)) => y
 f = (x: Or([] Text)) =>
@@ -1058,6 +1065,13 @@ describe('Emitter assume', () => {
 	});
 	it('Zieltyp Any wird nicht geprüft', () => {
 		expectAssumeUnchecked('f = (a: Integer) => assume(a Any)', 'a');
+	});
+	// Das Ziel ist ein berechneter Wert: geprüft wird die Gleichheit mit ihm, nicht sein Typ
+	// GreaterInteger(1) (Jul-Fund 96 in yugioh).
+	it('berechneter Wert als Ziel wird voll geprüft', () => {
+		const body = emitCheckedFunctionBody('f = (values: List(Integer) x: PositiveInteger) => assume(x values.length().add(1))', { checkAssertions: true });
+		expect(body).to.not.contain('_v > 1');
+		expect(body).to.contain('_checkAssume(');
 	});
 	// Der emittierte Ausdruck TypeOf(values)/ElementType wäre zur Laufzeit kein Typwert.
 	it('Zieltyp abhängig vom Parameter wird nicht geprüft', () => {

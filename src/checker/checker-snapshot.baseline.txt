@@ -302,7 +302,7 @@ Article: TypeOf([   name: Text   price: Invalid   color: Text ])
 Even: (num: Integer) -> Boolean
 Number: Boolean
 ParserResult: (TypeParam: Text) -> Invalid :> Boolean
-addNums: (T: Boolean) -> (   num1: Boolean   num2: Boolean ) -> Boolean
+addNums: (T: ValueOf(Boolean)) -> (   num1: ValueOf(Boolean)   num2: ValueOf(Boolean) ) -> ValueOf(Boolean)
 myVar: 4
 myVarIsText: Invalid
   error 1102 at 15:26 Unexpected ' '. Expected end of row.
@@ -344,7 +344,7 @@ myVarIsText: Invalid
   error 3201 at 34:32 'T' is not defined.
   warning 2600 at 34:1 'addNums' is a type and should start with an uppercase letter.
   warning 2600 at 40:12 'T' is not a type and should start with a lowercase letter.
-  error 5100 at 42:3 Return type mismatch. | Can not assign [Boolean Boolean] to Boolean.
+  error 5100 at 42:3 Return type mismatch. | Can not assign [ValueOf(Boolean) ValueOf(Boolean)] to ValueOf(Boolean).
   error 3202 at 48:1 'ParserResult' is used before it is defined.
   warning 2600 at 53:17 'TypeParam' is not a type and should start with a lowercase letter.
   warning 2600 at 57:17 'TypeParam' is not a type and should start with a lowercase letter.

@@ -108,7 +108,7 @@ import {
 	mayNarrowAt,
 	narrowArgumentType,
 } from './branch-coverage.js';
-import { getBranchDispatchOrFallback, hasExactHead } from './branch-dispatch.js';
+import { getBranchDispatchOrFallback } from './branch-dispatch.js';
 import {
 	addFromTypes,
 	subtractFromTypes,
@@ -158,6 +158,7 @@ import {
 	typePropertyAccess,
 	typeToString,
 	valueFieldAccess,
+	readValueAsType,
 	valueOf,
 	withElementAtFromTypes,
 	type TypeAssignability,
@@ -1715,7 +1716,7 @@ function getBranchArgumentType(
  * Parameterliste ohne Namen (siehe createUnnamedParametersType).
  */
 function getHeadParamsType(checkResult: CheckResult, params: ParseFunctionLiteral['params']): CompileTimeType {
-	const paramsType = valueOf(getTypeInfo(checkResult, params)!.type);
+	const paramsType = readValueAsType(getTypeInfo(checkResult, params)!.type);
 	return params.type === 'list'
 		? createUnnamedParametersType(paramsType)
 		: paramsType;
@@ -2435,7 +2436,7 @@ function getPredicateContract(checkResult: CheckResult, signature: ParseFunction
 	}
 	return {
 		parameterIndex: parameterIndex,
-		type: valueOf(getTypeInfo(checkResult, typeArgument)!.type),
+		type: readValueAsType(getTypeInfo(checkResult, typeArgument)!.type),
 	};
 }
 
@@ -2623,14 +2624,7 @@ function inferType(
 				checkContext.result.coverageBeforeBranch.set(branch.id!, coverage);
 				setInferredType(branch, typeContext, undefined, checkContext);
 				checkIsFunction(checkContext.result, branch, ErrorCode.branchIsNotFunction, 'Expected branch to be a function.', errors);
-				const typedHead = getBranchHeadOfFunction(getTypeInfo(checkContext.result, branch) && resolvePlaceholders(getTypeInfo(checkContext.result, branch)!.type));
-				// Ein berechneter Wert im Kopf ([values.length().add(1)]) fängt nur diesen einen Wert,
-				// sein Typ ist eine Obermenge: Er verengt den eigenen branch, zieht aber nichts ab.
-				const head = typedHead.exact
-					&& branch.type === 'functionLiteral'
-					&& !hasExactHead(checkContext.result, branch)
-					? { ...typedHead, exact: false }
-					: typedHead;
+				const head = getBranchHeadOfFunction(getTypeInfo(checkContext.result, branch) && resolvePlaceholders(getTypeInfo(checkContext.result, branch)!.type));
 				// Ein geschriebener catchAll gilt als erreichbar (applyBranchHead), er darf defensiv
 				// dastehen. Der Rest eines Rumpfs ist dagegen gewöhnlicher Code: Ist nachweislich nichts
 				// mehr übrig, wird er nie ausgeführt.
@@ -2753,7 +2747,7 @@ function inferType(
 				checkTypeGuardIsType(checkContext.result, typeGuard, errors);
 			}
 			if (value) {
-				const expectedValueType = getTypeInfo(checkContext.result, typeGuard) && valueOf(getTypeInfo(checkContext.result, typeGuard)!.type);
+				const expectedValueType = getTypeInfo(checkContext.result, typeGuard) && readValueAsType(getTypeInfo(checkContext.result, typeGuard)!.type);
 				setInferredType(value, typeContext, expectedValueType, checkContext);
 			}
 			const circularReference = value && findUnproductiveSelfReferenceInDefinition(value, name);
@@ -2788,7 +2782,7 @@ function inferType(
 			// Siehe docs/design-principles.md, Signatur statt Rumpf.
 			const typeGuardInfo = getTypeInfo(checkContext.result, typeGuard);
 			let resultTypeInfo: TypeInfo = typeGuardInfo && !(name in coreBuiltInSymbolTypes)
-				? { type: valueOf(typeGuardInfo.type) }
+				? { type: readValueAsType(typeGuardInfo.type) }
 				: typeInfo;
 			// _ bindet nichts: kein Symbol, keine Namensprüfung, nur der Wert gegen den TypeGuard.
 			if (name !== discardName) {
@@ -2806,7 +2800,7 @@ function inferType(
 			}
 			if (typeGuard) {
 				const typeGuardType = getTypeInfo(checkContext.result, typeGuard);
-				const dereferencedTargetType = typeGuardType && valueOf(resolvePlaceholders(typeGuardType.type));
+				const dereferencedTargetType = typeGuardType && readValueAsType(resolvePlaceholders(typeGuardType.type));
 				const assignability = dereferencedTargetType && isTypeAssignable(resolvePlaceholders(typeInfo.type), dereferencedTargetType);
 				if (assignability && assignability.assignable === false) {
 					const assignmentError = typeErrorToString(assignability.error);
@@ -2927,7 +2921,7 @@ function inferType(
 					setInferredType(typeGuard, typeContext, undefined, checkContext);
 					checkTypeGuardIsType(checkContext.result, typeGuard, errors);
 					// TODO check value?
-					const assignability = getTypeInfo(checkContext.result, typeGuard) && isTypeAssignable(fieldType, valueOf(resolvePlaceholders(getTypeInfo(checkContext.result, typeGuard)!.type)));
+					const assignability = getTypeInfo(checkContext.result, typeGuard) && isTypeAssignable(fieldType, readValueAsType(resolvePlaceholders(getTypeInfo(checkContext.result, typeGuard)!.type)));
 					if (assignability && assignability.assignable === false) {
 						errors.push({
 							code: ErrorCode.destructuringFieldTypeMismatch,
@@ -3047,7 +3041,7 @@ function inferType(
 						if (!fieldName) {
 							return;
 						}
-						const fieldType = valueOf(getTypeInfo(checkContext.result, typeGuard)?.type);
+						const fieldType = readValueAsType(getTypeInfo(checkContext.result, typeGuard)?.type);
 						fields[fieldName] = { type: fieldType, optional: field.optional ?? false };
 						const fieldSymbol = expression.symbols[fieldName];
 						if (!fieldSymbol) {
@@ -3877,7 +3871,7 @@ function inferType(
 			// Parameter (`values.map((item) => ...)`). Die Fallunterscheidung muss am TypeGuard
 			// selbst hängen, nicht an valueOf: valueOf(undefined) liefert Any, nicht undefined.
 			const inferredType = typeGuardType
-				? valueOf(typeGuardType)
+				? readValueAsType(typeGuardType)
 				: getExpectedType(checkContext.result, expression) ?? builtinAny;
 			// TODO check array type bei spread
 			const typeInfo: TypeInfo = { type: inferredType };
@@ -4289,7 +4283,7 @@ function getReturnTypeFromFunctionCall(
 					// TODO unknown?
 					return builtinAny;
 				}
-				const choiceTypes = argTypes.map(valueOf);
+				const choiceTypes = argTypes.map(readValueAsType);
 				reportIneffectiveNots(functionCall, choiceTypes, errors);
 				return createCompileTimeTypeOfType(createNormalizedIntersectionType(choiceTypes));
 			}
@@ -4406,7 +4400,7 @@ function getReturnTypeFromFunctionCall(
 					// TODO unknown?
 					return builtinAny;
 				}
-				const complementSource = valueOf(argTypes[0]);
+				const complementSource = readValueAsType(argTypes[0]);
 				return createCompileTimeTypeOfType(resolveAlias(complementSource).julType === 'invalid'
 					? builtinInvalid
 					: createCompileTimeComplementType(complementSource));
@@ -4417,7 +4411,7 @@ function getReturnTypeFromFunctionCall(
 					// TODO unknown?
 					return builtinAny;
 				}
-				const choices = argTypes.map(valueOf);
+				const choices = argTypes.map(readValueAsType);
 				const unionType = createNormalizedUnionType(choices);
 				return createCompileTimeTypeOfType(unionType);
 			}
@@ -5236,7 +5230,7 @@ function checkAssume(
 	// Ein weggelassenes Argument ist Empty, als Zieltyp also der Typ Empty.
 	const valueType = resolvePlaceholders(argTypes[0] ?? builtinEmpty);
 	const targetType = argTypes[1]
-		? resolvePlaceholders(valueOf(argTypes[1]))
+		? resolvePlaceholders(readValueAsType(argTypes[1]))
 		: builtinEmpty;
 	if (isTypeAssignable(valueType, targetType).assignable !== true) {
 		if (isTestFilePath(filePath)) {

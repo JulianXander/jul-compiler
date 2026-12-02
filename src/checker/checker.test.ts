@@ -10110,6 +10110,36 @@ f = (values: List(Integer) index: PositiveInteger) =>
 		[5] => 1
 	2`, []);
 	});
+	// Not schließt nur den einen Wert aus: y kann 5 sein.
+	it('Not eines berechneten Werts verengt nicht auf das Komplement seines Typs', () => {
+		expectErrorCodes(`g = (x: 1) => x
+f = (values: List(Integer) x: PositiveInteger) =>
+	?(x)
+		(y: Not(values.length().add(1))) => g(y)
+	0`, [ErrorCode.argumentTypeMismatch]);
+	});
+	it('Kontrolle: Not eines Typs verengt auf das Komplement', () => {
+		expectErrorCodes(`g = (x: 1) => x
+f = (values: List(Integer) x: PositiveInteger) =>
+	?(x)
+		(y: Not(GreaterInteger(1))) => g(y)
+	0`, []);
+	});
+	// Zwei berechnete Werte mit gleichem Typ können verschieden sein: Der zweite Kopf ist erreichbar.
+	it('zwei Not berechneter Werte mit gleichem Typ sind nicht dasselbe', () => {
+		expectErrorCodes(`f = (values: List(Integer) x: PositiveInteger) =>
+	?(x)
+		(y: Not(values.length().add(1))) => 0
+		(y: Not(values.length().add(2))) => 1
+	2`, []);
+	});
+	// Or mit einem berechneten Wert: Der Kopf fängt 5 und einen Wert, nicht alles ab 2.
+	it('Or mit einem berechneten Wert macht das branching nicht vollständig', () => {
+		expectResolvedReturnType(`f = (values: List(Integer) index: PositiveInteger) =>
+	?(index)
+		[1] => 0
+		[Or(5 values.length().add(1))] => 1`, 'Or(0 1 Error)');
+	});
 	it('Kontrolle: ein Typ als Kopf macht spätere branches unerreichbar', () => {
 		expectErrorCodes(`f = (values: List(Integer) index: PositiveInteger) =>
 	?(index)
