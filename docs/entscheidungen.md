@@ -25,8 +25,10 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
     Operator gleich aus. Ob die Klammer Namen anlegt oder benutzt, entschiede erst das Zeichen danach,
     das verstößt gegen [Klarheit](design-principles.md).
   - Die Klammer kodiert die Rolle: Eine Argumentliste steht hinter etwas (`f(x)`), Parameterliste und
-    Destructuring-Ziel stehen vorne. `?(x)` ist ein Aufruf und reiht sich bei den Aufrufen ein, `(x) ?`
-    wäre eine vierte Rolle für die runde Klammer.
+    Destructuring-Ziel stehen vorne. In `?(x)` steht das `?` an der Stelle des aufgerufenen Teils, als
+    Platzhalter für die Branches darunter. Das ist kein gewöhnlicher Aufruf, die Rolle der Klammer ist
+    aber eindeutig. In `(x) ?` stünde eine Argumentliste vorne, wo sonst nur Muster stehen. Dass die
+    Branches außerhalb der Klammer stehen, gilt für beide Schreibweisen und spricht für keine.
   - Ein `(…)` am Zeilenanfang wäre dreifach mehrdeutig (Parameterliste, Destructuring, Branching). Der
     Parser müsste weiter vorausschauen, Fehlermeldungen würden ungenauer.
   - Mit `?` vorne sieht man schon am ersten Zeichen, dass verzweigt wird. Verschachtelte Branchings
