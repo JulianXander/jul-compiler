@@ -5,10 +5,12 @@ import { IgnoreComment, ParsedExpressions } from '../syntax-tree.js';
  * Anweisungen in Kommentaren: `#` direkt gefolgt von einem Wort, ohne Leerzeichen. Mit
  * Leerzeichen ist ein Kommentar gewöhnlicher Text.
  *
- * `#ignore JUL<nr> erklärung` unterdrückt Warnungen mit diesem Code, deren Startposition in
- * der nächsten Zeile liegt, die weder leer noch ein Kommentar ist. Wie @ts-expect-error: Ein
- * Kommentar, der nichts unterdrückt, ist selbst eine Warnung. Fehler lassen sich nicht
- * unterdrücken, sonst würde kaputter Code gebaut.
+ * `#ignore JUL<nr> erklärung` unterdrückt Warnungen und Hinweise mit diesem Code, deren
+ * Startposition in der nächsten Zeile liegt, die weder leer noch ein Kommentar ist. Wie
+ * @ts-expect-error: Ein Kommentar, der nichts unterdrückt, ist selbst eine Warnung. Fehler lassen
+ * sich nicht unterdrücken, sonst würde kaputter Code gebaut. Hinweise, weil eine geprüfte Stelle
+ * (etwa ein branching, das bewusst bei _branch bleibt) sonst bei jedem `jul --hints` wieder
+ * erschiene und neue Stellen zwischen den alten untergingen.
  *
  * `#TODO text` markiert einen offenen Punkt, gefärbt über die Grammatik, ohne Diagnose. Andere
  * Schreibweisen wie `# TODO` oder `#todo` sind eine Warnung, damit es genau eine gibt.
@@ -127,7 +129,12 @@ function findTargetRowIndex(rows: readonly string[], commentRowIndex: number): n
 
 //#region anwenden
 
-export function applyIgnoreComments(file: ParsedExpressions): void {
+/**
+ * unreportedCodes: Codes, die dieser Lauf gar nicht ermittelt hat (branchingFallback ohne
+ * reportBranchingFallback). Ein #ignore dafür bleibt unberührt: Es wäre sonst im Build ohne
+ * --hints jedes Mal ein #ignore, das nichts unterdrückt.
+ */
+export function applyIgnoreComments(file: ParsedExpressions, unreportedCodes: readonly ErrorCode[] = []): void {
 	const ignoreComments = file.ignoreComments;
 	if (!ignoreComments?.length) {
 		return;
@@ -140,6 +147,10 @@ export function applyIgnoreComments(file: ParsedExpressions): void {
 			reported.push(commentWarning(comment, ErrorCode.invalidIgnoreComment, invalidMessage));
 			return;
 		}
+		// Nach getInvalidMessage ist der Code bekannt.
+		if (unreportedCodes.includes(comment.code as ErrorCode)) {
+			return;
+		}
 		const kept = remaining.filter(error =>
 			error.code !== comment.code
 			|| error.startRowIndex !== comment.targetRowIndex);
@@ -147,7 +158,7 @@ export function applyIgnoreComments(file: ParsedExpressions): void {
 			reported.push(commentWarning(
 				comment,
 				ErrorCode.unusedIgnoreComment,
-				`This #ignore comment suppresses nothing: the next line has no warning JUL${comment.code}.`,
+				`This #ignore comment suppresses nothing: the next line has no warning or hint JUL${comment.code}.`,
 			));
 		}
 		remaining = kept;
@@ -158,14 +169,14 @@ export function applyIgnoreComments(file: ParsedExpressions): void {
 
 function getInvalidMessage(code: number | undefined): string | undefined {
 	if (code === undefined) {
-		return '#ignore needs the code of a warning, e.g. #ignore JUL2800.';
+		return '#ignore needs the code of a warning or hint, e.g. #ignore JUL2800.';
 	}
 	const info = errorInfos[code as ErrorCode];
 	if (!info) {
 		return `JUL${code} is not a known code.`;
 	}
-	if (info.severity !== 'warning') {
-		return `JUL${code} is not a warning and can not be suppressed.`;
+	if (info.severity === 'error') {
+		return `JUL${code} is an error and can not be suppressed.`;
 	}
 	return undefined;
 }

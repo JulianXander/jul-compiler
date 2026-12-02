@@ -31,6 +31,8 @@ export function compileProject(
 	checkOnly: boolean = false,
 	warnUnknown: boolean = false,
 	checkAssertions: boolean = false,
+	// Hinweise mit ausgeben (--hints), sonst sieht sie nur der Editor.
+	hints: boolean = false,
 ): void {
 	const startTime = performance.now();
 	const renderer = new LiveRenderer();
@@ -51,7 +53,7 @@ export function compileProject(
 	// "compiling" und "bundling" vorbehalten), sondern nur die Detailanzeige neben dem laufenden
 	// Schritt.
 	const host: ProjectHost = {
-		...createFileSystemHost({ warnUnknown: () => warnUnknown }),
+		...createFileSystemHost({ warnUnknown: () => warnUnknown, reportBranchingFallback: hints }),
 		onParsed: parsed => renderer.updateDetail(parsed.filePath),
 		// Der Checker blockiert den Event-Loop, der Frame-Timer kommt währenddessen nicht dran.
 		onProgress: () => renderer.tick(),
@@ -62,7 +64,7 @@ export function compileProject(
 
 	//#region 3. report errors
 	const projectErrors = getProjectErrors(documents, entry === 'notFound' ? [entryFilePath] : []);
-	const { hasError, summary } = reportErrors(documents, projectErrors, host, renderer);
+	const { hasError, summary } = reportErrors(documents, projectErrors, host, renderer, [], hints);
 	// Fehler im Code halten den Build nicht auf, das Ergebnis tut an der Fehlerstelle irgendetwas.
 	// Projektfehler schon: Ohne Einstieg gibt es nichts zu bauen, und bei gleichen Ausgabepfaden
 	// überschriebe eine Datei die andere.
@@ -241,17 +243,19 @@ function reportErrors(
 	renderer: LiveRenderer,
 	// Codes, die der Aufrufer selbst abdeckt: weder gemeldet noch Abbruchgrund.
 	ignoredCodes: ErrorCode[] = [],
+	// Hinweise sind für den Editor, der sie an der Stelle zeigt. In der Ausgabe gingen die
+	// Beanstandungen darin unter, deshalb nur auf Wunsch (--hints), etwa für Werkzeuge ohne Editor.
+	showHints: boolean = false,
 ): { hasError: boolean; errorCount: number; summary: string; } {
 	// checked enthält die Parse-Fehler schon (das CheckResult kopiert syntax.errors), deshalb nicht
 	// beide Listen.
 	let errorCount = projectErrors.length;
 	let warningCount = 0;
+	let hintCount = 0;
 	const formattedErrors = projectErrors.map(error => error.message);
 	Object.values(documents).forEach(document => {
-		// Hinweise sind für den Editor, der sie an der Stelle zeigt. In der Ausgabe gingen die
-		// Beanstandungen darin unter.
 		const errors = (document.checked?.errors ?? document.syntax.errors)
-			.filter(error => errorInfos[error.code].severity !== 'hint'
+			.filter(error => (showHints || errorInfos[error.code].severity !== 'hint')
 				&& !ignoredCodes.includes(error.code));
 		if (!errors.length) {
 			return;
@@ -264,6 +268,9 @@ function reportErrors(
 			}
 			else if (severity === 'warning') {
 				warningCount++;
+			}
+			else {
+				hintCount++;
 			}
 		});
 		formattedErrors.push(formatErrors(document.filePath, errors, host));
@@ -283,7 +290,8 @@ function reportErrors(
 			Object.keys(documents).length,
 			Object.values(documents).reduce((sum, document) => sum + document.lineCount, 0),
 			errorCount,
-			warningCount),
+			warningCount,
+			hintCount),
 	};
 }
 
@@ -310,6 +318,10 @@ export interface TestProjectOptions {
 	 * node_modules), und meldet die Quote in der Schlusszeile und als Report-Ereignis coverage.
 	 */
 	coverage?: boolean;
+	/**
+	 * Hinweise mit ausgeben (--hints), wie beim Build.
+	 */
+	hints?: boolean;
 }
 
 /**
@@ -321,7 +333,7 @@ export interface TestProjectOptions {
 export async function testProject(
 	rootFolder: string,
 	outputFolderPath: string,
-	{ files, names, reportPath, warnUnknown = false, coverage = false }: TestProjectOptions = {},
+	{ files, names, reportPath, warnUnknown = false, coverage = false, hints = false }: TestProjectOptions = {},
 ): Promise<void> {
 	const startTime = performance.now();
 	const renderer = new LiveRenderer();
@@ -344,7 +356,7 @@ export async function testProject(
 	//#region load
 	renderer.startStep('compiling');
 	const host: ProjectHost = {
-		...createFileSystemHost({ warnUnknown: () => warnUnknown }),
+		...createFileSystemHost({ warnUnknown: () => warnUnknown, reportBranchingFallback: hints }),
 		onParsed: parsed => renderer.updateDetail(parsed.filePath),
 		onProgress: () => renderer.tick(),
 	};
@@ -357,7 +369,7 @@ export async function testProject(
 	// fehlschlagender Test (JUL5200) bleibt ungemeldet: Der Lauf führt ihn als fehlgeschlagen, samt
 	// Argumentwerten, die statische Meldung wäre daneben doppelt.
 	const projectErrors = getProjectErrors(documents, notFoundPaths);
-	const { hasError, errorCount, summary } = reportErrors(documents, projectErrors, host, renderer, [ErrorCode.testFails]);
+	const { hasError, errorCount, summary } = reportErrors(documents, projectErrors, host, renderer, [ErrorCode.testFails], hints);
 	if (projectErrors.length) {
 		writeReport({ type: 'compileFailed', errors: getCompileErrors(documents, projectErrors, [ErrorCode.testFails]) });
 		renderer.finish([`${colorize('compiling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
@@ -1053,16 +1065,20 @@ function formatMs(durationMs: number): string {
 }
 
 /**
- * Kurzfassung für die Abschlusszeile, z.B. "- 3 files, 120 lines, 2 warnings". Fehler und Warnungen
- * erscheinen nur, wenn es welche gibt, damit die Erfolgszeile im Normalfall kurz bleibt.
+ * Kurzfassung für die Abschlusszeile, z.B. "- 3 files, 120 lines, 2 warnings". Fehler, Warnungen
+ * und Hinweise erscheinen nur, wenn es welche gibt, damit die Erfolgszeile im Normalfall kurz
+ * bleibt. Hinweise werden nur mit --hints gezählt.
  */
-function formatSummary(fileCount: number, lineCount: number, errorCount: number, warningCount: number): string {
+function formatSummary(fileCount: number, lineCount: number, errorCount: number, warningCount: number, hintCount: number): string {
 	const parts = [pluralize(fileCount, 'file'), pluralize(lineCount, 'line')];
 	if (errorCount) {
 		parts.push(pluralize(errorCount, 'error'));
 	}
 	if (warningCount) {
 		parts.push(pluralize(warningCount, 'warning'));
+	}
+	if (hintCount) {
+		parts.push(pluralize(hintCount, 'hint'));
 	}
 	return `- ${parts.join(', ')}`;
 }

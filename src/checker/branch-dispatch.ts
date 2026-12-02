@@ -13,7 +13,7 @@ import { isFunctionType, isParametersType, isSubtypeOf, resolveAlias, resolvePla
  * Der Emitter vertraut dabei dem statischen Typ des gebranchten Werts: geprüft wird nicht, ob der
  * Wert seinen Typ erfüllt, sondern nur, welcher der laut Typ möglichen Fälle vorliegt.
  * Der Emitter baut daraus die Tests, der Checker meldet je branching, warum es bei _branch bleibt
- * (Hinweis branchingFallback, nur im Editor sichtbar).
+ * (Hinweis branchingFallback, im Editor und mit --hints in der CLI).
  * Siehe docs/typed-emission.md.
  */
 

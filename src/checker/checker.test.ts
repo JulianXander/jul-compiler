@@ -3327,7 +3327,7 @@ second$ = interval$(1f)`, {
 seconds$ = interval$(1f)`, {
 			errors: [
 				streamNeverCompleted('seconds$', 1, 11, 24),
-				ignoreCommentWarning(ErrorCode.unusedIgnoreComment, 'This #ignore comment suppresses nothing: the next line has no warning JUL2600.', 0, 15),
+				ignoreCommentWarning(ErrorCode.unusedIgnoreComment, 'This #ignore comment suppresses nothing: the next line has no warning or hint JUL2600.', 0, 15),
 			],
 		});
 	});
@@ -3335,7 +3335,7 @@ seconds$ = interval$(1f)`, {
 		expectCheck(`#ignore JUL2800
 x = 1`, {
 			errors: [
-				ignoreCommentWarning(ErrorCode.unusedIgnoreComment, 'This #ignore comment suppresses nothing: the next line has no warning JUL2800.', 0, 15),
+				ignoreCommentWarning(ErrorCode.unusedIgnoreComment, 'This #ignore comment suppresses nothing: the next line has no warning or hint JUL2800.', 0, 15),
 			],
 		});
 	});
@@ -3343,7 +3343,7 @@ x = 1`, {
 		expectCheck(`#ignore
 x = 1`, {
 			errors: [
-				ignoreCommentWarning(ErrorCode.invalidIgnoreComment, '#ignore needs the code of a warning, e.g. #ignore JUL2800.', 0, 7),
+				ignoreCommentWarning(ErrorCode.invalidIgnoreComment, '#ignore needs the code of a warning or hint, e.g. #ignore JUL2800.', 0, 7),
 			],
 		});
 	});
@@ -3360,7 +3360,7 @@ a`, {
 					endRowIndex: 1,
 					endColumnIndex: 1,
 				},
-				ignoreCommentWarning(ErrorCode.invalidIgnoreComment, 'JUL3201 is not a warning and can not be suppressed.', 0, 15),
+				ignoreCommentWarning(ErrorCode.invalidIgnoreComment, 'JUL3201 is an error and can not be suppressed.', 0, 15),
 			],
 		});
 	});
@@ -9176,6 +9176,10 @@ describe('ungenutzte Definitionen', () => {
 	it('ungenutzte Definition im Rumpf', () => {
 		expectUnused('f = (a: Integer) =>\n\tunused = 1\n\tresult = a', [['unused', 1, 1]]);
 	});
+	// Hinweise lassen sich wie Warnungen mit #ignore abschalten.
+	it('#ignore unterdrückt den Hinweis', () => {
+		expectUnused(`f = (a: Integer) =>\n\t#ignore JUL${ErrorCode.unusedDefinition} zum Debuggen\n\tunused = 1\n\tresult = a`, []);
+	});
 	it('letzte Definition ist der Rückgabewert', () => {
 		expectUnused('f = () =>\n\tx = 1', []);
 	});
@@ -10066,6 +10070,36 @@ f = (value: Integer) :> Integer =>
 	?(value)
 		[Integer] => 1
 	0`, false)).to.deep.equal([]);
+	});
+	// Geprüfte Stellen lassen sich abhaken, damit jul --hints nur neue zeigt.
+	const getIgnoreCodes = (code: string, enabled: boolean): ErrorCode[] => {
+		const parsed = parseCode(code, 'dummy.jul');
+		checkTypes(parsed, {}, { reportBranchingFallback: enabled });
+		return parsed.checked!.errors
+			.map(error => error.code)
+			.filter(errorCode => errorCode === ErrorCode.branchingFallback
+				|| errorCode === ErrorCode.unusedIgnoreComment
+				|| errorCode === ErrorCode.invalidIgnoreComment);
+	};
+	const ignoredFallback = `f = (value: Any) :> Integer =>
+	#ignore JUL5156 bewusst so
+	?(value)
+		[Integer] => 1
+	0`;
+	it('#ignore unterdrückt den Hinweis', () => {
+		expect(getIgnoreCodes(ignoredFallback, true)).to.deep.equal([]);
+	});
+	// Ohne die Option wird der Hinweis nicht ermittelt, das #ignore wäre sonst im Build ohne
+	// --hints jedes Mal wirkungslos.
+	it('ohne die Option meldet #ignore JUL5156 nichts', () => {
+		expect(getIgnoreCodes(ignoredFallback, false)).to.deep.equal([]);
+	});
+	it('mit der Option meldet ein #ignore JUL5156 ohne Hinweis darunter, dass es nichts unterdrückt', () => {
+		expect(getIgnoreCodes(`f = (value: Or([] Integer)) :> Integer =>
+	#ignore JUL5156
+	?(value)
+		[Empty] => 0
+	value`, true)).to.deep.equal([ErrorCode.unusedIgnoreComment]);
 	});
 });
 

@@ -66,18 +66,21 @@ try {
 		'--coverage': {
 			description: 'Count how often each function and each branch of the *.jul files (without tests) ran, and report the share that ran at least once.',
 		},
+		'--hints': {
+			description: 'Also print hints (e.g. JUL5156), which otherwise only the editor shows.',
+		},
 	};
-	const buildOptions: string[] = ['--config'];
+	const buildOptions: string[] = ['--config', '--hints'];
 	// satisfies statt Annotation, damit Command die Union der Kommandonamen ist und der switch unten
 	// ein neues Kommando ohne case beim Typecheck meldet.
 	const knownCommands = {
 		check: {
 			description: 'Only parse and check, without emitting or bundling output.',
-			options: ['--config'],
+			options: ['--config', '--hints'],
 		},
 		test: {
 			description: 'Check and run all *.test.jul files below the config folder, without writing output.',
-			options: ['--config', '--file', '--name', '--report', '--coverage'],
+			options: ['--config', '--file', '--name', '--report', '--coverage', '--hints'],
 		},
 		todo: {
 			description: 'List all #TODO comments in the *.jul files below the config folder, with clickable positions.',
@@ -172,6 +175,7 @@ try {
 				command === 'check',
 				config.warnUnknown ?? defaultWarnUnknown,
 				config.checkAssertions ?? false,
+				!!optionValues['--hints'],
 			);
 			break;
 		}
@@ -183,6 +187,7 @@ try {
 				names: optionValues['--name'],
 				reportPath: optionValues['--report']?.[0],
 				coverage: !!optionValues['--coverage'],
+				hints: !!optionValues['--hints'],
 			});
 			break;
 		}

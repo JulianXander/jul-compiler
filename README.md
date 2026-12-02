@@ -49,6 +49,14 @@ node out/bundle.js                         # Ergebnis ausführen
 jul check
 ```
 
+Hinweise (Schweregrad `hint`, etwa JUL5156 für ein branching mit vollem Laufzeit-Typcheck) zeigt
+sonst nur der Editor. `--hints` gibt sie bei Build, `check` und `test` mit aus und zählt sie in der
+Abschlusszeile, etwa für Werkzeuge ohne Editor:
+
+```bash
+jul check --hints
+```
+
 `test` checkt alle `*.test.jul` unterhalb des Config-Ordners samt Importen und führt deren
 `test(...)`-Aufrufe aus; Exit-Code 1, sobald einer fehlschlägt. Es wird nichts geschrieben, das
 erzeugte JS wird im Speicher gehalten und über Module-Hooks geladen (braucht Node ≥ 22.15).

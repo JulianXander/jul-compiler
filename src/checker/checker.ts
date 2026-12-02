@@ -1027,8 +1027,8 @@ export interface CheckOptions {
 	readonly warnUnknown?: (filePath: string) => boolean;
 	/**
 	 * Ob ein branching, das zur Laufzeit beim vollen Typcheck bleibt, als Hinweis branchingFallback
-	 * gemeldet wird. Nur der Language Server setzt es: Hinweise zeigt nur der Editor, CLI und Tests
-	 * zahlen so nichts dafür.
+	 * gemeldet wird. Gesetzt vom Language Server und von der CLI mit --hints: Ohne Ausgabe der
+	 * Hinweise zahlen Build und Tests so nichts dafür.
 	 */
 	readonly reportBranchingFallback?: boolean;
 }
@@ -1068,6 +1068,9 @@ export function checkTypes(
 	const scopes = isCoreLibPath(document.filePath)
 		? []
 		: [builtInSymbols];
+	const reportBranchingFallback = !!options.reportBranchingFallback
+		&& extname(document.filePath) === Extension.jul
+		&& !isCoreLibPath(document.filePath);
 	inferFileTypes(scopes, {
 		documents: documents,
 		file: checked,
@@ -1079,9 +1082,7 @@ export function checkTypes(
 		warnUnknown: !isCoreLibPath(document.filePath)
 			&& !isTypeScriptFile(document.filePath)
 			&& !!options.warnUnknown?.(document.filePath),
-		reportBranchingFallback: !!options.reportBranchingFallback
-			&& extname(document.filePath) === Extension.jul
-			&& !isCoreLibPath(document.filePath),
+		reportBranchingFallback: reportBranchingFallback,
 	});
 	if (extname(document.filePath) === Extension.jul
 		&& !isCoreLibPath(document.filePath)) {
@@ -1091,8 +1092,8 @@ export function checkTypes(
 	if (isTestFilePath(document.filePath)) {
 		reportDuplicateTestNames(checked);
 	}
-	// Zuletzt, erst dann stehen alle Warnungen der Datei fest.
-	applyIgnoreComments(checked);
+	// Zuletzt, erst dann stehen alle Warnungen und Hinweise der Datei fest.
+	applyIgnoreComments(checked, reportBranchingFallback ? [] : [ErrorCode.branchingFallback]);
 }
 
 //#region ungenutzte Definitionen
