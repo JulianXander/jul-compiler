@@ -1,5 +1,5 @@
 sumHelper = (countdown: Integer sum: Integer) =>
-	?(countdown)
+	countdown ?
 		[0] => sum
 	sumHelper(subtract(countdown 1) add(sum countdown))
 

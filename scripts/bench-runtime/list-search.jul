@@ -6,3 +6,8 @@ elementExists = (values: List(Integer) element: Integer) =>
 # Treffer und Fehlschlag auf kurzer Liste
 containsBoth = (values: List(Integer)) =>
 	and(elementExists(values 3) not(elementExists(values 99)))
+
+# Wie removeElements in der Spiellogik vor dem Workaround (yugioh Finding 100): je Element einer langen Liste ein
+# elementExists über eine kurze, also je Element ein Aufruf mit eigener Listenschleife
+hasAnyOf = (lists: [values: List(Integer) searched: List(Integer)]) =>
+	lists/values.exists((value) => elementExists(lists/searched value))

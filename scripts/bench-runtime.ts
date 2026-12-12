@@ -357,6 +357,14 @@ const cases: BenchCase[] = [
 		calls: 500_000,
 	},
 	{
+		// Fehlschlag (ganze Liste) und Treffer am Ende: je Element von values ein elementExists
+		file: 'list-search.jul',
+		functionName: 'hasAnyOf',
+		inputs: [{ values: fiftyIntegers, searched: [99] }, { values: fiftyIntegers, searched: [60, 50] }],
+		expected: [false, true],
+		calls: 200_000,
+	},
+	{
 		file: 'list-concat.jul',
 		functionName: 'flattenShort',
 		inputs: [

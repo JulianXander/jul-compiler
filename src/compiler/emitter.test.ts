@@ -1918,6 +1918,27 @@ describe('Emitter exists als Schleife', () => {
 		].join('\n');
 		expect(runEmitted(code, 'result')).to.equal(true);
 	});
+	it('als Rückgabewert einer Funktion steht die Schleife ohne IIFE im Rumpf', () => {
+		const code = [
+			'contains = (values: Or([] List(Integer)) element: Integer) => values.exists((value) => equal(value element))',
+			'result = and(contains([1 2 3] 3) not(contains([1 2 3] 9)) not(contains([] 1)))',
+		].join('\n');
+		const js = emitChecked(code);
+		expect(js).to.contain('_listValues');
+		expect(js).to.not.contain('(() =>');
+		expect(runEmitted(code, 'result')).to.equal(true);
+	});
+	it('als Rückgabewert: aggregate, filter und map in Armen einer Verzweigung', () => {
+		const code = [
+			'f = (values: List(Integer) mode: Integer) =>',
+			'	mode ?',
+			'		[1] => values.aggregate(Integer 0 (accumulator value) => add(accumulator value))',
+			'		[2] => values.filter((value) => greaterInteger(value 1)).length()',
+			'		() => values.map((value) => add(value 1)).length()',
+			'result = and(equal(f([1 2 3] 1) 6) equal(f([1 2 3] 2) 2) equal(f([1 2 3] 3) 3))',
+		].join('\n');
+		expect(runEmitted(code, 'result')).to.equal(true);
+	});
 	it('ein Callback als Wert bleibt ein Funktionsaufruf', () => {
 		const code = `${listOf3}\nisTwo = (value) => equal(value 2)\nresult = exists(values isTwo)`;
 		const js = emitChecked(code);

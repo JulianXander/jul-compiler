@@ -850,6 +850,14 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 					return `${markerJs}${branchingStatementsToJs(checkResult, expression, dispatch, indent, tail)}`;
 				}
 			}
+			// Listenschleife als Anweisungen statt IIFE, siehe inlinedListCallToJs
+			if (expression.type === 'functionCall'
+				&& expression !== instrumentedAssertCall) {
+				const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgumentToJs(checkResult, expression, indent), indent);
+				if (statements !== undefined) {
+					return `${markerJs}${statements.join(delimiter)}`;
+				}
+			}
 			const expressionJs = expressionToJs(checkResult, expression, indent);
 			if (expression.type === 'definition') {
 				return `${markerJs}${expressionJs}${delimiter}return ${escapeReservedJsVariableName(expression.name.name)};`;
@@ -1401,6 +1409,25 @@ function isTrivialArgument(value: ParseValueExpression): boolean {
 
 //#endregion benannte Argumente mit Typinformation
 
+/**
+ * Das Präfix-Argument (`x` in `x.f(…)`) als JS, `undefined` ohne. Bei kopierenden Builtins mit Kopienzählung
+ * (JUL_COUNT_COPIES).
+ */
+function prefixArgumentToJs(checkResult: CheckResult, expression: ParseFunctionCall, indent: number): string {
+	const functionExpression = expression.functionExpression;
+	const prefixArgument = expression.prefixArgument;
+	if (!prefixArgument) {
+		return 'undefined';
+	}
+	const copyingBuiltinName = functionExpression?.type === 'reference'
+		&& copyingBuiltinNames.has(functionExpression.name.name)
+		? functionExpression.name.name
+		: undefined;
+	return copyingBuiltinName
+		? countCopyJs(expressionToJs(checkResult, prefixArgument, indent), prefixArgument, expression, copyingBuiltinName)
+		: expressionToJs(checkResult, prefixArgument, indent);
+}
+
 function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCall, indent: number): string {
 	const functionExpression = expression.functionExpression;
 	if (!functionExpression) {
@@ -1425,15 +1452,7 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 	}
 	const args = expression.arguments;
 	const prefixArgument = expression.prefixArgument;
-	const copyingBuiltinName = functionExpression.type === 'reference'
-		&& copyingBuiltinNames.has(functionExpression.name.name)
-		? functionExpression.name.name
-		: undefined;
-	const prefixArgJs = prefixArgument
-		? copyingBuiltinName
-			? countCopyJs(expressionToJs(checkResult, prefixArgument, indent), prefixArgument, expression, copyingBuiltinName)
-			: expressionToJs(checkResult, prefixArgument, indent)
-		: 'undefined';
+	const prefixArgJs = prefixArgumentToJs(checkResult, expression, indent);
 	if (isNamedFunction(functionExpression, 'assume')) {
 		switch (args?.type) {
 			case 'list': {
@@ -1484,8 +1503,10 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 			if (prefixArgument) {
 				jsValues.unshift(prefixArgJs);
 			}
-			else if (copyingBuiltinName
+			else if (functionExpression.type === 'reference'
+				&& copyingBuiltinNames.has(functionExpression.name.name)
 				&& firstValue.type !== 'spread') {
+				const copyingBuiltinName = functionExpression.name.name;
 				jsValues[0] = countCopyJs(jsValues[0]!, firstValue, expression, copyingBuiltinName);
 			}
 			const valuesJs = listValuesToJs(jsValues, indent);
@@ -2078,8 +2099,25 @@ const inlinedListParameterJs: { readonly [parameter in InlinedListParameter]: st
  * Parameter nimmt. Der Name allein genügt, weil core-lib-Namen nicht überschrieben werden können.
  * Alles andere (Callback als Wert, Typ-Guards, Rest, Spread, benannte Argumente) bleibt beim
  * Funktionsaufruf.
+ * Als Ausdruck steht die Schleife in einer IIFE. Als Rückgabewert eines Funktionsrumpfs stehen ihre Anweisungen
+ * direkt im Rumpf (functionBodyToJs), jedes return verlässt dann die Funktion: gleichbedeutend, aber ohne Closure
+ * und Aufruf je Ausführung (Jul-Finding 100 in yugioh; A/B der yugioh-Suche −6,8 %, Fixture list-search −50 %).
+ * Listenschleifen an anderer Stelle (in einem Ausdruck, an eine Variable gebunden) bleiben IIFEs, siehe
+ * docs/js-performance-plan.md, Punkt 2.
  */
 function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunctionCall, prefixArgJs: string, indent: number): string | undefined {
+	const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent);
+	if (statements === undefined) {
+		return undefined;
+	}
+	return `(() => {${getRowDelimiterJs(indent + 2)}${statements.join(getRowDelimiterJs(indent + 2))}${getRowDelimiterJs(indent + 1)}})()`;
+}
+
+/**
+ * Die Anweisungen der Schleife eines inline erzeugten Listenaufrufs, jeder Weg endet mit return. undefined, wenn der
+ * Aufruf nicht inline erzeugt wird. getPrefixArgJs wird erst gerufen, wenn das feststeht.
+ */
+function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number): string[] | undefined {
 	const functionExpression = expression.functionExpression;
 	const args = expression.arguments;
 	if (functionExpression?.type !== 'reference'
@@ -2108,7 +2146,7 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 	}
 	const listOffset = hasPrefix ? 0 : 1;
 	const valuesJs = hasPrefix
-		? prefixArgJs
+		? getPrefixArgJs()
 		: expressionToJs(checkResult, values[0]!, indent + 1);
 	const delimiterJs = getRowDelimiterJs(indent + 2);
 	const bodyIndent = indent + 3;
@@ -2131,7 +2169,7 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 	}
 	header.push(`if (!_listValues) {${bodyDelimiterJs}return ${inlined.emptyResult};${delimiterJs}}`, ...inlined.init);
 	const loop = `for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {${bodyDelimiterJs}${[...bindings, ...statements].join(bodyDelimiterJs)}${delimiterJs}}`;
-	return `(() => {${delimiterJs}${[...header, loop, ...inlined.finish].join(delimiterJs)}${getRowDelimiterJs(indent + 1)}})()`;
+	return [...header, loop, ...inlined.finish];
 }
 
 //#endregion inlined list functions

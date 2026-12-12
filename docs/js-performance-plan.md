@@ -13,12 +13,19 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 | Listenfunktionen mit Funktionsliteral als Schleife an der Aufrufstelle (`inlinedListCallToJs`: `exists`, `filter`, `map`, `filterMap`, `all`, `findFirst`, `aggregate`) | −15,6 % |
 | History aus der Spiellogik entfernt (in yugioh, ohne Compiler-Änderung, [backlog/inplace-mutationen.md](backlog/inplace-mutationen.md)) | −5,6 % |
 | `flatten` und `_combineObject` als Schleifen statt `flatMap`, `filter`, `concat` und `Object.assign` mit Spread | −10,7 % |
+| Listenschleife als Rückgabewert einer Funktion als Anweisungen statt IIFE (`inlinedListStatementsToJs`, erster Teil von Punkt 2) | Suche −6,8 % |
 
 **`flatten` und `_combineObject`** (24.10.2026):
 - **Fixture `list-concat`** (ms je 1 Mio. Aufrufe): `flattenShort` 192 auf 26, `concatLists` 54 auf 25, `mergeDictionaries` 67 auf 37. Beim Dictionary hilft vor allem, das erste Teil per Spread zu klonen statt per `Object.assign` in ein leeres Objekt.
 - **yugioh-Match**, sechs abwechselnde Läufe mit identischem Compiler: Median 12 091 ms auf 10 801 ms. Jeder neue Lauf war schneller als jeder alte, das Spielergebnis blieb gleich.
 - Das Tick-Profil hatte etwa 3 bis 4 % erwarten lassen. Unter Windows unterschätzt es Posten, die in V8-Builtins und C++ laufen.
 - Die übrigen Listen-Builtins (`map`, `filter`, `some`, `every`, `findIndex`, `forEach`) inlinet TurboFan selbst, sie brauchen keinen Umbau.
+
+**Listenschleife als Rückgabewert ohne IIFE** (12.12.2026, Anlass: Jul-Finding 100 in yugioh):
+- **Was:** Ist ein inline erzeugter Listenaufruf der letzte Ausdruck eines Funktionsrumpfs (auch eines Branch-Arms als Anweisung), stehen seine Anweisungen direkt im Rumpf statt in `return (() => {…})()`. Jedes `return` darin verlässt dann die Funktion, das ist gleichbedeutend. Im yugioh-Such-Bundle 146 von 153 `return (() => {`-Stellen. Listenschleifen in einem Ausdruck oder an eine Variable gebunden bleiben IIFEs (Rest von Punkt 2).
+- **Fixture `list-search`** (ms je 1 Mio. Aufrufe, alt und neu dreimal abwechselnd): `containsBoth` 18 auf 9,4, neue Fixture `hasAnyOf` (je Element einer langen Liste ein `elementExists`, das Muster aus Finding 100) 450 auf 186. `callbacks` und `object-shapes` unverändert. In den beiden mit `--save` protokollierten Zeilen lagen `callbacks/sumWith*` und `object-shapes` nachher 13 bis 20 % höher: Drift zwischen den Läufen, abwechselnd gemessen nicht vorhanden.
+- **yugioh-Suche** (`ab-search.js --base-bundle`, Bundles mit altem und neuem Compiler auf demselben Stand): Suite −6,8 % (95 %: −8,6 bis −5,0, 12 Runden), Menge `games` −4,5 % (−6,4 bis −2,1). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün. Ein Labor am fertigen Bundle (dieselbe Umformung per acorn) hatte −6,1 % gezeigt.
+- Nebenbei: die Fixtures `branching`, `object-shapes` und `recursion` standen noch auf dem vorangestellten `?(x)` und brachen `bench-runtime` ab, auf `x ?` migriert.
 
 **Gemessen, kein Gewinn:**
 - `equal`, `not` und `getElement` direkt ausschreiben: V8 inlinet die Wrapper selbst.
@@ -67,6 +74,7 @@ abwechselnden Läufen nachweisen.
    - Besteht ein Branch nur aus einem Ausdruck, kommt dieser direkt in die `?:`-Kette. An Statement-Position wird daraus `if`/`else` mit Blöcken.
    - TurboFan inlinet die Arrows im optimierten Code meist ohnehin. Der Gewinn liegt in der Aufwärmphase, bei den Closure-Allokationen und in der Codegröße.
    - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
+   - **Erster Teil erledigt (12.12.2026):** Listenschleifen als Rückgabewert, Suche −6,8 % (siehe Erledigt). Offen: Listenschleifen in Ausdrücken und an Variablen gebunden (bräuchten eine temporäre Variable vor der Anweisung), Branch-Arme in Ausdrucksposition. Die Schätzung „1 bis 3 %“ war für Listenschleifen zu niedrig.
    - Fixture: `branching`.
 3. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.

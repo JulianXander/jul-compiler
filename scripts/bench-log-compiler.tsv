@@ -689,3 +689,9 @@
 2026-12-02 10:19:48	1b907f1+	-	ADV-DEV-56627	yugioh	parse+check	5	22101.94	23037.27	23037.27	nach Branching-Postfix
 2026-12-02 10:19:48	1b907f1+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1139.11	1153.46	1153.46	nach Branching-Postfix
 2026-12-02 10:19:48	1b907f1+	-	ADV-DEV-56627	yugioh	parse	5	116.00	118.94	118.94	nach Branching-Postfix
+2026-12-12 20:27:46	e080630+	-	ADV-DEV-56627	yugioh	parse+check	5	21448.74	22008.09	22008.09	vor Finding 100 (yugioh): Listenschleife als Rückgabewert ohne IIFE
+2026-12-12 20:27:46	e080630+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1303.82	1358.63	1358.63	vor Finding 100 (yugioh): Listenschleife als Rückgabewert ohne IIFE
+2026-12-12 20:27:46	e080630+	-	ADV-DEV-56627	yugioh	parse	5	109.85	126.02	126.02	vor Finding 100 (yugioh): Listenschleife als Rückgabewert ohne IIFE
+2026-12-12 20:32:35	e080630+	-	ADV-DEV-56627	yugioh	parse+check	5	21813.65	22336.62	22336.62	Finding 100 (yugioh): Listenschleife als Rückgabewert als Anweisungen statt IIFE (Emitter, Parsen und Prüfen unberührt)
+2026-12-12 20:32:35	e080630+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1296.12	1374.44	1374.44	Finding 100 (yugioh): Listenschleife als Rückgabewert als Anweisungen statt IIFE (Emitter, Parsen und Prüfen unberührt)
+2026-12-12 20:32:35	e080630+	-	ADV-DEV-56627	yugioh	parse	5	110.53	127.17	127.17	Finding 100 (yugioh): Listenschleife als Rückgabewert als Anweisungen statt IIFE (Emitter, Parsen und Prüfen unberührt)
