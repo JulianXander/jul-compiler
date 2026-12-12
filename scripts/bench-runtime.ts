@@ -83,6 +83,20 @@ const validBoundState = {
 	turn: boundState.turn,
 	cards: boundState.cards.map(({ atk, ...card }) => atk === undefined ? card : { ...card, atk: atk }),
 };
+// Zwei Boards wie in yugioh: Karten-Ids je Spieler fortlaufend, Hand 5, Friedhof 10, Deck 35, Extra Deck 15, verbannt 3
+const createBoard = (offset: number) => {
+	const ids = (start: number, length: number) => Array.from({ length }, (_, index) => offset + start + index);
+	return {
+		hand: ids(1, 5),
+		grave: ids(6, 10),
+		mainDeck: ids(16, 35),
+		extraDeck: ids(51, 15),
+		banished: ids(66, 3),
+		field: offset + 69,
+		turn: 3,
+	};
+};
+const twoBoards = [createBoard(0), createBoard(100)];
 const hundredIntegers = Array.from({ length: 100 }, (_, index) => index + 1);
 const fiftyIntegers = Array.from({ length: 50 }, (_, index) => index + 1);
 // Wie ein Spielzustand: ein Record mit vielen Feldern, ein Feld ändert sich je Update
@@ -363,6 +377,22 @@ const cases: BenchCase[] = [
 		inputs: [{ values: fiftyIntegers, searched: [99] }, { values: fiftyIntegers, searched: [60, 50] }],
 		expected: [false, true],
 		calls: 200_000,
+	},
+	{
+		// Zwei Boards wie im Spiel, eine Karte entfernen: kein Treffer und Treffer im Deck des ersten Boards
+		file: 'board-update.jul',
+		functionName: 'removeCards',
+		inputs: [{ boards: twoBoards, removed: [999] }, { boards: twoBoards, removed: [20] }],
+		expected: [70, 69],
+		calls: 200_000,
+	},
+	{
+		// Nichts zu entfernen (der Normalfall) und ein Treffer: Listenschleife als Definition
+		file: 'list-search.jul',
+		functionName: 'removeIfPresent',
+		inputs: [{ values: fiftyIntegers, searched: [99] }, { values: fiftyIntegers, searched: [7] }],
+		expected: [50, 49],
+		calls: 500_000,
 	},
 	{
 		file: 'list-concat.jul',

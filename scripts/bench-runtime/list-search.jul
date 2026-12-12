@@ -11,3 +11,10 @@ containsBoth = (values: List(Integer)) =>
 # elementExists über eine kurze, also je Element ein Aufruf mit eigener Listenschleife
 hasAnyOf = (lists: [values: List(Integer) searched: List(Integer)]) =>
 	lists/values.exists((value) => elementExists(lists/searched value))
+
+# Wie removeElements in der Spiellogik: Listenschleife als Definition, danach Early Exit
+removeIfPresent = (lists: [values: List(Integer) searched: List(Integer)]) =>
+	hasRemoved = lists/searched.exists((value) => elementExists(lists/values value))
+	hasRemoved ?
+		[false] => lists/values.length()
+	lists/values.filter((value) => not(elementExists(lists/searched value))).length()

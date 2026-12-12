@@ -14,6 +14,7 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 | History aus der Spiellogik entfernt (in yugioh, ohne Compiler-Änderung, [backlog/inplace-mutationen.md](backlog/inplace-mutationen.md)) | −5,6 % |
 | `flatten` und `_combineObject` als Schleifen statt `flatMap`, `filter`, `concat` und `Object.assign` mit Spread | −10,7 % |
 | Listenschleife als Rückgabewert einer Funktion als Anweisungen statt IIFE (`inlinedListStatementsToJs`, erster Teil von Punkt 2) | Suche −6,8 % |
+| Listenschleife als Definition in einem Rumpf im benannten Block statt IIFE (`inlinedListDefinitionToJs`, zweiter Teil von Punkt 2) | Suche −6,0 % |
 
 **`flatten` und `_combineObject`** (24.10.2026):
 - **Fixture `list-concat`** (ms je 1 Mio. Aufrufe): `flattenShort` 192 auf 26, `concatLists` 54 auf 25, `mergeDictionaries` 67 auf 37. Beim Dictionary hilft vor allem, das erste Teil per Spread zu klonen statt per `Object.assign` in ein leeres Objekt.
@@ -26,6 +27,12 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 - **Fixture `list-search`** (ms je 1 Mio. Aufrufe, alt und neu dreimal abwechselnd): `containsBoth` 18 auf 9,4, neue Fixture `hasAnyOf` (je Element einer langen Liste ein `elementExists`, das Muster aus Finding 100) 450 auf 186. `callbacks` und `object-shapes` unverändert. In den beiden mit `--save` protokollierten Zeilen lagen `callbacks/sumWith*` und `object-shapes` nachher 13 bis 20 % höher: Drift zwischen den Läufen, abwechselnd gemessen nicht vorhanden.
 - **yugioh-Suche** (`ab-search.js --base-bundle`, Bundles mit altem und neuem Compiler auf demselben Stand): Suite −6,8 % (95 %: −8,6 bis −5,0, 12 Runden), Menge `games` −4,5 % (−6,4 bis −2,1). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün. Ein Labor am fertigen Bundle (dieselbe Umformung per acorn) hatte −6,1 % gezeigt.
 - Nebenbei: die Fixtures `branching`, `object-shapes` und `recursion` standen noch auf dem vorangestellten `?(x)` und brachen `bench-runtime` ab, auf `x ?` migriert.
+
+**Listenschleife als Definition ohne IIFE** (12.12.2026):
+- **Was:** `x = liste.f((value) => …)` in einem Rumpf (Funktion, Branch-Arm, Callback einer inline erzeugten Schleife) wird zu `let x; _listN: { … }`, jeder Ausstieg der Schleife zu `x = ergebnis; break _listN;` (die Vorlagen in `inlinedListFunctions` bekommen dafür eine Ausstiegsfunktion statt eines festen `return`). Der Block hält `_listValues` und die übrigen Hilfsnamen lokal. Die Labels zählen je Datei ab 0 und werden vorab vergeben, damit verschachtelte Definitionen in Callbacks eigene bekommen. Ausgenommen: oberste Ebene (exportiert), `_`, Namen mit `_list` am Anfang. Im yugioh-Such-Bundle alle 208 Stellen.
+- **yugioh-Suche** (`ab-search.js --base-bundle`, Bundles vom vorigen und neuen Compiler auf demselben Stand): Suite −6,0 % (95 %: −8,9 bis −3,6, 12 Runden), Menge `games` −5,2 % (−6,6 bis −2,8). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün. Vorher Labor am Bundle (acorn): −8,0 % (−12,8 bis −2,8).
+- **Fixture `list-search/removeIfPresent`** (neu, Muster von `removeElements`): abwechselnd gemessen kein Unterschied (alt 152/153/185, neu 171/147/154 ms). Siehe Grenzen der Fixtures.
+- **Fixture `board-update/removeCards`** (neu, `removeBoardCards` nachgebildet: zwei Boards, je fünf Zonen über dieselbe Hilfsfunktion mit `hasRemoved`-Definition): abwechselnd gemessen alt 272/272/274, neu 223/223/233 ms, etwa −18 %. In den mit `--save` protokollierten Zeilen („Nachtrag vorher/nachher“) 308 auf 222 ms, darin auch Drift zwischen den Läufen.
 
 **Gemessen, kein Gewinn:**
 - `equal`, `not` und `getElement` direkt ausschreiben: V8 inlinet die Wrapper selbst.
@@ -74,7 +81,9 @@ abwechselnden Läufen nachweisen.
    - Besteht ein Branch nur aus einem Ausdruck, kommt dieser direkt in die `?:`-Kette. An Statement-Position wird daraus `if`/`else` mit Blöcken.
    - TurboFan inlinet die Arrows im optimierten Code meist ohnehin. Der Gewinn liegt in der Aufwärmphase, bei den Closure-Allokationen und in der Codegröße.
    - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
-   - **Erster Teil erledigt (12.12.2026):** Listenschleifen als Rückgabewert, Suche −6,8 % (siehe Erledigt). Offen: Listenschleifen in Ausdrücken und an Variablen gebunden (bräuchten eine temporäre Variable vor der Anweisung), Branch-Arme in Ausdrucksposition. Die Schätzung „1 bis 3 %“ war für Listenschleifen zu niedrig.
+   - **Erster und zweiter Teil erledigt (12.12.2026):** Listenschleifen als Rückgabewert (Suche −6,8 %) und als Definition (−6,0 %), siehe Erledigt. Die Schätzung „1 bis 3 %“ war für Listenschleifen zu niedrig.
+   - **Offen, Listenschleifen mitten in Ausdrücken** (Zählung im yugioh-Such-Bundle nach dem zweiten Teil): 113 als Argument eines Aufrufs (`x.filter(…).length()`), 17 als Feld eines Records, 11 als Operand, 8 unter `!`, 16 als Liste einer weiteren Schleife (Kette), alle unbedingt ausgewertet; 40 bedingt (in `?:`, `&&`, `||`). Unbedingte ließen sich vor die Anweisung ziehen (`let _listN; _listN: {…}`, dann `f(_listN)`): Dafür braucht der Emitter einen Sammelpunkt für vorgezogene Anweisungen je Anweisung, und das Vorziehen ändert die Reihenfolge gegenüber Argumenten links davon (sichtbar nur bei Seiteneffekten wie `log`, `nowMs`). Bedingte bleiben IIFEs. Erst Labor am Bundle.
+   - **Offen, Branch-Arme in Ausdrucksposition** (`c ? (() => { return x })() : …`): wie oben beschrieben.
    - Fixture: `branching`.
 3. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.
@@ -107,6 +116,13 @@ teilweise wegoptimieren. Zeigt sich bei einer Änderung dort kein Effekt, aber i
 die Fixture zu optimistisch und bekommt ein Ergebnis, das den Record behält (`select` in
 `bench-runtime.ts`). `countAbove` hat 100 Elemente je Aufruf und zeigt keine Closure-Kosten, dafür gibt es
 `countSmall`.
+
+`list-search/removeIfPresent` zeigt die IIFE einer Definition nicht (12.12.2026: alt und neu gleich), in der
+yugioh-Suche brachte ihr Wegfall −6 %. Vermutlich räumt V8 die IIFE in einer kleinen Funktion, die nur für sich
+gerufen wird, selbst weg (Inlining, Escape-Analyse). `board-update/removeCards` ruft dieselbe Hilfsfunktion
+fünfmal je Board aus einer größeren Funktion, wie `removeBoardCards` in der Engine, und zeigt den Gewinn (−18 %).
+Für IIFE- und Closure-Umbauten taugen deshalb nur Fixtures, die eine Hilfsfunktion aus mehreren Stellen einer
+größeren Funktion rufen. Der Nachweis bleibt das A/B am yugioh-Bundle (`ab-search.js --base-bundle`).
 
 ## Abnahme je Schritt
 

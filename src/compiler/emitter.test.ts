@@ -1939,6 +1939,45 @@ describe('Emitter exists als Schleife', () => {
 		].join('\n');
 		expect(runEmitted(code, 'result')).to.equal(true);
 	});
+	it('als Definition in einem Rumpf steht die Schleife ohne IIFE in einem benannten Block', () => {
+		const code = [
+			'f = (values: Or([] List(Integer)) element: Integer) =>',
+			'	found = values.exists((value) => equal(value element))',
+			'	found ?',
+			'		[true] => 1',
+			'	0',
+			'result = and(equal(f([1 2 3] 2) 1) equal(f([1 2 3] 9) 0) equal(f([] 1) 0))',
+		].join('\n');
+		const js = emitChecked(code);
+		expect(js).to.contain('let found;');
+		expect(js).to.contain('break _list');
+		expect(js).to.not.contain('(() =>');
+		expect(runEmitted(code, 'result')).to.equal(true);
+	});
+	it('als Definition: verschachtelte Definitionen im Callback bekommen eigene Labels', () => {
+		const code = [
+			'f = (rows: List(List(Integer))) =>',
+			'	sums = rows.map(',
+			'		(row = value) =>',
+			'			total = row.aggregate(Integer 0 (accumulator value) => add(accumulator value))',
+			'			hasTwo = row.exists((value) => equal(value 2))',
+			'			hasTwo ?',
+			'				[true] => add(total 100)',
+			'			total',
+			'	)',
+			'	sums.aggregate(Integer 0 (accumulator value) => add(accumulator value))',
+			'result = f([[1 2] [3 4]])',
+		].join('\n');
+		const js = emitChecked(code);
+		// Die Arme der Verzweigung im Ausdruck bleiben IIFEs, nur Listenschleifen nicht mehr
+		expect(js).to.not.match(/\(\(\) => \{\s*const _listValues/);
+		expect(runEmitted(code, 'result')).to.equal(110);
+	});
+	it('auf oberster Ebene bleibt die Definition eine IIFE (exportiert)', () => {
+		const code = `${listOf3}\nresult = values.exists((value) => equal(value 3))`;
+		expect(emitChecked(code)).to.contain('(() =>');
+		expect(runEmitted(code, 'result')).to.equal(true);
+	});
 	it('ein Callback als Wert bleibt ein Funktionsaufruf', () => {
 		const code = `${listOf3}\nisTwo = (value) => equal(value 2)\nresult = exists(values isTwo)`;
 		const js = emitChecked(code);

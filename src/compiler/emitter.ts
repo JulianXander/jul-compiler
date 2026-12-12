@@ -71,6 +71,11 @@ let emitCoverage = false;
  */
 let coverageIds: number[] = [];
 /**
+ * Zähler für die Labels der Blöcke, in denen eine Listenschleife eine Definition berechnet
+ * (inlinedListDefinitionToJs). Je Datei ab 0, damit die Ausgabe nicht von anderen Dateien abhängt.
+ */
+let listLabelCount = 0;
+/**
  * Messinstrument, siehe countCopyJs.
  */
 const countCopies = typeof process !== 'undefined'
@@ -279,6 +284,7 @@ export function syntaxTreeToJsWithMappings(
 	hasDefaultExport = options.hasDefaultExport;
 	emitCoverage = !!options.coverage;
 	coverageIds = [];
+	listLabelCount = 0;
 	try {
 		const bodyJs = expressions.flatMap((expression, index) => {
 			const isDefaultExport = index === expressions.length - 1
@@ -853,7 +859,7 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 			// Listenschleife als Anweisungen statt IIFE, siehe inlinedListCallToJs
 			if (expression.type === 'functionCall'
 				&& expression !== instrumentedAssertCall) {
-				const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgumentToJs(checkResult, expression, indent), indent);
+				const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgumentToJs(checkResult, expression, indent), indent, returnExitJs);
 				if (statements !== undefined) {
 					return `${markerJs}${statements.join(delimiter)}`;
 				}
@@ -864,7 +870,7 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 			}
 			return `${markerJs}return ${expressionJs}`;
 		}
-		return markerJs + terminateStatementJs(expressionToJs(checkResult, expression, indent));
+		return markerJs + bodyStatementToJs(checkResult, expression, indent);
 	})).join(delimiter);
 	return js;
 }
@@ -2013,6 +2019,8 @@ type InlinedListParameter = 'accumulator' | 'value' | 'index';
  * Wie eine Listenfunktion als Schleife aussieht: `init` steht vor der Schleife, `step` bekommt den
  * Ausdruck der letzten Anweisung des Callbacks und `finish` steht danach. Ist die Liste empty, liefert
  * die Funktion `emptyResult`, wie die Runtime-Implementierung.
+ * `exitJs` macht aus dem Ergebnis die Anweisung, die die Schleife verlässt: `return …;` in einer IIFE oder als
+ * Rückgabewert, `x = …; break _listN;` in einer Definition (inlinedListDefinitionToJs).
  */
 interface InlinedListFunction {
 	/** Die Parameter des Callbacks der Reihe nach, ein Literal darf weniger nehmen */
@@ -2023,9 +2031,14 @@ interface InlinedListFunction {
 	readonly initialValueArgument?: number;
 	readonly emptyResult: string;
 	readonly init: string[];
-	readonly step: (lastJs: string, delimiterJs: string) => string;
-	readonly finish: string[];
+	readonly step: (lastJs: string, delimiterJs: string, exitJs: ExitJs) => string;
+	readonly finish: (exitJs: ExitJs) => string[];
 }
+
+/** Die Anweisung, die eine inline erzeugte Listenschleife mit diesem Ergebnis verlässt */
+type ExitJs = (resultJs: string) => string;
+
+const returnExitJs: ExitJs = resultJs => `return ${resultJs};`;
 
 const inlinedListFunctions: { readonly [functionName: string]: InlinedListFunction | undefined; } = {
 	exists: {
@@ -2033,24 +2046,24 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		extraArgumentCount: 0,
 		emptyResult: 'false',
 		init: [],
-		step: (lastJs, delimiterJs) => `if (${lastJs}) {${delimiterJs}\treturn true;${delimiterJs}}`,
-		finish: ['return false;'],
+		step: (lastJs, delimiterJs, exitJs) => `if (${lastJs}) {${delimiterJs}\t${exitJs('true')}${delimiterJs}}`,
+		finish: exitJs => [exitJs('false')],
 	},
 	all: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'true',
 		init: [],
-		step: (lastJs, delimiterJs) => `if (!(${lastJs})) {${delimiterJs}\treturn false;${delimiterJs}}`,
-		finish: ['return true;'],
+		step: (lastJs, delimiterJs, exitJs) => `if (!(${lastJs})) {${delimiterJs}\t${exitJs('false')}${delimiterJs}}`,
+		finish: exitJs => [exitJs('true')],
 	},
 	findFirst: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'undefined',
 		init: [],
-		step: (lastJs, delimiterJs) => `if (${lastJs}) {${delimiterJs}\treturn _listValues[_listIndex];${delimiterJs}}`,
-		finish: ['return undefined;'],
+		step: (lastJs, delimiterJs, exitJs) => `if (${lastJs}) {${delimiterJs}\t${exitJs('_listValues[_listIndex]')}${delimiterJs}}`,
+		finish: exitJs => [exitJs('undefined')],
 	},
 	filter: {
 		parameters: ['value', 'index'],
@@ -2058,7 +2071,7 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		emptyResult: 'undefined',
 		init: ['const _listResult = [];'],
 		step: (lastJs, delimiterJs) => `if (${lastJs}) {${delimiterJs}\t_listResult.push(_listValues[_listIndex]);${delimiterJs}}`,
-		finish: ['return _listResult.length ? _listResult : undefined;'],
+		finish: exitJs => [exitJs('_listResult.length ? _listResult : undefined')],
 	},
 	map: {
 		parameters: ['value', 'index'],
@@ -2066,7 +2079,7 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		emptyResult: 'undefined',
 		init: ['const _listResult = [];'],
 		step: lastJs => `_listResult.push(${lastJs});`,
-		finish: ['return _listResult.length ? _listResult : undefined;'],
+		finish: exitJs => [exitJs('_listResult.length ? _listResult : undefined')],
 	},
 	filterMap: {
 		parameters: ['value', 'index'],
@@ -2074,7 +2087,7 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		emptyResult: 'undefined',
 		init: ['const _listResult = [];'],
 		step: (lastJs, delimiterJs) => `const _listMapped = ${lastJs};${delimiterJs}if (_listMapped !== undefined) {${delimiterJs}\t_listResult.push(_listMapped);${delimiterJs}}`,
-		finish: ['return _listResult.length ? _listResult : undefined;'],
+		finish: exitJs => [exitJs('_listResult.length ? _listResult : undefined')],
 	},
 	aggregate: {
 		parameters: ['accumulator', 'value', 'index'],
@@ -2083,7 +2096,7 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		emptyResult: '_listAccumulator',
 		init: [],
 		step: lastJs => `_listAccumulator = ${lastJs};`,
-		finish: ['return _listAccumulator;'],
+		finish: exitJs => [exitJs('_listAccumulator')],
 	},
 };
 
@@ -2102,11 +2115,11 @@ const inlinedListParameterJs: { readonly [parameter in InlinedListParameter]: st
  * Als Ausdruck steht die Schleife in einer IIFE. Als Rückgabewert eines Funktionsrumpfs stehen ihre Anweisungen
  * direkt im Rumpf (functionBodyToJs), jedes return verlässt dann die Funktion: gleichbedeutend, aber ohne Closure
  * und Aufruf je Ausführung (Jul-Finding 100 in yugioh; A/B der yugioh-Suche −6,8 %, Fixture list-search −50 %).
- * Listenschleifen an anderer Stelle (in einem Ausdruck, an eine Variable gebunden) bleiben IIFEs, siehe
- * docs/js-performance-plan.md, Punkt 2.
+ * Als Wert einer Definition in einem Rumpf ebenso ohne IIFE, in einem benannten Block (inlinedListDefinitionToJs).
+ * Listenschleifen mitten in einem Ausdruck bleiben IIFEs, siehe docs/js-performance-plan.md, Punkt 2.
  */
 function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunctionCall, prefixArgJs: string, indent: number): string | undefined {
-	const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent);
+	const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent, returnExitJs);
 	if (statements === undefined) {
 		return undefined;
 	}
@@ -2114,10 +2127,59 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 }
 
 /**
- * Die Anweisungen der Schleife eines inline erzeugten Listenaufrufs, jeder Weg endet mit return. undefined, wenn der
+ * Eine Definition `x = liste.f((value) => …)` in einem Rumpf (nicht auf oberster Ebene, die wird exportiert):
+ * ```js
+ * let x;
+ * _list0: {
+ * 	…Schleife, jeder Ausstieg als `x = ergebnis; break _list0;`
+ * }
+ * ```
+ * Gleichbedeutend mit `const x = (() => {…})()`, aber ohne Closure und Aufruf. Der Block hält `_listValues` und
+ * die übrigen Hilfsnamen lokal. undefined, wenn der Wert kein inline erzeugter Listenaufruf ist.
+ */
+function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string | undefined {
+	if (expression.type !== 'definition'
+		|| expression.name.name === discardName
+		|| expression.value?.type !== 'functionCall'
+		|| expression.value === instrumentedAssertCall) {
+		return undefined;
+	}
+	const value = expression.value;
+	const nameJs = escapeReservedJsVariableName(expression.name.name);
+	// Ein Name wie _listResult würde im Block von der Hilfsvariable verdeckt
+	if (nameJs.startsWith('_list')) {
+		return undefined;
+	}
+	// Nummer vorab vergeben: Verschachtelte Definitionen in den Callbacks entstehen beim Erzeugen der Schleife und
+	// brauchen ein anderes Label (gleiches Label im eigenen Block ist ein Syntaxfehler). Lücken schaden nicht.
+	const labelJs = `_list${listLabelCount++}`;
+	const statements = inlinedListStatementsToJs(
+		checkResult,
+		value,
+		() => prefixArgumentToJs(checkResult, value, indent),
+		indent,
+		resultJs => `${nameJs} = ${resultJs};${getRowDelimiterJs(indent + 3)}break ${labelJs};`,
+	);
+	if (statements === undefined) {
+		return undefined;
+	}
+	const delimiterJs = getRowDelimiterJs(indent + 1);
+	return `let ${nameJs};${getRowDelimiterJs(indent)}${labelJs}: {${delimiterJs}${statements.join(delimiterJs)}${getRowDelimiterJs(indent)}}`;
+}
+
+/**
+ * Eine Anweisung eines Rumpfs, die nicht dessen Rückgabewert ist. Eine Definition mit Listenschleife ohne IIFE.
+ */
+function bodyStatementToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string {
+	return inlinedListDefinitionToJs(checkResult, expression, indent)
+		?? terminateStatementJs(expressionToJs(checkResult, expression, indent));
+}
+
+/**
+ * Die Anweisungen der Schleife eines inline erzeugten Listenaufrufs, jeder Weg endet mit exitJs. undefined, wenn der
  * Aufruf nicht inline erzeugt wird. getPrefixArgJs wird erst gerufen, wenn das feststeht.
  */
-function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number): string[] | undefined {
+function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number, exitJs: ExitJs): string[] | undefined {
 	const functionExpression = expression.functionExpression;
 	const args = expression.arguments;
 	if (functionExpression?.type !== 'reference'
@@ -2159,17 +2221,18 @@ function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFu
 	const body = callback.body;
 	const counterJs = coverageCounterJs(callback);
 	const statements = counterJs ? [counterJs] : [];
-	statements.push(...body.slice(0, -1).map(statement => sourcePositionMarkerJs(statement) + expressionToJs(checkResult, statement, bodyIndent)));
+	statements.push(...body.slice(0, -1).map(statement => sourcePositionMarkerJs(statement)
+		+ (inlinedListDefinitionToJs(checkResult, statement, bodyIndent) ?? expressionToJs(checkResult, statement, bodyIndent))));
 	const last = body[body.length - 1]!;
-	statements.push(`${sourcePositionMarkerJs(last)}${inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs)}`);
+	statements.push(`${sourcePositionMarkerJs(last)}${inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs, exitJs)}`);
 	const header = [`const _listValues = ${valuesJs};`];
 	if (inlined.initialValueArgument !== undefined) {
 		const initialValue = values[listOffset + inlined.initialValueArgument]!;
 		header.push(`let _listAccumulator = ${expressionToJs(checkResult, initialValue, indent + 1)};`);
 	}
-	header.push(`if (!_listValues) {${bodyDelimiterJs}return ${inlined.emptyResult};${delimiterJs}}`, ...inlined.init);
+	header.push(`if (!_listValues) {${bodyDelimiterJs}${exitJs(inlined.emptyResult)}${delimiterJs}}`, ...inlined.init);
 	const loop = `for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {${bodyDelimiterJs}${[...bindings, ...statements].join(bodyDelimiterJs)}${delimiterJs}}`;
-	return [...header, loop, ...inlined.finish];
+	return [...header, loop, ...inlined.finish(exitJs)];
 }
 
 //#endregion inlined list functions

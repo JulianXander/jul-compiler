@@ -1,0 +1,45 @@
+# Wie removeBoardCards in der yugioh-Spiellogik: aus jeder Zone eines Boards Karten entfernen. Je Zone eine
+# Hilfsfunktion mit einer Listenschleife als Definition (hasRemoved), danach Early Exit. Größer als die Fälle in
+# list-search: Dort inlinet V8 die IIFE einer Definition selbst, hier wie in der Engine nicht mehr (soll der Fall
+# zeigen).
+Board = [
+	hand: Or([] List(Integer))
+	grave: Or([] List(Integer))
+	mainDeck: Or([] List(Integer))
+	extraDeck: Or([] List(Integer))
+	banished: Or([] List(Integer))
+	field: Or([] Integer)
+	turn: Integer
+]
+
+elementExists = (values: Or([] List(Integer)) element: Integer) =>
+	values.exists((value) => equal(value element))
+
+removeFromZone = (values: Or([] List(Integer)) removed: Or([] List(Integer))) :> Or([] List(Integer)) =>
+	hasRemoved = removed.exists((element = value) => values.elementExists(element))
+	hasRemoved ?
+		[false] => values
+	values.filter((value) => not(removed.elementExists(value)))
+
+removeFromBoard = (board: Board removed: Or([] List(Integer))) :> Board =>
+	field = board/field
+	isFieldRemoved = field ?
+		[Empty] => false
+		() => removed.elementExists(field)
+	newField = isFieldRemoved ?
+		[true] => []
+		[false] => field
+	[
+		...board
+		hand = removeFromZone(board/hand removed)
+		grave = removeFromZone(board/grave removed)
+		mainDeck = removeFromZone(board/mainDeck removed)
+		extraDeck = removeFromZone(board/extraDeck removed)
+		banished = removeFromZone(board/banished removed)
+		field = newField
+	]
+
+# Ein Zug bewegt Karten bei beiden Spielern: je Board entfernen, Ergebnis ist die Zahl der Karten im Deck danach
+removeCards = (input: [boards: List(Board) removed: List(Integer)]) =>
+	newBoards = input/boards.map((board = value) => removeFromBoard(board input/removed))
+	newBoards.aggregate(Integer 0 (accumulator value) => add(accumulator value/mainDeck.length()))
