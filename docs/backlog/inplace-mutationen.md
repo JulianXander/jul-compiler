@@ -170,7 +170,7 @@ Nächste Schritte, nach erwartetem Gewinn:
 2. Stufe 1 allgemein nicht bauen. Stufe 2 nur, wenn die Record-Spreads aus Parametern weiter oben im
    Profil stehen.
 
-## Offene Entscheidung: auch über Funktionsgrenzen? (Stand 2026-11-22)
+## Entscheidung: auch über Funktionsgrenzen? (offen seit 2026-11-22, entschieden 2026-12-12)
 
 Frage: Bleibt es bei in-place innerhalb einer Funktion (Akkumulator von `aggregate`, frische Bindungen), oder
 soll die Eindeutigkeit auch über Funktionsgrenzen gelten (Stufe 2)? Ohne Stufe 2 kommt die Optimierung an die
@@ -188,6 +188,14 @@ Was für die Entscheidung fehlt:
 
 - **Neue Zählung nach dem History-Umbau.** Die Tabelle oben stammt von vor dem Umbau (359 Mio. Felder). Mit
   `count-copies.mjs` neu messen, wie sich die übrigen 142,5 Mio. auf `param`, `localCall` und `path` verteilen.
+  Erledigt am 12.12.2026 auf der Lookahead-Suche (yugioh `f107f98`, Search-Bench), Einzelheiten unter „Ergebnis
+  Phase 3“ in `yugioh/docs/identitaet-plan.md`. Gezählt wurden 85,5 Mio. kopierte Felder bzw. Elemente:
+  - `param` 46,7 %, `other` 23,9 %, `path` 14,1 %, `localCall` 9,5 %.
+  - `param` und `localCall` mit einer Quelle, die nicht zu einem geteilten State gehört: 38,7 %. Das ist eine
+    Obergrenze, weil das Labor nicht prüft, ob die Quelle nach der Kopie noch gelesen wird.
+  - Zeit, gemessen durch zusätzliche Kopien mit eigenem Inline-Cache je Stelle: alle Kopien etwa 11,5 % der Suche,
+    `param` und `localCall` etwa 5,1 %, davon nicht geteilt höchstens etwa 3,5 %.
+  - Die Feldregel unten ist damit erfüllt, der erreichbare Gewinn liegt aber um die Auflösung des A/B (3 %).
 - **Wie viele dieser Quellen wären eindeutig?** In der Lookahead-Suche hat der Eltern-State mehrere Besitzer
   (jeder Kind-Zweig startet von ihm). Kopien davon bleiben auch mit Stufe 2 nötig, nur Zwischenschritte
   innerhalb eines `apply` würden eindeutig. Stichprobe an den zehn teuersten Stellen: Ist die Quelle dort nach
@@ -202,5 +210,15 @@ Abhängigkeiten:
   würde von Stufe 2 leben.
 - Persistente Datenstrukturen decken den geteilten Fall ab, den Stufe 2 nicht erreicht (siehe oben).
 
-Vorläufige Empfehlung: A bauen (Punkt 1 der nächsten Schritte), dann neu zählen. B oder C nur, wenn
+Frühere Empfehlung (2026-11-22): A bauen (Punkt 1 der nächsten Schritte), dann neu zählen. B oder C nur, wenn
 `param`/`localCall` mit eindeutiger Quelle danach deutlich über 10 % der kopierten Felder liegen.
+
+**Entscheidung (2026-12-12): Stufe 2 wird nicht gebaut, weder B noch C.** Die Feldregel ist zwar mit 38,7 % als
+Obergrenze erfüllt (siehe Zählung oben), sie war aber nur ein Vorfilter. Was zählt, ist die Zeit: höchstens etwa
+3,5 % der Suche, selbst wenn jede nicht geteilte Quelle eindeutig wäre. Das liegt um die Auflösung des A/B und
+rechtfertigt kein großes Sprachfeature (ganzes Programm analysieren oder neue Syntax mit Checker-Regeln).
+In-place bleibt auf A begrenzt, also auf die Analyse innerhalb einer Funktion.
+
+Neu prüfen nur, wenn ein anderes Programm oder ein späterer Stand der Suche in der Kategorie `param`/`localCall`
+mit nicht geteilter Quelle deutlich über 10 % der Suchzeit zeigt. Gemessen wird mit `copy-cost-lab.js` und
+`copy-unique-lab.js` in `yugioh/scripts/bench/`.
