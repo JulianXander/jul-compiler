@@ -1,7 +1,7 @@
 // Migriert das Idiom für optionale Felder: `name: Or([] X)` im Dictionary-Typ wird zu `name?: X`.
 //
-// Hintergrund: Ein Feld ohne ? muss im Wert stehen, auch wenn sein Typ Empty zulässt
-// (docs/backlog/stabile-objektformen.md). Wer ein Feld weglassen will, schreibt `name?: X`.
+// Hintergrund: Ein Feld ohne ? muss im Wert stehen, auch wenn sein Typ Empty zulässt.
+// Wer ein Feld weglassen will, schreibt `name?: X`.
 // Das Skript ersetzt das alte Idiom überall, wo es als Typ eines Dictionary-Typ-Felds steht.
 // Es erhält damit das bisherige Verhalten: Das Feld darf weiter fehlen, und gelesen ergibt es
 // weiter Empty oder den Wert. Eine Zuweisung `name = []` ist danach ein Fehler, weil Empty kein

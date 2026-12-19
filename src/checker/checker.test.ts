@@ -4959,7 +4959,7 @@ z = f([a = 1 b = §s§])`, {
 			],
 		});
 	});
-	// b?: X darf im Wert fehlen, der Schlüssel ist dann nicht vorhanden (docs/backlog/stabile-objektformen.md).
+	// b?: X darf im Wert fehlen, der Schlüssel ist dann nicht vorhanden.
 	it('optional-field-may-be-omitted', () => {
 		expectCheck('x: [a: Integer b?: Text] = [a = 1]');
 	});
