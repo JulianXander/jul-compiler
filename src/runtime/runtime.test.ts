@@ -796,6 +796,98 @@ describe('findLastIndex', () => {
 		const result = findLastIndex([1, 2], (value: number) => value === 9);
 		expect(result).to.equal(undefined);
 	});
+	it('returns undefined for an empty value', () => {
+		expect(findLastIndex(undefined, () => true)).to.equal(undefined);
+	});
+});
+
+// Die Listenfunktionen der Runtime laufen nur, wo der Emitter die Schleife nicht selbst schreibt
+// (Callback als Wert). Geprüft wird je Funktion der 1-basierte Index und die leere Liste als undefined.
+describe('Listenfunktionen mit Callback', () => {
+	it('map übergibt Wert und 1-basierten Index', () => {
+		expect(runtime.map([5, 6], (value: number, index: number) => value * 10 + index)).to.deep.equal([51, 62]);
+	});
+	it('map auf Empty liefert Empty', () => {
+		expect(runtime.map(undefined, () => 1)).to.equal(undefined);
+	});
+	it('filter behält die Elemente mit wahrem Prädikat, Index 1-basiert', () => {
+		expect(runtime.filter([5, 6, 7], (_value: number, index: number) => index !== 2)).to.deep.equal([5, 7]);
+	});
+	it('filter ohne Treffer liefert Empty', () => {
+		expect(runtime.filter([5, 6], () => false)).to.equal(undefined);
+	});
+	it('filterMap lässt undefined weg, Index 1-basiert', () => {
+		const result = runtime.filterMap([5, 6, 7], (value: number, index: number) => index === 2 ? undefined : value + index);
+		expect(result).to.deep.equal([6, 10]);
+	});
+	it('filterMap ohne Ergebnis liefert Empty', () => {
+		expect(runtime.filterMap([5], () => undefined)).to.equal(undefined);
+	});
+	it('findFirst liefert das erste passende Element', () => {
+		expect(runtime.findFirst([1, 2, 3, 4], (value: number) => value > 2)).to.equal(3);
+	});
+	it('findFirst übergibt den 1-basierten Index', () => {
+		expect(runtime.findFirst([7, 8, 9], (_value: number, index: number) => index === 2)).to.equal(8);
+	});
+	it('findFirst ohne Treffer liefert Empty', () => {
+		expect(runtime.findFirst([1], () => false)).to.equal(undefined);
+	});
+	it('findFirst auf Empty liefert Empty', () => {
+		expect(runtime.findFirst(undefined, () => true)).to.equal(undefined);
+	});
+	it('findLast liefert das letzte passende Element', () => {
+		expect(runtime.findLast([1, 2, 3, 4], (value: number) => value < 3)).to.equal(2);
+	});
+	it('findLast übergibt den 1-basierten Index', () => {
+		expect(runtime.findLast([7, 8, 9], (_value: number, index: number) => index <= 2)).to.equal(8);
+	});
+	it('findLast ohne Treffer liefert Empty', () => {
+		expect(runtime.findLast([1], () => false)).to.equal(undefined);
+	});
+	it('findLast auf Empty liefert Empty', () => {
+		expect(runtime.findLast(undefined, () => true)).to.equal(undefined);
+	});
+	it('forEach ruft den Callback je Element mit 1-basiertem Index in Reihenfolge', () => {
+		const calls: [number, number][] = [];
+		runtime.forEach([5, 6], (value: number, index: number) => {
+			calls.push([value, index]);
+		});
+		expect(calls).to.deep.equal([[5, 1], [6, 2]]);
+	});
+	it('exists bricht nach dem ersten Treffer ab', () => {
+		const seen: number[] = [];
+		const result = runtime.exists([1, 2, 3], (value: number, index: number) => {
+			seen.push(index);
+			return value === 2;
+		});
+		expect(result).to.equal(true);
+		expect(seen).to.deep.equal([1, 2]);
+	});
+	it('exists ohne Treffer ist false', () => {
+		expect(runtime.exists([1], () => false)).to.equal(false);
+	});
+	it('exists auf Empty ist false', () => {
+		expect(runtime.exists(undefined, () => true)).to.equal(false);
+	});
+	it('all bricht nach dem ersten falschen Element ab', () => {
+		const seen: number[] = [];
+		const result = runtime.all([1, 2, 3], (value: number, index: number) => {
+			seen.push(index);
+			return value !== 2;
+		});
+		expect(result).to.equal(false);
+		expect(seen).to.deep.equal([1, 2]);
+	});
+	it('all auf Empty ist true', () => {
+		expect(runtime.all(undefined, () => false)).to.equal(true);
+	});
+	it('aggregate faltet von links mit 1-basiertem Index', () => {
+		const result = runtime.aggregate([5, 6], undefined, '', (accumulator: string, value: number, index: number) => `${accumulator}${value}:${index};`);
+		expect(result).to.equal('5:1;6:2;');
+	});
+	it('aggregate auf Empty liefert den Startwert', () => {
+		expect(runtime.aggregate(undefined, undefined, 7, () => 0)).to.equal(7);
+	});
 });
 
 describe('splitText', () => {

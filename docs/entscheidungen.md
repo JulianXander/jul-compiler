@@ -10,6 +10,21 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Listenfunktionen der Runtime als Schleife statt Array-Methode
+
+- **19.12.2026, angenommen** (umgesetzt).
+- **Idee:** `map`, `filter`, `filterMap`, `findFirst`, `findFirstIndex`, `findLast`, `findLastIndex`,
+  `forEach`, `exists`, `all` und `aggregate` in `runtime.ts` rufen den Jul-Callback in einer `for`-Schleife
+  mit `index + 1` auf, statt über `Array.prototype.map` usw. mit einem Arrow, der den Index umrechnet.
+  `sort` braucht den Vergleicher, er ist benannt (`compareJs`).
+- **Begründung:** Je Element fällt ein Aufruf weg, je Aufruf der Listenfunktion eine Closure. Im
+  CPU-Profil verschwinden die letzten anonymen Rahmen aus Jul-Code, der Callback steht direkt unter
+  `map`. Gleiches Verhalten, weil Jul-Listen keine Lücken haben und unveränderlich sind. yugioh-Suche
+  (`ab-search.js --base-bundle`, `inputs_hash` gleich): Suite −2,4 % (95 %: −4,9 bis +0,4 %), in der
+  Wiederholung −4,5 % (−6,4 bis −2,0 %), Menge games −5,9 % (−7,5 bis −4,6 %). `bench-runtime`:
+  `callbacks/*`, `list-search/*` und `comparison/*` 10 bis 16 % schneller.
+- **Verweise:** Tests im Abschnitt „Listenfunktionen mit Callback“ in `runtime.test.ts`.
+
 ## Namen für anonyme Funktionen per Zuweisung im Ausdruck
 
 - **19.12.2026, angenommen** (umgesetzt, im Emitter immer an, ohne Schalter). Löst die Entscheidung vom

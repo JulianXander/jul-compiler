@@ -707,3 +707,9 @@
 2026-12-19 12:28:01	38683b2+	-	ADV-DEV-56627	yugioh	parse+check	5	23091.55	25105.21	25105.21	nach Funktionsnamen (Zuweisungsform)
 2026-12-19 12:28:01	38683b2+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1365.68	1495.93	1495.93	nach Funktionsnamen (Zuweisungsform)
 2026-12-19 12:28:01	38683b2+	-	ADV-DEV-56627	yugioh	parse	5	108.92	113.66	113.66	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 17:24:48	2377e54	-	ADV-DEV-56627	yugioh	parse+check	5	24271.01	24940.03	24940.03	vor for-Schleifen statt Index-Adaptern in der Runtime
+2026-12-19 17:24:48	2377e54	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1358.37	1517.83	1517.83	vor for-Schleifen statt Index-Adaptern in der Runtime
+2026-12-19 17:24:48	2377e54	-	ADV-DEV-56627	yugioh	parse	5	112.34	128.07	128.07	vor for-Schleifen statt Index-Adaptern in der Runtime
+2026-12-19 17:30:04	2377e54+	-	ADV-DEV-56627	yugioh	parse+check	5	23550.05	25227.17	25227.17	nach for-Schleifen statt Index-Adaptern in der Runtime
+2026-12-19 17:30:04	2377e54+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1327.03	1484.60	1484.60	nach for-Schleifen statt Index-Adaptern in der Runtime
+2026-12-19 17:30:04	2377e54+	-	ADV-DEV-56627	yugioh	parse	5	114.11	148.80	148.80	nach for-Schleifen statt Index-Adaptern in der Runtime

@@ -2727,9 +2727,13 @@ export const map = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return;
 		}
-		const mappedValues = values.map((value, index) => {
-			return transform(value, index + 1);
-		});
+		// Schleifen statt Array-Methoden mit Index-Adapter: kein zusätzlicher Aufruf und keine Closure je
+		// Aufruf, und im CPU-Profil steht der Jul-Callback direkt unter map (gilt für alle Listenfunktionen
+		// hier). Jul-Listen haben keine Lücken, das Verhalten ist dasselbe.
+		const mappedValues: U[] = [];
+		for (let index = 0; index < values.length; index++) {
+			mappedValues.push(transform(values[index]!, index + 1));
+		}
 		return mappedValues.length
 			? mappedValues
 			: undefined;
@@ -2755,9 +2759,13 @@ export const filter = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return;
 		}
-		const filtered = values.filter((value, index) => {
-			return predicate(value, index + 1);
-		});
+		const filtered: T[] = [];
+		for (let index = 0; index < values.length; index++) {
+			const value = values[index]!;
+			if (predicate(value, index + 1)) {
+				filtered.push(value);
+			}
+		}
 		return filtered.length
 			? filtered
 			: undefined;
@@ -2784,12 +2792,12 @@ export const filterMap = /*#__PURE__*/ _createFunction(
 			return;
 		}
 		const mappedValues: U[] = [];
-		values.forEach((value, index) => {
-			const mapped = transform(value, index + 1);
+		for (let index = 0; index < values.length; index++) {
+			const mapped = transform(values[index]!, index + 1);
 			if (mapped !== undefined) {
 				mappedValues.push(mapped);
 			}
-		});
+		}
 		return mappedValues.length
 			? mappedValues
 			: undefined;
@@ -2845,7 +2853,8 @@ export const sort = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return;
 		}
-		return [...values].sort((first, second) => {
+		// Array.prototype.sort braucht einen Vergleicher, benannt für CPU-Profile
+		const compareJs = (first: T, second: T): number => {
 			switch (compare(first, second)) {
 				case 'less':
 					return -1;
@@ -2854,7 +2863,8 @@ export const sort = /*#__PURE__*/ _createFunction(
 				default:
 					return 0;
 			}
-		});
+		};
+		return [...values].sort(compareJs);
 	},
 	{
 		singleNames: [
@@ -2940,9 +2950,16 @@ export const findFirst =/*#__PURE__*/ _createFunction(
 		values: T[] | undefined,
 		predicate: (value: T, index: number) => boolean,
 	): T | undefined {
-		return values?.find((value, index) => {
-			return predicate(value, index + 1);
-		});
+		if (!values) {
+			return;
+		}
+		for (let index = 0; index < values.length; index++) {
+			const value = values[index]!;
+			if (predicate(value, index + 1)) {
+				return value;
+			}
+		}
+		return;
 	},
 	{
 		singleNames: [
@@ -2965,12 +2982,12 @@ export const findFirstIndex = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return;
 		}
-		const firstIndexFloat = values.findIndex((value, index) => {
-			return predicate(value, index + 1);
-		});
-		return firstIndexFloat === -1
-			? undefined
-			: firstIndexFloat + 1;
+		for (let index = 0; index < values.length; index++) {
+			if (predicate(values[index]!, index + 1)) {
+				return index + 1;
+			}
+		}
+		return;
 	},
 	{
 		singleNames: [
@@ -2990,9 +3007,16 @@ export const findLast = /*#__PURE__*/ _createFunction(
 		values: T[] | undefined,
 		predicate: (value: T, index: number) => boolean,
 	): T | undefined {
-		return values?.findLast((value, index) => {
-			return predicate(value, index + 1);
-		});
+		if (!values) {
+			return;
+		}
+		for (let index = values.length - 1; index >= 0; index--) {
+			const value = values[index]!;
+			if (predicate(value, index + 1)) {
+				return value;
+			}
+		}
+		return;
 	},
 	{
 		singleNames: [
@@ -3015,12 +3039,12 @@ export const findLastIndex = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return;
 		}
-		const lastIndexFloat = values.findLastIndex((value, index) => {
-			return predicate(value, index + 1);
-		});
-		return lastIndexFloat === -1
-			? undefined
-			: lastIndexFloat + 1;
+		for (let index = values.length - 1; index >= 0; index--) {
+			if (predicate(values[index]!, index + 1)) {
+				return index + 1;
+			}
+		}
+		return;
 	},
 	{
 		singleNames: [
@@ -3053,9 +3077,12 @@ export const forEach = /*#__PURE__*/ _createFunction(
 		values: T[] | undefined,
 		callback: (value: T, index: number) => void,
 	) {
-		values?.forEach((value, index) => {
-			return callback(value, index + 1);
-		});
+		if (!values) {
+			return;
+		}
+		for (let index = 0; index < values.length; index++) {
+			callback(values[index]!, index + 1);
+		}
 	},
 	{
 		singleNames: [
@@ -3078,9 +3105,12 @@ export const exists = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return false;
 		}
-		return values.some((value, index) => {
-			return predicate(value, index + 1);
-		});
+		for (let index = 0; index < values.length; index++) {
+			if (predicate(values[index]!, index + 1)) {
+				return true;
+			}
+		}
+		return false;
 	},
 	{
 		singleNames: [
@@ -3104,9 +3134,12 @@ export const all = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return true;
 		}
-		return values.every((value, index) => {
-			return predicate(value, index + 1);
-		});
+		for (let index = 0; index < values.length; index++) {
+			if (!predicate(values[index]!, index + 1)) {
+				return false;
+			}
+		}
+		return true;
 	},
 	{
 		singleNames: [
@@ -3168,11 +3201,11 @@ export const aggregate = /*#__PURE__*/ _createFunction(
 		if (!values) {
 			return initialValue;
 		}
-		return values.reduce(
-			(accumulator, value, index) => {
-				return callback(accumulator, value, index + 1);
-			},
-			initialValue);
+		let accumulator = initialValue;
+		for (let index = 0; index < values.length; index++) {
+			accumulator = callback(accumulator, values[index]!, index + 1);
+		}
+		return accumulator;
 	},
 	{
 		singleNames: [
