@@ -1,9 +1,24 @@
--statische Test-Erreichbarkeit im Language Server: Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf), ergänzt jul test --coverage (docs/test-coverage.md)
+-statische Test-Erreichbarkeit im Language Server: Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf), ergänzt jul test --coverage (docs/entscheidungen.md, Coverage für jul test)
 -jul test --coverage:
 	-Teillauf (--file, --name): die Quote bezieht sich weiter aufs ganze Projekt und sinkt entsprechend, die Schlusszeile kennzeichnet das nicht
 	-Funktionsliterale in Typposition (Prädikat als Typ, needsRuntimeParams im Emitter) zählen mit, stört das im Bericht?
 	-Coverage-Profil der Extension von Hand in VSCode ausprobieren
--immer emittieren: Playground im Browser mit fehlerhaftem Code ausprobieren. Gerät halbfertiger Code beim Tippen in eine Endlosschleife, startet der Lauf bei jeder Änderung neu und endet nach 10 s, reicht das?
+-immer emittieren: Playground im Browser mit fehlerhaftem Code ausprobieren. Gerät halbfertiger Code beim Tippen in eine Endlosschleife, startet der Lauf bei jeder Änderung neu und endet nach 3 s (wartet er auf Ereignisse, nach 10 s), reicht das?
+-homepage:
+	-tutorial im browser durchsehen
+	-tutorial nach i18n/en übersetzen, ebenso die texte der startseite (unter /en stehen sie deutsch)
+	-snippet der startseite durch einen ausschnitt aus dem ersten tutorial-kapitel ersetzen
+	-von shiki erzeugte blöcke rendert docusaurus als jsx-inhalt, damit fehlen kopier-button und title. lösbar mit einem geswizzelten CodeBlock, der den quelltext aus einem shiki-transformer bekommt
+	-playground-tests: ein abbruch nach 3 s markiert den laufenden test nicht, die nicht gelaufenen bleiben offen (○)
+	-kapitel fortgeschrittene typen: rechnen mit bereichen fehlt, add behält nur die untere grenze
+	-semantische tokens im playground: bräuchte eigene theme-regeln je tokentyp, aus den scopes des shiki-themes abgeleitet
+	-extension erlaubt laut engines noch vscode 1.91 (node 20.9), path-util braucht process.getBuiltinModule (node 20.16 bzw. 22.3), engines anheben
+-formatter:
+	-roundtrip-test: umbrechen, signal entfernen, zusammenziehen ergibt den ausgangstext
+	-formatter über fuzz und alle dateien in yugioh laufen lassen
+	-optional jul format [--write] in der cli
+	-nach demselben muster: JUL1104 windows-zeilenende (\r entfernen), JUL1103 leerzeichen-einrückung (fehler trägt expectedIndent, durch tabs ersetzen), imports sortieren (docs/backlog/imports-sortieren.md)
+	-kommentar- und leerzeilen zwischen den folgezeilen einer einzeiligen klammerliste parst der parser nicht wieder her, dort bleibt es bei JUL1110
 -multi target compilation paradigm
 	-config: targets: ["browser", "node", "exe", "etc"]
 	?default target: ["browser"]? oder immer explizit in jul config? explizit ist besser als implizit

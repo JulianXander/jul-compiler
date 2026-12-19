@@ -16,8 +16,7 @@ JSON unterscheidet `{"b": null}` von `{}`. JUL kann das heute nur über die Lauf
 - **Fehlen im Typ ausdrücken** (`b?: X`): `b: Or([] X)` heißt vorhanden mit Wert Empty, `b?: X` darf
   fehlen. Unterscheidet beides in beide Richtungen ohne neuen Wert.
 
-**Vorschlag:** `b?: X`, zusammen mit stabilen Objektformen, ausgearbeitet in
-[stabile-objektformen.md](stabile-objektformen.md). Ein Feld ohne `?` muss im Literal stehen und zur
+**Vorschlag:** `b?: X`, zusammen mit stabilen Objektformen. Ein Feld ohne `?` muss im Literal stehen und zur
 Laufzeit als Schlüssel da sein, ein fehlender Schlüssel passt nur auf `?`.
 
 ## Laufzeit: Schlüssel mit Empty

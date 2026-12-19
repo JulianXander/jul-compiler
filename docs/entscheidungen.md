@@ -124,7 +124,28 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Stattdessen:** In yugioh ordnet `scripts/bench/source-map.js` anonyme Frames über die Source Map der
   JUL-Zeile und der umgebenden Definition zu, ohne Laufzeitkosten.
 - **Folge:** Branch-Arme und Listenschleifen als Anweisungen statt als IIFE auszugeben, ist damit
-  aufgewertet (Punkt 2 in [js-performance-plan.md](wip/js-performance-plan.md)).
+  aufgewertet (Punkt 1 in [js-performance-plan.md](wip/js-performance-plan.md)).
+
+## Coverage für `jul test`
+
+- **01.12.2026, angenommen** (umgesetzt, `jul test --coverage`).
+- **Idee:** Melden, welcher JUL-Code in keinem Test läuft, vor allem welche Arme von `?`.
+- **Einheit ist das Funktionsliteral**, gezählt wird jeder Aufruf. Branch-Arme sind Funktionsliterale,
+  damit ist Branch-Coverage enthalten, auch für den flachen Rest nach einem Wächter. Zähler je Statement
+  gibt es nicht: Ein JUL-Rumpf läuft ohne `return` mittendrin ganz durch, Zeilen werden aus den
+  Funktionsliteralen abgeleitet.
+- **Zähler im Emitter, verworfen: V8-Coverage.** Der Emitter bildet Arme oft nicht als eigene
+  JS-Funktion ab (Dispatch, if-Blöcke, Tail-Call-Schleifen, inline Listenschleifen). V8-Daten müssten
+  über jede dieser Formen auf JUL zurückgerechnet werden, ein Zähler am Rumpf zählt in jeder Form
+  dieselbe Einheit. Ohne `--coverage` emittiert der Emitter nichts davon.
+- **Basis der Quote** sind die instrumentierten Funktionsliterale. Arme, die der Dispatch weglässt,
+  zählen nicht, der Checker meldet sie schon als unerreichbar (JUL5152).
+- **Gemessen wird das ganze Projekt**, auch Dateien, die kein Test importiert (sie gehen mit 0 ein),
+  ohne `*.test.jul` und ohne eingebundene `.ts`/`.js`/`.json`/`.yaml`. Kosten an yugioh: 5,4 s auf
+  5,9 s.
+- **Nur Bericht, verworfen: Gate mit Mindestquote, lcov, HTML-Bericht, Coverage im Playground.** In der
+  Konsole steht nur die Gesamtzahl in der Schlusszeile (abgerundet, 100 % nur, wenn alles lief), Details
+  zeigt VSCode über das Coverage-API des Test Explorers.
 
 ## Immer emittieren
 
@@ -150,6 +171,39 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
   hinaus, für fehlerfreien Code ist das erzeugte JS gleich.
 - **Später möglich:** An einer Fehlerstelle statt `undefined` mit der Prüfmeldung abbrechen.
 
+## Lernressourcen mit Compiler im Browser
+
+- **16.11.2026, angenommen** (umgesetzt in `jul-homepage/docs`).
+- **Idee:** Tutorial, Handbuch und Beispiele mit Playgrounds, die im Browser prüfen und ausführen, ohne
+  Server.
+- **Monaco, verworfen: VSCode im Browser** (`monaco-vscode-api`, `monaco-languageclient`). Das wäre nur
+  nötig, um `server.ts` unverändert zu betreiben, und kostet mehrere MB. Stattdessen laufen die
+  Feature-Module des Language Servers im Compiler-Worker, eine dünne Schicht setzt sie auf die
+  Monaco-Provider um. Daraus folgt die Regel, dass diese Module nicht an der LSP-Verbindung hängen.
+- **Shiki, verworfen: Prism**, der Standard in Docusaurus. Prism versteht keine TextMate-Grammatik, mit
+  Shiki bleibt `jul.tmLanguage.json` der Extension die einzige Quelle, auch für Monaco.
+- **Zwei Worker:** Der Compiler blockiert sonst beim Prüfen der core-lib und beim Tippen die Seite, der
+  Nutzercode läuft getrennt, damit eine Endlosschleife per `terminate()` endet.
+- **Im Browser wird nicht gebündelt.** Die Module bekommen Blob-URLs, die Importpfade werden im Code
+  ersetzt. Eine Import-Map ging nicht, in Workern gilt sie nicht.
+- **Mehrere Dateien untereinander, verworfen: Reiter.** Tutorial und Beispiele haben wenige kurze
+  Dateien, so steht alles gleichzeitig im Blick, auch die schreibgeschützte Testdatei einer Übung, deren
+  Testnamen die Anforderungen sind.
+- **Tests auf Knopfdruck**, sonst läuft der Code nach jeder Prüfung von selbst. Die Testnamen stehen
+  vorher als Checkliste der Anforderungen da, „Prüfen“ hakt sie ab.
+- **Keine semantischen Tokens im Playground.** Monaco färbt im Standalone-Betrieb einen Tokentyp ohne
+  Theme-Regel in der Standardfarbe statt in der Farbe der Grammatik, die Playgrounds sähen anders aus als
+  die statischen Blöcke daneben.
+- **Immer dunkel**, ohne Umschalter: Logo und Farben sind für dunklen Grund gemacht, jede Farbe müsste
+  sonst in zwei Modi gepflegt werden.
+- **Beispiele werden aus `jul-examples` erzeugt**, verworfen: von Hand kopieren. Beim Erzeugen werden sie
+  gebaut, ausgeführt und getestet, damit keines veraltet.
+- **Reihenfolge des Tutorials** nach Abhängigkeiten: `test` und `equal` kurz im ersten Kapitel, weil
+  jede Übung Tests hat. Typen vor Verzweigung, weil auf oberster Ebene ein Name ohne Typguard den Typ
+  seines Literals hat und ein Wertzweig daneben unerreichbar wäre (JUL5152). Verzweigung vor eigenen
+  Funktionen, weil Zweige Funktionen sind. Klammern, Records und Tupel ohne eigenes Kapitel, sie kommen
+  mit Aufrufen, Listen und Typen.
+
 ## Der deklarierte Rückgabetyp gilt immer
 
 - **03.11.2026, angenommen** (umgesetzt).
@@ -172,6 +226,26 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Folgen:** Im Versuch an yugioh 3 Fehler, 37 Warnungen und 2 überflüssige `assume`. Alle ließen
   sich durch genauere Signaturen beheben (Platzhalter wie `TypeOf(values)/ElementType`, bedingt mit
   `:?`) oder waren echte Befunde, darunter der Verstoß gegen einen geschlossenen Record oben.
+
+## Formatter: die Form folgt einem Zeichen
+
+- **26.10.2026, angenommen** (umgesetzt, `src/formatter`, Language Server `formatting.ts`).
+- **Idee:** Klammerlisten und Aufrufketten zwischen ein- und mehrzeiliger Form umstellen, ohne jedes
+  Feld von Hand umzubrechen. Ein Zeilenumbruch direkt hinter der öffnenden Klammer (bei Ketten: hinter
+  der Basis) macht die Form mehrzeilig, sonst ist sie einzeilig. Umbrechen heißt Enter, zusammenziehen
+  heißt den Umbruch löschen (wie die „magic trailing comma“ bei Black).
+- **Verworfen: eine Zeilenbreite.** Der Nutzer entscheidet die Form, der Formatter stellt sie nur her.
+- **Abweichungen sind Fehler, aber vollständig geparst** (JUL1112, JUL1113): Der Baum enthält alle
+  Felder, damit der Formatter sie umstellen kann. Als `error` bleibt die kanonische Form eindeutig.
+  QuickFixes dafür gibt es nicht, das Formatieren deckt sie ab.
+- **Durchgänge statt rekursivem Renderer:** Je Durchgang wird die äußerste falsch geformte Liste je Pfad
+  neu geschrieben und neu geparst, Edits überlappen so nie. Felder werden wörtlich übernommen, nur
+  verschoben.
+- **Sicherheitsnetz:** Weicht der Syntaxbaum ohne Positionen nach dem Formatieren ab, bleibt der Code
+  unverändert. Kommentare zwischen Feldern verhindern deshalb das Zusammenziehen, sie würden zu
+  Beschreibungen.
+- **Enter formatiert sofort** (`onTypeFormatting`), weil VSCode die neue Zeile zwischen zwei Feldern
+  nicht tiefer einrückt. Zusammenziehen löst kein getipptes Zeichen aus, nur Format-on-save.
 
 ## Ältere Entscheidungen
 

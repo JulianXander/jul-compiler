@@ -1,7 +1,7 @@
 # Plan: Laufzeit-Performance des JS-Backends
 
-Entwurf, keine Entscheidung. Ziel: möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax,
-gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil der Lookahead-KI steht in
+Laufendes Vorhaben, Punkt für Punkt: Jeder Schritt wird erst gemessen und dann gebaut oder verworfen. Ziel:
+möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax, gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil der Lookahead-KI steht in
 [backlog/profil-yugioh-lookahead.md](../backlog/profil-yugioh-lookahead.md).
 
 ## Erledigt
@@ -13,8 +13,10 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 | Listenfunktionen mit Funktionsliteral als Schleife an der Aufrufstelle (`inlinedListCallToJs`: `exists`, `filter`, `map`, `filterMap`, `all`, `findFirst`, `aggregate`) | −15,6 % |
 | History aus der Spiellogik entfernt (in yugioh, ohne Compiler-Änderung, [backlog/inplace-mutationen.md](../backlog/inplace-mutationen.md)) | −5,6 % |
 | `flatten` und `_combineObject` als Schleifen statt `flatMap`, `filter`, `concat` und `Object.assign` mit Spread | −10,7 % |
-| Listenschleife als Rückgabewert einer Funktion als Anweisungen statt IIFE (`inlinedListStatementsToJs`, erster Teil von Punkt 2) | Suche −6,8 % |
-| Listenschleife als Definition in einem Rumpf im benannten Block statt IIFE (`inlinedListDefinitionToJs`, zweiter Teil von Punkt 2) | Suche −6,0 % |
+| Listenschleife als Rückgabewert einer Funktion als Anweisungen statt IIFE (`inlinedListStatementsToJs`, erster Teil von Punkt 1) | Suche −6,8 % |
+| Listenschleife als Definition in einem Rumpf im benannten Block statt IIFE (`inlinedListDefinitionToJs`, zweiter Teil von Punkt 1) | Suche −6,0 % |
+| Stabile Objektformen: geschlossene Records, jedes Feld ohne `?` steht im Literal, nur `b?: X` darf fehlen (Migration mit `scripts/migrate-optional-fields.mjs`). Gewonnen hat die Migration selbst, weil `GameCard` und `GameState` immer alle Felder haben. Sortieren der Schlüssel und Ausschreiben der Spreads im Emitter brachten nichts (siehe „Gemessen, kein Gewinn“) | etwa −15 % (166 bis 175 s auf 144 bis 146 s) |
+| Integer als `number` im sicheren Bereich, sonst `bigint` ([integer-darstellung.md](../integer-darstellung.md), 08.11.2026) | Partie Greedy gegen Greedy −16,9 % |
 
 **`flatten` und `_combineObject`** (24.10.2026):
 - **Fixture `list-concat`** (ms je 1 Mio. Aufrufe): `flattenShort` 192 auf 26, `concatLists` 54 auf 25, `mergeDictionaries` 67 auf 37. Beim Dictionary hilft vor allem, das erste Teil per Spread zu klonen statt per `Object.assign` in ein leeres Objekt.
@@ -23,7 +25,7 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 - Die übrigen Listen-Builtins (`map`, `filter`, `some`, `every`, `findIndex`, `forEach`) inlinet TurboFan selbst, sie brauchen keinen Umbau.
 
 **Listenschleife als Rückgabewert ohne IIFE** (12.12.2026, Anlass: Jul-Finding 100 in yugioh):
-- **Was:** Ist ein inline erzeugter Listenaufruf der letzte Ausdruck eines Funktionsrumpfs (auch eines Branch-Arms als Anweisung), stehen seine Anweisungen direkt im Rumpf statt in `return (() => {…})()`. Jedes `return` darin verlässt dann die Funktion, das ist gleichbedeutend. Im yugioh-Such-Bundle 146 von 153 `return (() => {`-Stellen. Listenschleifen in einem Ausdruck oder an eine Variable gebunden bleiben IIFEs (Rest von Punkt 2).
+- **Was:** Ist ein inline erzeugter Listenaufruf der letzte Ausdruck eines Funktionsrumpfs (auch eines Branch-Arms als Anweisung), stehen seine Anweisungen direkt im Rumpf statt in `return (() => {…})()`. Jedes `return` darin verlässt dann die Funktion, das ist gleichbedeutend. Im yugioh-Such-Bundle 146 von 153 `return (() => {`-Stellen. Listenschleifen in einem Ausdruck oder an eine Variable gebunden bleiben IIFEs (Rest von Punkt 1).
 - **Fixture `list-search`** (ms je 1 Mio. Aufrufe, alt und neu dreimal abwechselnd): `containsBoth` 18 auf 9,4, neue Fixture `hasAnyOf` (je Element einer langen Liste ein `elementExists`, das Muster aus Finding 100) 450 auf 186. `callbacks` und `object-shapes` unverändert. In den beiden mit `--save` protokollierten Zeilen lagen `callbacks/sumWith*` und `object-shapes` nachher 13 bis 20 % höher: Drift zwischen den Läufen, abwechselnd gemessen nicht vorhanden.
 - **yugioh-Suche** (`ab-search.js --base-bundle`, Bundles mit altem und neuem Compiler auf demselben Stand): Suite −6,8 % (95 %: −8,6 bis −5,0, 12 Runden), Menge `games` −4,5 % (−6,4 bis −2,1). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün. Ein Labor am fertigen Bundle (dieselbe Umformung per acorn) hatte −6,1 % gezeigt.
 - Nebenbei: die Fixtures `branching`, `object-shapes` und `recursion` standen noch auf dem vorangestellten `?(x)` und brachen `bench-runtime` ab, auf `x ?` migriert.
@@ -40,13 +42,14 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 - Den Index nur bilden, wenn der Callback ihn nimmt (`fn.length`): langsamer, der Zugriff auf `length` kostet mehr als der BigInt.
 - Records im Spread ausgeschriebenes Literal statt `{...s, turn}`: höchstens etwa 4 % am Match. Mit geschlossenen Record-Typen ist es semantisch zulässig, weil ein Wert keine weiteren Felder mit Wert haben darf, der Gewinn bleibt aber klein.
 - Stufe 1 der In-place-Mutation (frische lokale Werte): nur 0,2 % der kopierten Felder.
+- Schlüssel eines Record-Literals im Emitter alphabetisch sortieren: nach der Migration auf stabile Objektformen im Match gleich schnell (Median 145,8 gegen 145,6 s), wieder ausgebaut.
 
 **Gemessen, langsamer:**
 - Namen für anonyme Funktionen (`function f$filter1() {…}` statt Arrow): yugioh-Suche +2,7 %, verworfen. Begründung und Messung in [entscheidungen.md](../entscheidungen.md).
 
 ## Profil
 
-Tick-Profil (`--prof`), aufgenommen am 24.10.2026 mit Node 24.19 auf yugioh `cb16121`. Gemessen wurde `node out-bench/bundle.js 1 lookahead greedy`. Unter Windows kamen nur etwa 1000 Ticks zustande, die Anteile passen aber zum früheren Profil mit 11,6 Mio. Ticks.
+Tick-Profil (`--prof`), aufgenommen am 24.10.2026 mit Node 24.19 auf yugioh `cb16121`. Gemessen wurde `node out-bench/bundle.js 1 lookahead greedy`. Unter Windows kamen nur etwa 1000 Ticks zustande, die Anteile passen aber zum früheren Profil mit 11,6 Mio. Ticks. Das Profil zeigt den Stand vor den stabilen Objektformen und vor Integer als `number`, die Posten Hidden Classes, Spread-Kopien und `StrictEqual` sind seitdem angegangen (siehe Erledigt).
 
 | Anteil | Posten | Ursache |
 |---|---|---|
@@ -71,12 +74,7 @@ Je Punkt erst die Fixture in `scripts/bench-runtime` auf dem ungeänderten Compi
 dass der Gewinn im echten Lauf ankommt. Gewinne unter etwa 5 % lassen sich dort nur mit mehreren
 abwechselnden Läufen nachweisen.
 
-1. **Stabile Objektformen: im Prototyp etwa −24 % im yugioh-Match.**
-   - **Idee:** Ein Literal nennt jedes Feld ohne `?` (auch als `b = []`), nur `b?: X` darf fehlen. Alle Werte eines Typs haben dieselbe Hidden Class, ein überschreibender Spread erhält sie. Das alphabetische Sortieren der Schlüssel und das Ausschreiben der Spreads im Emitter brachten im Match nichts (gemessen, verworfen). Gewonnen hat die Migration selbst: `GameCard` und `GameState` haben immer alle Felder.
-   - **Prototyp** (inzwischen entfernt) hinter `JUL_STABLE_SHAPES=1` (noch Typreihenfolge mit Auffüllen, für die Form gleichwertig), Fixture `object-shapes.jul`: `attackRound` 1350 auf 365 ms, yugioh-Match 166 bis 175 s auf 126 bis 137 s bei gleichem Ergebnis.
-   - **Voraussetzung:** die Syntax `b?: X` und die strenge Prüfung fehlender Felder, auch für JSON. Das macht nebenbei JSON-`null` gegen fehlenden Schlüssel ausdrückbar.
-   - Ausgearbeitet mit Messungen und Schritten in [backlog/stabile-objektformen.md](../backlog/stabile-objektformen.md).
-2. **Branches ohne sofort aufgerufene Arrows: geschätzt 1 bis 3 %.**
+1. **Branches ohne sofort aufgerufene Arrows: geschätzt 1 bis 3 %.**
    - Heute erzeugt jeder Branch `(() => { return x })()`, und ein Argument ohne Referenz wird zu `((_arg) => …)(y)`.
    - Besteht ein Branch nur aus einem Ausdruck, kommt dieser direkt in die `?:`-Kette. An Statement-Position wird daraus `if`/`else` mit Blöcken.
    - TurboFan inlinet die Arrows im optimierten Code meist ohnehin. Der Gewinn liegt in der Aufwärmphase, bei den Closure-Allokationen und in der Codegröße.
@@ -85,24 +83,19 @@ abwechselnden Läufen nachweisen.
    - **Offen, Listenschleifen mitten in Ausdrücken** (Zählung im yugioh-Such-Bundle nach dem zweiten Teil): 113 als Argument eines Aufrufs (`x.filter(…).length()`), 17 als Feld eines Records, 11 als Operand, 8 unter `!`, 16 als Liste einer weiteren Schleife (Kette), alle unbedingt ausgewertet; 40 bedingt (in `?:`, `&&`, `||`). Unbedingte ließen sich vor die Anweisung ziehen (`let _listN; _listN: {…}`, dann `f(_listN)`): Dafür braucht der Emitter einen Sammelpunkt für vorgezogene Anweisungen je Anweisung, und das Vorziehen ändert die Reihenfolge gegenüber Argumenten links davon (sichtbar nur bei Seiteneffekten wie `log`, `nowMs`). Bedingte bleiben IIFEs. Erst Labor am Bundle.
    - **Offen, Branch-Arme in Ausdrucksposition** (`c ? (() => { return x })() : …`): wie oben beschrieben.
    - Fixture: `branching`.
-3. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
+2. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.
    - Aus `setElement` in der Schleife wird so O(n) statt O(n²). Größte Stelle: `accumulator.setElement(gameCardId newCard)` in `game-logic.jul`.
-   - Entwurf und Absicherung: [backlog/inplace-mutationen.md](../backlog/inplace-mutationen.md). Stufe 2 dort (Besitz über Funktionsgrenzen) nur, wenn die Spreads aus Parametern nach Punkt 1 noch oben im Profil stehen.
+   - Entwurf und Absicherung: [backlog/inplace-mutationen.md](../backlog/inplace-mutationen.md). Stufe 2 dort (Besitz über Funktionsgrenzen) nur, wenn die Spreads aus Parametern nach den stabilen Objektformen noch oben im Profil stehen.
    - Fixture: `record-update.jul`.
-4. **Konstante Literale aus Funktionen herausziehen: höchstens etwa 1 %.**
+3. **Konstante Literale aus Funktionen herausziehen: höchstens etwa 1 %.**
    - Beispiel: `getController` baut bei jedem Aufruf ein neues `fieldQuery`-Objekt.
    - **Haken:** `equal` vergleicht mit `===`, die Identität ist also beobachtbar. Zwei Aufrufe lieferten danach dasselbe Objekt.
-5. **`params` der Builtins entfernen.** Rund 540 `_createFunction`-Aufrufe in `runtime.ts`, die Vorbedingungen stehen im `TODO`. Betrifft nur Ladezeit und Bundle-Größe, im Lauf ist kein Gewinn zu erwarten.
+4. **`params` der Builtins entfernen.** Rund 540 `_createFunction`-Aufrufe in `runtime.ts`, die Vorbedingungen stehen im `TODO`. Betrifft nur Ladezeit und Bundle-Größe, im Lauf ist kein Gewinn zu erwarten.
 
 **Außerhalb des Emitters:**
 - **Parallelisierung:** Die Paare eines Matches sind je Seed unabhängig. Auf mehrere Prozesse oder `worker_threads` verteilt, ist das der größte Hebel für die Paare-Läufe (22 Kerne). Ein erster Schritt braucht keine Sprachänderung: mehrere Prozesse mit getrennten Seed-Bereichen, gestartet aus `measure-ai.js`.
 - **`getSearchKey`** in der KI baut einen Text als Schlüssel, das ist Nutzercode.
-
-**Zurückgestellt: Integer als `number`.**
-- Würde `StrictEqual` und die BigInt-Arithmetik treffen, zusammen geschätzt 3 bis 5 %.
-- Größte Änderung der Liste: Emitter, Runtime, Gleichheit, Textausgabe, JSON und die `§js§`-Blöcke der core-lib.
-- Mit kleinerem Radius ginge es nur dort, wo der Checker den Wertebereich beweisen kann (Zusammenhang mit [backlog/integer-range.md](../backlog/integer-range.md)).
 
 **Kein Gewinn zu erwarten:**
 - `?.['x']` durch `.x` ersetzen, wo der Typ nicht optional ist: V8 faltet die Prüfung.
