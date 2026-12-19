@@ -1,6 +1,6 @@
 # In-place-Mutation statt Kopie bei Werten ohne weiteren Besitzer
 
-Entwurf, keine Entscheidung. Gehört zu Punkt 1 in [../js-performance-plan.md](../js-performance-plan.md)
+Entwurf, keine Entscheidung. Gehört zu Punkt 1 in [../wip/js-performance-plan.md](../wip/js-performance-plan.md)
 (Spread-Kopien in Zustandsupdates, etwa 11 % im yugioh-Profil).
 
 ## Idee

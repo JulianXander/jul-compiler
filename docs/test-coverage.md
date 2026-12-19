@@ -1,10 +1,10 @@
-# Plan: Coverage für `jul test`
+# Coverage für `jul test`
 
-Umgesetzt. Ziel: `jul test --coverage` meldet, welcher JUL-Code eines Projekts in keinem Test läuft,
-vor allem welche Arme von `?`. Gemessen wird dynamisch, durch Zähler im erzeugten Code. Kein Gate,
-Coverage ist nur Bericht.
+`jul test --coverage` meldet, welcher JUL-Code eines Projekts in keinem Test läuft, vor allem welche
+Arme von `?`. Gemessen wird dynamisch, durch Zähler im erzeugten Code. Coverage ist nur ein Bericht,
+kein Gate.
 
-## Entscheidungen
+## Regeln
 
 - **Einheit ist das Funktionsliteral.** Ein Zähler pro Funktionsliteral, gezählt wird jeder Aufruf.
   Branch-Arme sind Funktionsliterale, damit ist Branch-Coverage enthalten. Dazu gehört auch der
@@ -30,7 +30,7 @@ Coverage ist nur Bericht.
 - **VSCode nativ** über das Coverage-API des Test Explorers. Kein lcov, kein HTML-Bericht.
 - Ohne `--coverage` emittiert der Emitter nichts davon, Build und `jul test` bleiben unverändert.
 
-## Umsetzung
+## Aufbau
 
 ### Emitter
 
@@ -45,8 +45,8 @@ Coverage ist nur Bericht.
   Test-Runtime, auch ohne Literale: Dass das Array angelegt wurde, zeigt, dass die Datei geladen
   wurde.
 - `syntaxTreeToJsWithMappings` und `emitToJs` liefern die Ids der instrumentierten Literale.
-- Tests „Emitter Coverage“: mit Zählern, die wieder entfernt werden, ist das JS identisch zu dem
-  ohne Option, je Form.
+- Tests „Emitter Coverage“: Werden die Zähler wieder entfernt, ist das JS je Form identisch zu dem
+  ohne Option.
 
 ### Compiler
 
@@ -71,16 +71,6 @@ Coverage ist nur Bericht.
 - Ruft ein Lauf `jul test` mehrmals auf (ganze Dateien und einzelne Tests, mehrere Projekte),
   addieren sich die Zahlen je Datei.
 
-## Offen
+## Nicht vorgesehen
 
-- **Teillauf** (`--file`, `--name`): Die Quote bezieht sich weiter auf das ganze Projekt und sinkt
-  entsprechend, die Schlusszeile kennzeichnet das nicht.
-- **Funktionsliterale in Typposition** (Prädikat als Typ, siehe `needsRuntimeParams` im Emitter)
-  zählen mit. Ob das im Bericht stört, zeigt die Nutzung.
-- Die Extension ist nur gebaut und typgeprüft, nicht in VSCode von Hand ausprobiert.
-
-## Nicht in diesem Plan
-
-- Statische Erreichbarkeit im Language Server (Funktionen, die kein Test über Referenzen erreicht,
-  live ohne Testlauf). Steht als Idee in `jul-compiler/TODO`.
-- Gate mit Mindestquote, lcov, HTML-Bericht, Coverage im Playground.
+Gate mit Mindestquote, lcov, HTML-Bericht, Coverage im Playground.

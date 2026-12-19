@@ -97,7 +97,54 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Stattdessen:** In yugioh ordnet `scripts/bench/source-map.js` anonyme Frames über die Source Map der
   JUL-Zeile und der umgebenden Definition zu, ohne Laufzeitkosten.
 - **Folge:** Branch-Arme und Listenschleifen als Anweisungen statt als IIFE auszugeben, ist damit
-  aufgewertet (Punkt 2 in [js-performance-plan.md](js-performance-plan.md)).
+  aufgewertet (Punkt 2 in [js-performance-plan.md](wip/js-performance-plan.md)).
+
+## Immer emittieren
+
+- **17.11.2026, angenommen** (umgesetzt).
+- **Idee:** Fehler halten den Emit nicht mehr auf. `jul` (Build), `jul test` und der Playground
+  erzeugen JS auch aus Code mit Syntax- oder Typfehlern, nur `jul check` emittiert nicht. Die Fehler
+  werden weiter gemeldet, der Exit-Code ist dann 1 („build finished with errors“, „tests finished
+  with errors“). Der Schweregrad `error` heißt damit „Exit-Code 1“, nicht mehr „kein Emit“.
+- **Begründung:** Im Playground sperrte ein beim Prüfen schon fehlschlagender Test (`JUL5200`) den
+  Knopf „Prüfen“, und in fast jeder Übung des Tutorials ist das der Ausgangszustand. Ein Programm,
+  das zum Teil kaputt ist, soll trotzdem laufen, soweit es eben läuft.
+- **Was an einer Fehlerstelle gilt:** Das Verhalten ist undefiniert, sinnvolles JS wird dort nicht
+  erzeugt. Zwei Dinge sind trotzdem garantiert: Der Emitter stürzt nicht ab, und die Ausgabe ist
+  gültiges JS, sonst scheitert das Bündeln und auch der intakte Teil läuft nicht. Eine Lücke wird
+  `undefined`, ein Import einer fehlenden Datei liefert `undefined` für jeden importierten Namen.
+  Zwei Versuchsreihen mit zusammen 53 kaputten Eingaben fanden zehn Abstürze im Emitter, je einer ist
+  jetzt ein Test („Emitter mit Fehlern im Code“ in `emitter.test.ts`, gültiges JS geprüft mit dem
+  Parser von TypeScript).
+- **Ausnahmen:** Projektfehler halten Build und Testlauf weiter auf. Ohne Einstieg gibt es nichts zu
+  bauen, und bei gleichen Ausgabepfaden überschriebe eine Datei die andere. Der Playground zeigt
+  `JUL5200` weiter in der Fehlerliste, weil Tests dort erst auf „Prüfen“ laufen.
+- **Messung:** `bench` und `bench-runtime` vor und nach dem Umbau ohne Änderung über das Rauschen
+  hinaus, für fehlerfreien Code ist das erzeugte JS gleich.
+- **Später möglich:** An einer Fehlerstelle statt `undefined` mit der Prüfmeldung abbrechen.
+
+## Der deklarierte Rückgabetyp gilt immer
+
+- **03.11.2026, angenommen** (umgesetzt).
+- **Idee:** Hat eine Funktion einen deklarierten Rückgabetyp, ist er der Typ jedes Aufrufs. Der
+  Rumpftyp wird nur dagegen geprüft und verlässt die Funktion nicht, auch dann nicht, wenn die
+  Prüfung fehlschlägt: Der Fehler gehört an die Rückgabe, nicht an jeden Aufrufer. Ohne Deklaration
+  gilt der Rumpftyp. Vorher war die Deklaration nur eine Obergrenze, der Aufruf trug den engeren
+  Rumpftyp, außer bei `Any` oder Platzhaltern im deklarierten Typ. Ein rekursiver Aufruf sah damit
+  einen anderen Typ als ein Aufrufer von außen.
+- **Begründung:** Prinzip „Signatur statt Rumpf“ ([design-principles.md](design-principles.md),
+  Klarheit): Der Typ eines Aufrufs hing an Code, der woanders steht, und Aufrufer verließen sich auf
+  Zusagen, die die Signatur nicht gab. In yugioh ging so ein `PendingTrigger` als `EffectIdentifier`
+  durch.
+- **Messung** (Versuch vor dem Umbau, Bench yugioh): parse+check geteilt von 934 auf 635 ms,
+  ungeteilt von 12,5 auf 9,9 s. `getTypeError` im Checker-Snapshot von 6048 auf 5998.
+- **Was stattdessen gilt:** Wer die genauere Aussage will, schreibt sie in die Signatur, mit
+  `TypeOf(x)` oder bedingt mit `:?`. Eine grobe Deklaration (`:> Any`) gibt ab jetzt genau das weiter,
+  das zeigt sich als `JUL5010` beim Aufrufer. Ein gefalteter Aufruf liefert weiter seinen
+  ausgewerteten Wert.
+- **Folgen:** Im Versuch an yugioh 3 Fehler, 37 Warnungen und 2 überflüssige `assume`. Alle ließen
+  sich durch genauere Signaturen beheben (Platzhalter wie `TypeOf(values)/ElementType`, bedingt mit
+  `:?`) oder waren echte Befunde, darunter der Verstoß gegen einen geschlossenen Record oben.
 
 ## Ältere Entscheidungen
 
@@ -116,5 +163,5 @@ Bisher in den Themendokumenten verstreut, hier nur mit Kurzbegründung und Verwe
   und erschwert Interop ([integer-darstellung.md](integer-darstellung.md)).
 - **Laufzeit-Optimierungen ohne Gewinn:** `equal`, `not` und `getElement` ausschreiben, `add` ohne
   Rest-Parameter, Index nur bei Bedarf (`fn.length`), Spreads als Literal ausschreiben, Schlüssel
-  alphabetisch sortieren. Messungen in [js-performance-plan.md](js-performance-plan.md), „Gemessen, kein
+  alphabetisch sortieren. Messungen in [js-performance-plan.md](wip/js-performance-plan.md), „Gemessen, kein
   Gewinn“.

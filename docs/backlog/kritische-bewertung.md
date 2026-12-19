@@ -1,7 +1,7 @@
 # Kritische Bewertung der Sprache
 
 Stand 2026-09-27. Grundlage: [design-principles.md](../design-principles.md),
-[CHECKER-AUDIT.md](../CHECKER-AUDIT.md), [TODO](../../TODO), `core-lib.jul`, `runtime.ts`,
+[CHECKER-AUDIT.md](../wip/CHECKER-AUDIT.md), [TODO](../../TODO), `core-lib.jul`, `runtime.ts`,
 `jul-examples` und yugioh; der Code (~26.000 Zeilen) stichprobenartig, nicht vollständig gelesen.
 Nachgeprüft zum Stand: 931 Tests grün (0,5 s), `typecheck` sauber, alle Beispiele checken außer
 `import` (bekannter `JUL1151`), yugioh checkt fehlerfrei (491 ms).

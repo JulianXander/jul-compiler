@@ -2,10 +2,10 @@
 
 Stand 2026-10-25. Grundlage: `syntax-tree.ts` (Typdarstellung) und `checker/type-algebra.ts`
 (Platzhalter, Normalisierung, `typeEquals`, Zuweisbarkeit, Caches), `checker.ts` nur stichprobenartig.
-Was [kritische-bewertung.md](backlog/kritische-bewertung.md) und [CHECKER-AUDIT.md](CHECKER-AUDIT.md)
+Was [kritische-bewertung.md](../backlog/kritische-bewertung.md) und [CHECKER-AUDIT.md](CHECKER-AUDIT.md)
 schon festhalten, steht hier nicht noch einmal. Jedes Repro ist gegen den Stand dieses Datums geprüft.
 
-Aus dem Audit bereits umgesetzt, siehe [offene-rechnungen.md](offene-rechnungen.md): rigide offene
+Aus dem Audit bereits umgesetzt, siehe [offene-rechnungen.md](../offene-rechnungen.md): rigide offene
 Typen als Ziel (`TypeOf(x)` im Rumpf ist nicht seine Schranke), Prüfung der Argumente beim Aufruf
 einer übergebenen Funktion, einheitliches Aufschieben von Zugriffen auf offene Rechnungen,
 `valueAsType` statt `deferValueOf`. `And` mit mehr als zwei Operanden wird inzwischen normalisiert.
@@ -74,5 +74,5 @@ liefert.
 
 ## Nebenbei
 
-[kritische-bewertung.md](backlog/kritische-bewertung.md) nennt für `checker.ts` noch rund 8.900 Zeilen.
+[kritische-bewertung.md](../backlog/kritische-bewertung.md) nennt für `checker.ts` noch rund 8.900 Zeilen.
 Am Stand dieses Audits waren es rund 5.000, dazu rund 5.650 in `type-algebra.ts`.

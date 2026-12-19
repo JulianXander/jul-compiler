@@ -2,16 +2,16 @@
 
 Entwurf, keine Entscheidung. Ziel: möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax,
 gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil der Lookahead-KI steht in
-[backlog/profil-yugioh-lookahead.md](backlog/profil-yugioh-lookahead.md).
+[backlog/profil-yugioh-lookahead.md](../backlog/profil-yugioh-lookahead.md).
 
 ## Erledigt
 
 | Schritt | Gewinn im yugioh-Match |
 |---|---|
-| Benannte Argumente als direkte Aufrufe, `params` nur wo die Laufzeit sie liest ([backlog/typed-emission.md](backlog/typed-emission.md)) | −9,8 % |
+| Benannte Argumente als direkte Aufrufe, `params` nur wo die Laufzeit sie liest ([backlog/typed-emission.md](../backlog/typed-emission.md)) | −9,8 % |
 | Branching-Diskriminatoren statt `_branch` mit vollem Typcheck (ebenda) | Fixtures um Faktor 500 bis 1000 |
 | Listenfunktionen mit Funktionsliteral als Schleife an der Aufrufstelle (`inlinedListCallToJs`: `exists`, `filter`, `map`, `filterMap`, `all`, `findFirst`, `aggregate`) | −15,6 % |
-| History aus der Spiellogik entfernt (in yugioh, ohne Compiler-Änderung, [backlog/inplace-mutationen.md](backlog/inplace-mutationen.md)) | −5,6 % |
+| History aus der Spiellogik entfernt (in yugioh, ohne Compiler-Änderung, [backlog/inplace-mutationen.md](../backlog/inplace-mutationen.md)) | −5,6 % |
 | `flatten` und `_combineObject` als Schleifen statt `flatMap`, `filter`, `concat` und `Object.assign` mit Spread | −10,7 % |
 | Listenschleife als Rückgabewert einer Funktion als Anweisungen statt IIFE (`inlinedListStatementsToJs`, erster Teil von Punkt 2) | Suche −6,8 % |
 | Listenschleife als Definition in einem Rumpf im benannten Block statt IIFE (`inlinedListDefinitionToJs`, zweiter Teil von Punkt 2) | Suche −6,0 % |
@@ -42,7 +42,7 @@ gemessen an den KI-Simulationen in `C:\Projects\privat\yugioh`. Das erste Profil
 - Stufe 1 der In-place-Mutation (frische lokale Werte): nur 0,2 % der kopierten Felder.
 
 **Gemessen, langsamer:**
-- Namen für anonyme Funktionen (`function f$filter1() {…}` statt Arrow): yugioh-Suche +2,7 %, verworfen. Begründung und Messung in [entscheidungen.md](entscheidungen.md).
+- Namen für anonyme Funktionen (`function f$filter1() {…}` statt Arrow): yugioh-Suche +2,7 %, verworfen. Begründung und Messung in [entscheidungen.md](../entscheidungen.md).
 
 ## Profil
 
@@ -75,12 +75,12 @@ abwechselnden Läufen nachweisen.
    - **Idee:** Ein Literal nennt jedes Feld ohne `?` (auch als `b = []`), nur `b?: X` darf fehlen. Alle Werte eines Typs haben dieselbe Hidden Class, ein überschreibender Spread erhält sie. Das alphabetische Sortieren der Schlüssel und das Ausschreiben der Spreads im Emitter brachten im Match nichts (gemessen, verworfen). Gewonnen hat die Migration selbst: `GameCard` und `GameState` haben immer alle Felder.
    - **Prototyp** (inzwischen entfernt) hinter `JUL_STABLE_SHAPES=1` (noch Typreihenfolge mit Auffüllen, für die Form gleichwertig), Fixture `object-shapes.jul`: `attackRound` 1350 auf 365 ms, yugioh-Match 166 bis 175 s auf 126 bis 137 s bei gleichem Ergebnis.
    - **Voraussetzung:** die Syntax `b?: X` und die strenge Prüfung fehlender Felder, auch für JSON. Das macht nebenbei JSON-`null` gegen fehlenden Schlüssel ausdrückbar.
-   - Ausgearbeitet mit Messungen und Schritten in [backlog/stabile-objektformen.md](backlog/stabile-objektformen.md).
+   - Ausgearbeitet mit Messungen und Schritten in [backlog/stabile-objektformen.md](../backlog/stabile-objektformen.md).
 2. **Branches ohne sofort aufgerufene Arrows: geschätzt 1 bis 3 %.**
    - Heute erzeugt jeder Branch `(() => { return x })()`, und ein Argument ohne Referenz wird zu `((_arg) => …)(y)`.
    - Besteht ein Branch nur aus einem Ausdruck, kommt dieser direkt in die `?:`-Kette. An Statement-Position wird daraus `if`/`else` mit Blöcken.
    - TurboFan inlinet die Arrows im optimierten Code meist ohnehin. Der Gewinn liegt in der Aufwärmphase, bei den Closure-Allokationen und in der Codegröße.
-   - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
+   - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](../entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
    - **Erster und zweiter Teil erledigt (12.12.2026):** Listenschleifen als Rückgabewert (Suche −6,8 %) und als Definition (−6,0 %), siehe Erledigt. Die Schätzung „1 bis 3 %“ war für Listenschleifen zu niedrig.
    - **Offen, Listenschleifen mitten in Ausdrücken** (Zählung im yugioh-Such-Bundle nach dem zweiten Teil): 113 als Argument eines Aufrufs (`x.filter(…).length()`), 17 als Feld eines Records, 11 als Operand, 8 unter `!`, 16 als Liste einer weiteren Schleife (Kette), alle unbedingt ausgewertet; 40 bedingt (in `?:`, `&&`, `||`). Unbedingte ließen sich vor die Anweisung ziehen (`let _listN; _listN: {…}`, dann `f(_listN)`): Dafür braucht der Emitter einen Sammelpunkt für vorgezogene Anweisungen je Anweisung, und das Vorziehen ändert die Reihenfolge gegenüber Argumenten links davon (sichtbar nur bei Seiteneffekten wie `log`, `nowMs`). Bedingte bleiben IIFEs. Erst Labor am Bundle.
    - **Offen, Branch-Arme in Ausdrucksposition** (`c ? (() => { return x })() : …`): wie oben beschrieben.
@@ -88,7 +88,7 @@ abwechselnden Läufen nachweisen.
 3. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.
    - Aus `setElement` in der Schleife wird so O(n) statt O(n²). Größte Stelle: `accumulator.setElement(gameCardId newCard)` in `game-logic.jul`.
-   - Entwurf und Absicherung: [backlog/inplace-mutationen.md](backlog/inplace-mutationen.md). Stufe 2 dort (Besitz über Funktionsgrenzen) nur, wenn die Spreads aus Parametern nach Punkt 1 noch oben im Profil stehen.
+   - Entwurf und Absicherung: [backlog/inplace-mutationen.md](../backlog/inplace-mutationen.md). Stufe 2 dort (Besitz über Funktionsgrenzen) nur, wenn die Spreads aus Parametern nach Punkt 1 noch oben im Profil stehen.
    - Fixture: `record-update.jul`.
 4. **Konstante Literale aus Funktionen herausziehen: höchstens etwa 1 %.**
    - Beispiel: `getController` baut bei jedem Aufruf ein neues `fieldQuery`-Objekt.
@@ -102,7 +102,7 @@ abwechselnden Läufen nachweisen.
 **Zurückgestellt: Integer als `number`.**
 - Würde `StrictEqual` und die BigInt-Arithmetik treffen, zusammen geschätzt 3 bis 5 %.
 - Größte Änderung der Liste: Emitter, Runtime, Gleichheit, Textausgabe, JSON und die `§js§`-Blöcke der core-lib.
-- Mit kleinerem Radius ginge es nur dort, wo der Checker den Wertebereich beweisen kann (Zusammenhang mit [backlog/integer-range.md](backlog/integer-range.md)).
+- Mit kleinerem Radius ginge es nur dort, wo der Checker den Wertebereich beweisen kann (Zusammenhang mit [backlog/integer-range.md](../backlog/integer-range.md)).
 
 **Kein Gewinn zu erwarten:**
 - `?.['x']` durch `.x` ersetzen, wo der Typ nicht optional ist: V8 faltet die Prüfung.

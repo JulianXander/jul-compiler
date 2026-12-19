@@ -12,7 +12,7 @@ nicht was einmal kaputt war.
 
 ## Fallen im Checker
 
-Der Sprachfakt zu `Empty` steht jetzt in [CLAUDE.md](../../CLAUDE.md) beim Sprachkern.
+Der Sprachfakt zu `Empty` steht jetzt in [CLAUDE.md](../../../CLAUDE.md) beim Sprachkern.
 
 - **Wer aus der Zuweisbarkeit etwas folgert, fragt nur nach „yes".** `isTypeAssignable` liefert no, yes
   oder unknown, `isSubtypeOf` liefert `true`, `false` oder `undefined` und wird immer mit `=== true`
@@ -20,7 +20,7 @@ Der Sprachfakt zu `Empty` steht jetzt in [CLAUDE.md](../../CLAUDE.md) beim Sprac
   `nestedReference`, `parameterReference` und `parameters` ist die Prüfung bewusst nachsichtig und
   liefert unknown, das ist nicht „ist zuweisbar". Daran ist die erste `typesOverlap`-Fassung
   gescheitert, die `NonZeroInteger` zu `Never` gemacht hat. Näheres in
-  [three-valued-assignability.md](three-valued-assignability.md).
+  [three-valued-assignability.md](../three-valued-assignability.md).
 - **rawType und dereferencedType nicht vermischen.** Wer auf dem einen nachschlägt und anhand des
   anderen entscheidet, bekommt Falschfehler: die Verengung erzeugt im rawType ein `and` mit
   Platzhalter, auf dem `dereferenceNameFromObject` nur einen aufgeschobenen Zugriff liefert, während
@@ -58,7 +58,7 @@ Der Sprachfakt zu `Empty` steht jetzt in [CLAUDE.md](../../CLAUDE.md) beim Sprac
   dieser Teilausdruck schon Fehler“, deshalb bleibt die Herkunftsregel eine Prüfung über den ganzen
   Dokumentensatz. `hasKnownFields` und `hasKnownLength` fragen dagegen nicht nach Fehlern, sondern ob
   ein noch nicht ausgewerteter Typ seine Feld- bzw. Längenmenge kennt. Siehe
-  [invalid-type-umbau.md](invalid-type-umbau.md).
+  [invalid-type-umbau.md](../invalid-type-umbau.md).
 - **`Any` ist auch ein Performance-Ventil — ein präziserer Typ kann sehr teuer sein.** Wer statt
   `Any` die Vereinigung aller Felder eines großen `dictionaryLiteral` liefert, erzeugt Typen, die
   von dort an durch jede weitere Prüfung getragen werden. Gemessen an einem Zugriff mit
@@ -95,7 +95,7 @@ sortiert.
 
 | # | Lücke | Schaden | Aufwand |
 |---|---|---|---|
-| 1 | **Weitere core-lib-Funktionen mit zu grobem Rückgabetyp** — `slice`, `map`, `filterMap` und `lastElement` sind gefixt (siehe [core-lib-empty-return-types.md](core-lib-empty-return-types.md)), `findFirst`/`findLast`/`findLastIndex` vermutlich unproblematisch, `toDictionary`/`toList` ungeprüft | dieselbe Klasse: `Empty` zu viel oder Struktur verloren | je Funktion klein |
+| 1 | **Weitere core-lib-Funktionen mit zu grobem Rückgabetyp** — `slice`, `map`, `filterMap` und `lastElement` sind gefixt (siehe [core-lib-empty-return-types.md](../core-lib-empty-return-types.md)), `findFirst`/`findLast`/`findLastIndex` vermutlich unproblematisch, `toDictionary`/`toList` ungeprüft | dieselbe Klasse: `Empty` zu viel oder Struktur verloren | je Funktion klein |
 | 2 | Benannte Argumente gegen einen `rest`-Parameter sind nicht umgesetzt | `f(a = 1 b = 2)` gegen `(a: Integer ...args)` meldet `Can not assign dictionary to rest parameter`, die Laufzeit wirft `not implemented yet for rest dictionary` (`assignArgs`/`tryAssignArgs` in runtime.ts), Test `named-arguments-with-rest-parameter-are-not-supported` hält den Zustand fest. Vorgelagerte Design-Frage ungeklärt: was soll ein rest aus benannten Argumenten überhaupt binden? Python/Ruby trennen dafür zwei rest-Konstrukte (`*args`/`**kwargs`), keine verbreitete Sprache vereinigt beides in einem. Repro ohne Checker-Fehler existiert (Aufruf über eine `Any`-typisierte Zwischenstation, die die echte Signatur verdeckt), als nicht dringend zurückgestellt | unklar — hängt an der Design-Frage, nicht an der Umsetzung |
 | 3 | `Concat` (und vermutlich die übrigen reinen Typfunktionen `ElementAt`, `LengthOf`, `WithElementAt`, `IndexRange`, `MapElements`) ist nur für Rückgabetyp-Annotationen gedacht, das erzwingt der Checker aber nicht | Als Parameter- bzw. Branch-Typ (`(a: Concat(TypeOf(x) TypeOf(y))) => ...`) landet der Aufruf über `parametersToJs` (`emitter.ts:485`) wörtlich im generierten JS, weil Parameter-/Branch-Typen anders als Rückgabetypen zur Laufzeit ausgewertet werden (Runtime-Dispatch in `_branch`/`_createFunction`). `Concat` hat keine Runtime-Implementierung und wirft dort bewusst (`runtime.ts:1404-1408`) — Ergebnis ist ein harter Runtime-Crash mit kryptischer Meldung statt eines Checker-Fehlers an der Stelle, wo `Concat` verwendet wurde | klein bis mittel — entweder eine gezielte Diagnose bei Verwendung außerhalb der Rückgabetyp-Position, oder Dokumentation der Einschränkung |
 | 4 | Ein Parametertyp, der sich auf einen früheren Parameter bezieht (`TypeOf(stream$)/ValueType`, `list/ElementType`, `TypeOf(x)`), wird bei **benannten** Argumenten nicht gegen das Argument geprüft. Für Positionsargumente wird er mit den Argumenten des Aufrufs aufgelöst und dann geprüft (Test `argument-type-mismatch-parameter-type-from-previous-parameter`) | `push(stream$ = i$ value = §text§)` geht ohne Meldung durch. Nebenbefund: `l/ElementType` zu `[1 2]` ergibt `Or([] 1 2)`, das `Empty` darin ist zu viel. `TypeOf(x)` wird zum Typ des Arguments aufgelöst, `h(1 2)` gegen `(x: Integer y: TypeOf(x))` meldet also `Can not assign 2 to 1` | klein bis mittel — benannte Argumente über den Namen statt über die Position auflösen |

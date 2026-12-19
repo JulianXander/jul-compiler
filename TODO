@@ -1,4 +1,9 @@
--statische Test-Erreichbarkeit im Language Server: Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf), ergänzt jul test --coverage (docs/test-coverage-plan.md)
+-statische Test-Erreichbarkeit im Language Server: Funktionen markieren, die kein Test über Referenzen erreicht (live, ohne Testlauf), ergänzt jul test --coverage (docs/test-coverage.md)
+-jul test --coverage:
+	-Teillauf (--file, --name): die Quote bezieht sich weiter aufs ganze Projekt und sinkt entsprechend, die Schlusszeile kennzeichnet das nicht
+	-Funktionsliterale in Typposition (Prädikat als Typ, needsRuntimeParams im Emitter) zählen mit, stört das im Bericht?
+	-Coverage-Profil der Extension von Hand in VSCode ausprobieren
+-immer emittieren: Playground im Browser mit fehlerhaftem Code ausprobieren. Gerät halbfertiger Code beim Tippen in eine Endlosschleife, startet der Lauf bei jeder Änderung neu und endet nach 10 s, reicht das?
 -multi target compilation paradigm
 	-config: targets: ["browser", "node", "exe", "etc"]
 	?default target: ["browser"]? oder immer explizit in jul config? explizit ist besser als implizit

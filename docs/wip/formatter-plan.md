@@ -122,4 +122,4 @@ weiterhin eine Klammerliste.
 
 - JUL1104 Windows-Zeilenende: `\r` entfernen.
 - JUL1103 Leerzeichen-Einrückung: Der Fehler trägt `expectedIndent`, Leerzeichen durch Tabs ersetzen.
-- Imports sortieren, siehe [backlog/imports-sortieren.md](backlog/imports-sortieren.md).
+- Imports sortieren, siehe [backlog/imports-sortieren.md](../backlog/imports-sortieren.md).
