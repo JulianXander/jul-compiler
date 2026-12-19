@@ -92,36 +92,40 @@ describe('Emitter', () => {
 		expectEmit('someVar/1/test', 'export default someVar?.[1 - 1]?.[\'test\']');
 	});
 	it('functionLiteral', () => {
-		expectEmit('(a b) => log(a)', `export default (a, b) => {
+		expectEmit('(a b) => log(a)', `let $fn1;
+export default ($fn1 = (a, b) => {
 		return log(a)
-	}`);
+	})`);
 	});
 	it('function-return-type-check', () => {
 		expectEmit(`() =>
-	a: Integer = 1`, `export default () => {
+	a: Integer = 1`, `let $fn1;
+export default ($fn1 = () => {
 		const a = 1;
 		return a;
-	}`);
+	})`);
 	});
 	it('multiline-function-body', () => {
-		expectEmit('(a b) =>\n\tlog(a)\n\tlog(b)', `export default (a, b) => {
+		expectEmit('(a b) =>\n\tlog(a)\n\tlog(b)', `let $fn1;
+export default ($fn1 = (a, b) => {
 		log(a);
 		return log(b)
-	}`);
+	})`);
 	});
 	it('branching', () => {
-		expectEmit('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', `_branch(
+		expectEmit('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', `let $branch1, $branch2;
+_branch(
 	[4],
 	_createFunction(
-		(a) => {
+		($branch1 = (a) => {
 			return log(a)
-		},
+		}),
 		{singleNames: [{name: 'a'}]},
 	),
 	_createFunction(
-		(b) => {
+		($branch2 = (b) => {
 			return log(b)
-		},
+		}),
 		{singleNames: [{name: 'b'}]},
 	),
 );`);
@@ -172,18 +176,20 @@ describe('Emitter', () => {
 		expectEmit('(testVar) = import(§./some-file.jul§)', 'export default import {testVar} from \'./some-file.js\';\n');
 	});
 	it('type-function', () => {
-		expectEmit('Any => []', `export default _createFunction(
-	() => {
+		expectEmit('Any => []', `let $fn1;
+export default _createFunction(
+	($fn1 = () => {
 		return undefined
-	},
+	}),
 	{type: Any},
 )`);
 	});
 	it('empty-type-function', () => {
-		expectEmit('Empty => []', `export default _createFunction(
-	() => {
+		expectEmit('Empty => []', `let $fn1;
+export default _createFunction(
+	($fn1 = () => {
 		return undefined
-	},
+	}),
 	{type: Empty},
 )`);
 	});
@@ -219,7 +225,8 @@ const expectBranchingEmit = reportAtCaller((code: string, bodyJs: string) => {
 
 /** Fälle, in denen die Typen keinen billigeren Test hergeben: dort bleibt der volle Check über _branch */
 const expectBranchingFallback = reportAtCaller((code: string) => {
-	expect(emitCheckedFunctionBody(code)).to.match(/^\n\t\treturn _branch\(/);
+	// Davor höchstens die Deklaration der Namen der branches.
+	expect(emitCheckedFunctionBody(code)).to.match(/^\n\t\t(let [^;]*;\n\t\t)?return _branch\(/);
 });
 
 describe('Emitter branching mit Typinformation', () => {
@@ -387,11 +394,12 @@ describe('Emitter branching mit Typinformation', () => {
 		[Empty] => 1
 		() => 2
 	y`, `
+		let f$branch1, f$branch2;
 		const y = x === undefined
-			? (() => {
+			? (f$branch1 = () => {
 				return 1
 			})()
-			: (() => {
+			: (f$branch2 = () => {
 				return 2
 			})();
 		return y`);
@@ -1228,21 +1236,23 @@ const expectTestEmit = reportAtCaller((code: string, result: string) => {
 describe('Emitter test', () => {
 	// Die Stelle geht als drittes Argument mit. Der Callback bleibt unverändert, geprüft wird nur mit assert.
 	it('location-is-third-argument', () => {
-		expectTestEmit('test(§a§ () => log(1))', `export default test(
+		expectTestEmit('test(§a§ () => log(1))', `let $test1;
+export default test(
 	\`a\`,
-	() => {
+	($test1 = () => {
 			return log(1)
-		},
+		}),
 	{ file: 'dummy.test.jul', row: 1, column: 1 },
 )`);
 	});
 	// Benannte Argumente werden positionell emittiert, damit die Stelle mitgehen kann.
 	it('named-arguments-are-emitted-positionally', () => {
-		expectTestEmit('test(name = §a§ callback = () => [])', `export default test(
+		expectTestEmit('test(name = §a§ callback = () => [])', `let $test1;
+export default test(
 	\`a\`,
-	() => {
+	($test1 = () => {
 			return undefined
-		},
+		}),
 	{ file: 'dummy.test.jul', row: 1, column: 1 },
 )`);
 	});
@@ -1975,7 +1985,7 @@ describe('Emitter exists als Schleife', () => {
 	});
 	it('auf oberster Ebene bleibt die Definition eine IIFE (exportiert)', () => {
 		const code = `${listOf3}\nresult = values.exists((value) => equal(value 3))`;
-		expect(emitChecked(code)).to.contain('(() =>');
+		expect(emitChecked(code)).to.contain('(result$exists1 = () =>');
 		expect(runEmitted(code, 'result')).to.equal(true);
 	});
 	it('ein Callback als Wert bleibt ein Funktionsaufruf', () => {
@@ -2454,3 +2464,90 @@ describe('Emitter Coverage', () => {
 });
 
 //#endregion Coverage
+
+//#region Namen anonymer Funktionen
+
+const expectNamedBody = reportAtCaller((code: string, bodyJs: string) => {
+	expect(emitCheckedFunctionBody(code)).to.equal(bodyJs);
+});
+
+describe('Emitter Namen anonymer Funktionen', () => {
+	it('Callback heißt nach Definition und aufgerufener Funktion, gezählt je Art', () => {
+		expectNamedBody(`g = (h: Any) => h
+f = () =>
+	log(g((a) => a) g((b) => b))`, `
+		let f$g1, f$g2;
+		return log(
+			g((f$g1 = (a) => {
+						return a
+					})),
+			g((f$g2 = (b) => {
+						return b
+					})),
+		)`);
+	});
+	it('das Arrow um das Argument einer ?-Kette deklariert die Namen seiner branches selbst', () => {
+		expectNamedBody(`g = (y: Or([] Text)) => y
+f = (x: Or([] Text)) =>
+	r = g(x) ?
+		[Text] => 1
+		() => 2
+	r.add(1)`, `
+		let f$branching1;
+		const r = (f$branching1 = (_arg) => {
+				let f$branch1, f$branch2;
+				return _arg !== undefined
+				? (f$branch1 = () => {
+					return 1
+				})()
+				: (f$branch2 = () => {
+					return 2
+				})();
+			})(g(x));
+		return (r + 1)`);
+	});
+	// Das Präfix-Argument wird vor der IIFE emittiert, läuft aber in ihr. Läge die Deklaration außen, finge
+	// die IIFE die Variable ein.
+	it('Listenschleife als IIFE deklariert die Namen ihres Präfix-Arguments', () => {
+		expectNamedBody(`f = (xs: List(Integer)) =>
+	log(xs.filter((value) => value.equal(1)).map((value) => [value]))`, `
+		let f$map1;
+		return log((f$map1 = () => {
+					let f$filter1;
+					const _listValues = (f$filter1 = () => {
+					const _listValues = xs;
+					if (!_listValues) {
+						return undefined;
+					}
+					const _listResult = [];
+					for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+						const value = _listValues[_listIndex];
+						if (value === 1) {
+							_listResult.push(_listValues[_listIndex]);
+						}
+					}
+					return _listResult.length ? _listResult : undefined;
+				})();
+					if (!_listValues) {
+						return undefined;
+					}
+					const _listResult = [];
+					for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+						const value = _listValues[_listIndex];
+						_listResult.push([value]);
+					}
+					return _listResult.length ? _listResult : undefined;
+				})())`);
+	});
+	it('auf oberster Ebene steht die Deklaration am Anfang des Moduls', () => {
+		const parsed = parseCode('x = log((a) => a)', 'dummy.jul');
+		checkTypes(parsed, {});
+		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul');
+		expect(withoutImports(compiled)).to.equal(`let x$log1;
+export const x = log((x$log1 = (a) => {
+			return a
+		}));`);
+	});
+});
+
+//#endregion Namen anonymer Funktionen

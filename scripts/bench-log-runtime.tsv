@@ -2038,3 +2038,89 @@
 2026-12-12 21:05:51	2f74c06+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	21.30	24.68	24.68	Nachtrag nachher: Listenschleife als Definition ohne IIFE, mit Fixture board-update
 2026-12-12 21:05:51	2f74c06+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	101.74	104.97	104.97	Nachtrag nachher: Listenschleife als Definition ohne IIFE, mit Fixture board-update
 2026-12-12 21:05:51	2f74c06+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	53.54	54.86	54.86	Nachtrag nachher: Listenschleife als Definition ohne IIFE, mit Fixture board-update
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	63.19	74.79	74.79	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	91.09	96.38	96.38	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	312.81	326.76	326.76	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5581.60	7429.15	7429.15	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.29	5.83	5.83	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.95	6.92	6.92	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	6.23	8.36	8.36	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	6.26	6.61	6.61	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.83	10.35	10.35	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.98	12.33	12.33	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.23	8.47	8.47	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.50	5.59	5.59	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.27	12.25	12.25	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.77	6.04	6.04	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.72	6.05	6.05	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	6.17	6.38	6.38	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	6.03	10.00	10.00	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.34	7.73	7.73	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.19	7.16	7.16	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	247.68	280.47	280.47	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	75.29	87.35	87.35	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	260.26	298.57	298.57	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	28.15	28.90	28.90	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	130.20	140.82	140.82	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	92.74	113.34	113.34	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	10.39	15.61	15.61	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	list-search/hasAnyOf	15	187.70	205.55	205.55	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	board-update/removeCards	15	220.81	247.53	247.53	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	list-search/removeIfPresent	15	153.32	161.78	161.78	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	24.15	29.96	29.96	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	19.74	24.26	24.26	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	30.27	37.46	37.46	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	18.74	22.33	22.33	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	34.15	39.36	39.36	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.96	8.64	8.64	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	66.89	82.65	82.65	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1077.01	1126.08	1126.08	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	json/small	15	3690.21	3823.67	3823.67	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	json/large	15	3658378.00	3896928.00	3896928.00	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	json/texts	15	432616.00	457965.00	457965.00	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.48	25.34	25.34	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	105.32	109.14	109.14	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:11:31	f7e6415	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	54.57	59.33	59.33	vor Funktionsnamen (Zuweisungsform), Worktree auf HEAD
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	63.08	72.15	72.15	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	98.22	106.35	106.35	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	292.00	316.13	316.13	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5770.70	6092.10	6092.10	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	6.05	6.57	6.57	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	6.38	6.60	6.60	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	6.78	7.07	7.07	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	6.94	8.66	8.66	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	6.83	13.82	13.82	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	6.66	7.64	7.64	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	6.07	6.81	6.81	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	6.04	6.56	6.56	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	6.15	6.59	6.59	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	6.07	7.08	7.08	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.93	6.54	6.54	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	6.30	6.77	6.77	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	6.37	6.69	6.69	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.95	7.28	7.28	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.62	5.84	5.84	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	277.82	289.94	289.94	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	85.85	101.79	101.79	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	278.32	294.62	294.62	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	32.31	36.53	36.53	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	140.36	164.86	164.86	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	106.35	121.75	121.75	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	11.71	12.27	12.27	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	list-search/hasAnyOf	15	211.12	236.15	236.15	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	board-update/removeCards	15	255.62	270.00	270.00	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	list-search/removeIfPresent	15	171.82	178.90	178.90	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	26.83	29.71	29.71	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	21.97	26.67	26.67	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	34.66	39.39	39.39	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	20.64	22.41	22.41	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	36.35	38.12	38.12	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	7.45	8.97	8.97	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	73.00	77.28	77.28	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1199.34	1219.10	1219.10	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	json/small	15	4049.15	4156.85	4156.85	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	json/large	15	4030168.00	4307668.00	4307668.00	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	json/texts	15	479313.00	499658.00	499658.00	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	25.35	27.08	27.08	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	112.04	115.40	115.40	nach Funktionsnamen (Zuweisungsform)
+2026-12-19 12:28:26	38683b2+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	62.28	67.21	67.21	nach Funktionsnamen (Zuweisungsform)

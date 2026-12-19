@@ -76,6 +76,17 @@ let coverageIds: number[] = [];
  */
 let listLabelCount = 0;
 /**
+ * Vergebene Namen anonymer Funktionen je Präfix `<Definition>$<Art>`, siehe reserveFunctionName.
+ * undefined außerhalb von syntaxTreeToJsWithMappings, also beim constant folding
+ * (functionLiteralToEvaluableJs), dann bleiben anonyme Funktionen ohne Namen.
+ */
+let anonymousFunctionCounts: Map<string, number> | undefined;
+/**
+ * Je erzeugter JS-Funktion, deren Rumpf gerade emittiert wird, die Namen, die darin zugewiesen werden
+ * (innerste zuletzt). Sie werden am Anfang dieser Funktion deklariert, siehe withFunctionNameScope.
+ */
+const functionNameScopes: string[][] = [];
+/**
  * Messinstrument, siehe countCopyJs.
  */
 const countCopies = typeof process !== 'undefined'
@@ -285,8 +296,9 @@ export function syntaxTreeToJsWithMappings(
 	emitCoverage = !!options.coverage;
 	coverageIds = [];
 	listLabelCount = 0;
+	anonymousFunctionCounts = new Map();
 	try {
-		const bodyJs = expressions.flatMap((expression, index) => {
+		const { js: statementsJs, declarationJs } = withFunctionNameScope(() => expressions.flatMap((expression, index) => {
 			const isDefaultExport = index === expressions.length - 1
 				&& isValueFile;
 			if (!isDefaultExport
@@ -301,7 +313,10 @@ export function syntaxTreeToJsWithMappings(
 			}
 			const isLast = index === expressions.length - 1;
 			return [markerJs + (isLast ? expressionJs : terminateStatementJs(expressionJs))];
-		}).join('\n');
+		}).join('\n'));
+		const bodyJs = declarationJs
+			? `${declarationJs}\n${statementsJs}`
+			: statementsJs;
 		// Auch ohne Literale: Dass das Array angelegt wurde, zeigt, dass die Datei geladen wurde.
 		const coverageJs = emitCoverage
 			? `const _coverageCounts = _coverageCounters(${stringToJs(filePath)}, ${coverageIds.reduce((max, id) => Math.max(max, id), -1) + 1});\n`
@@ -328,6 +343,7 @@ export function syntaxTreeToJsWithMappings(
 		hasDefaultExport = undefined;
 		emitCoverage = false;
 		coverageIds = [];
+		anonymousFunctionCounts = undefined;
 	}
 }
 
@@ -535,14 +551,13 @@ ${getDefinitionJs(topLevel, nameJs, valueJs)}`;
 		case 'fraction':
 			return `{numerator:${integerToJs(expression.numerator)},denominator:${integerToJs(expression.denominator)}}`;
 		case 'functionCall': {
-			const callJs = functionCallToJs(checkResult, expression, indent);
 			// Der Checker hat den Aufruf einer Typfunktion im eigenen Rumpf als Anwendung markiert. Sofort
 			// ausgewertet riefe jeder Aufruf von Tree den nächsten auf. Entschieden wird am geprüften
 			// Baum, nicht an useTypeInfo: das schaltet Optimierungen, hier geht es um Korrektheit.
 			const selfAppliedName = getSelfAppliedTypeFunctionName(checkResult, expression);
 			return selfAppliedName === undefined
-				? callJs
-				: `_lazyType(${stringToJs(selfAppliedName)}, () => ${callJs})`;
+				? functionCallToJs(checkResult, expression, indent)
+				: `_lazyType(${stringToJs(selfAppliedName)}, ${expressionArrowJs('', () => functionCallToJs(checkResult, expression, indent), indent)})`;
 		}
 		case 'functionLiteral': {
 			const parent = expression.parent;
@@ -551,23 +566,26 @@ ${getDefinitionJs(topLevel, nameJs, valueJs)}`;
 			const tail = useTypeInfo && isNamed
 				? analyzeTailCalls(checkResult, expression, parent.name.name)
 				: undefined;
+			// Vor dem Rumpf reserviert, damit die Namen in Quellreihenfolge zählen.
+			const reservedName = isNamed
+				? undefined
+				: reserveFunctionName(expression, getFunctionLiteralKind(expression));
 			const { functionJs, paramsJs, delimiterJs } = functionLiteralToJsParts(checkResult, expression, indent, tail);
-			if (!needsRuntimeParams(expression)) {
-				// Nichts liest die Parameterliste: ein nacktes Arrow, ohne _createFunction.
-				if (isNamed) {
+			if (isNamed) {
+				if (!needsRuntimeParams(expression)) {
+					// Nichts liest die Parameterliste: ein nacktes Arrow, ohne _createFunction.
 					return functionJs;
 				}
-				return isAccessSource(expression)
-					? `(${functionJs})`
-					: functionJs;
-			}
-			if (isNamed) {
-				// named function
 				const nameJs = escapeReservedJsVariableName(parent.name.name);
 				return `${functionJs}${delimiterJs}${callCreateFunctionJs(nameJs, paramsJs, indent)}`;
 			}
-			// anonymous function
-			return callCreateFunctionJs(functionJs, paramsJs, indent);
+			const anonymousJs = assignFunctionNameJs(reservedName, functionJs);
+			if (!needsRuntimeParams(expression)) {
+				return isAccessSource(expression) && !reservedName
+					? `(${anonymousJs})`
+					: anonymousJs;
+			}
+			return callCreateFunctionJs(anonymousJs, paramsJs, indent);
 		}
 		case 'functionTypeLiteral':
 			return `_Function`;
@@ -914,9 +932,13 @@ function functionLiteralToJsParts(
 	const delimiterJs = getRowDelimiterJs(indent + 1);
 	const counterJs = coverageCounterJs(literal);
 	// Bei der Schleife vor dem while: gezählt wird der Aufruf, nicht jeder Durchlauf.
-	const functionJs = tail
-		? `(${argsJs}) => {${counterJs ? getRowDelimiterJs(indent + 2) + counterJs : ''}${getRowDelimiterJs(indent + 2)}while (true) {${functionBodyToJs(checkResult, body, indent + 3, tail)}${getRowDelimiterJs(indent + 2)}}${delimiterJs}}`
-		: `(${argsJs}) => {${functionBodyToJs(checkResult, body, indent + 2, undefined, counterJs)}${delimiterJs}}`;
+	const { js: bodyJs, declarationJs } = withFunctionNameScope(() => tail
+		? `${counterJs ? getRowDelimiterJs(indent + 2) + counterJs : ''}${getRowDelimiterJs(indent + 2)}while (true) {${functionBodyToJs(checkResult, body, indent + 3, tail)}${getRowDelimiterJs(indent + 2)}}`
+		: functionBodyToJs(checkResult, body, indent + 2, undefined, counterJs));
+	const declarationLineJs = declarationJs
+		? getRowDelimiterJs(indent + 2) + declarationJs
+		: '';
+	const functionJs = `(${argsJs}) => {${declarationLineJs}${bodyJs}${delimiterJs}}`;
 	return { functionJs, paramsJs, delimiterJs };
 }
 
@@ -956,6 +978,151 @@ function isAccessSource(literal: ParseFunctionLiteral): boolean {
 	const parent = literal.parent;
 	return parent?.type === 'nestedReference' && parent.source === literal;
 }
+
+//#region Namen anonymer Funktionen
+
+/**
+ * Ein reservierter Name und die erzeugte JS-Funktion, in der die Zuweisung steht und die ihn deshalb
+ * deklariert (der Scope zum Zeitpunkt des Reservierens, nicht der des Rumpfs).
+ */
+interface ReservedFunctionName {
+	readonly nameJs: string;
+	readonly prefix: string;
+	readonly count: number;
+	readonly scope: string[];
+}
+
+/**
+ * Name einer Funktion, die im JUL-Code keinen hat (Callback, branch, Listenschleife oder
+ * Argumentauswertung als IIFE), damit CPU-Profile, Stacktraces und Heap-Snapshots sie zuordnen. V8
+ * leitet für ein Arrow als Argument, als aufgerufene IIFE oder als Rückgabewert keinen Namen ab.
+ * Form `<Definition>$<Art><n>`, etwa `updatePendingTriggers$filter2`:
+ * - Definition: die innerste, deren Wert eine Funktion ist, sonst die äußerste (Konstante auf
+ *   oberster Ebene), ohne Definition leer.
+ * - Art: der Name der aufgerufenen Funktion, `branch`, `branching` (Auswertung des Arguments einer
+ *   ?-Kette) oder `fn`.
+ * - n zählt je Definition und Art ab 1 in Quellreihenfolge, eindeutig innerhalb der Datei.
+ *
+ * Ein JUL-Name enthält `$` höchstens am Ende, der Name sieht also nie wie ein geschriebener aus.
+ * undefined beim constant folding (siehe anonymousFunctionCounts) und außerhalb einer erzeugten Funktion.
+ */
+function reserveFunctionName(expression: PositionedExpression, kind: string): ReservedFunctionName | undefined {
+	const scope = last(functionNameScopes);
+	if (!anonymousFunctionCounts
+		|| !scope) {
+		return undefined;
+	}
+	const prefix = `${getEnclosingDefinitionNameJs(expression) ?? ''}$${kind}`;
+	const count = (anonymousFunctionCounts.get(prefix) ?? 0) + 1;
+	anonymousFunctionCounts.set(prefix, count);
+	return { nameJs: prefix + count, prefix: prefix, count: count, scope: scope };
+}
+
+/**
+ * Gibt einen reservierten Namen zurück, wenn die Funktion doch nicht entsteht, damit der Zähler keine
+ * Lücke bekommt. Nur, solange danach kein Name mit demselben Präfix vergeben wurde.
+ */
+function releaseFunctionName(reserved: ReservedFunctionName | undefined): void {
+	if (reserved
+		&& anonymousFunctionCounts?.get(reserved.prefix) === reserved.count) {
+		anonymousFunctionCounts.set(reserved.prefix, reserved.count - 1);
+	}
+}
+
+/**
+ * Die Zuweisung `(name = () => {…})` im Ausdruck: V8 übernimmt den Namen der Variable als Namen der
+ * Funktion, die Closure bleibt ein Arrow (ein `function`-Ausdruck wäre 8 Bytes größer und kostete in
+ * der yugioh-Suche 2,7 %, docs/entscheidungen.md). Die Variable deklariert die Funktion, in der die
+ * Zuweisung ausgeführt wird, keine Closure liest sie: Sie bleibt ein Register und hält nichts am Leben.
+ */
+function assignFunctionNameJs(reserved: ReservedFunctionName | undefined, functionJs: string): string {
+	if (!reserved) {
+		return functionJs;
+	}
+	reserved.scope.push(reserved.nameJs);
+	return `(${reserved.nameJs} = ${functionJs})`;
+}
+
+/**
+ * Emittiert den Rumpf einer erzeugten JS-Funktion. declarationJs deklariert die Namen, die darin
+ * zugewiesen werden (`let a, b;`), leer ohne. Jede Funktion, die der Emitter erzeugt und in der
+ * JUL-Code läuft, braucht einen eigenen Scope: Läge die Deklaration eine Funktion weiter außen, würde
+ * die Variable von der inneren Closure eingefangen und landete im Kontext statt im Register.
+ */
+function withFunctionNameScope(emit: () => string): { js: string; declarationJs: string; } {
+	const scope: string[] = [];
+	functionNameScopes.push(scope);
+	let js: string;
+	try {
+		js = emit();
+	}
+	finally {
+		functionNameScopes.pop();
+	}
+	return {
+		js: js,
+		declarationJs: scope.length
+			? `let ${scope.join(', ')};`
+			: '',
+	};
+}
+
+/**
+ * Ein Arrow mit Ausdrucksrumpf, in dem JUL-Code läuft (Auswertung eines Arguments, _lazyType).
+ * Mit Namen darin wird der Rumpf zum Block, der sie deklariert.
+ */
+function expressionArrowJs(argsJs: string, emitBody: () => string, indent: number): string {
+	const { js, declarationJs } = withFunctionNameScope(emitBody);
+	return declarationJs
+		? `(${argsJs}) => {${getRowDelimiterJs(indent + 1)}${declarationJs}${getRowDelimiterJs(indent + 1)}return ${js};${getRowDelimiterJs(indent)}}`
+		: `(${argsJs}) => ${js}`;
+}
+
+function getEnclosingDefinitionNameJs(expression: PositionedExpression): string | undefined {
+	let outermostName: string | undefined;
+	for (let current = expression.parent; current; current = current.parent) {
+		// `_` bindet nichts, taugt also auch nicht als Name
+		if (current.type !== 'definition'
+			|| current.name.name === discardName) {
+			continue;
+		}
+		if (current.value?.type === 'functionLiteral') {
+			return escapeReservedJsVariableName(current.name.name);
+		}
+		outermostName = current.name.name;
+	}
+	return outermostName === undefined
+		? undefined
+		: escapeReservedJsVariableName(outermostName);
+}
+
+/**
+ * Art eines Funktionsliterals für reserveFunctionName: als Argument (auch benannt) der Name der
+ * aufgerufenen Funktion, als branch `branch`, sonst `fn`.
+ */
+function getFunctionLiteralKind(literal: ParseFunctionLiteral): string {
+	let current = literal.parent;
+	while (current?.type === 'list'
+		|| current?.type === 'dictionary'
+		|| current?.type === 'singleDictionaryField') {
+		current = current.parent;
+	}
+	switch (current?.type) {
+		case 'branching':
+		case 'typeBranching':
+			return 'branch';
+		case 'functionCall': {
+			const functionExpression = current.functionExpression;
+			return functionExpression?.type === 'reference'
+				? functionExpression.name.name
+				: 'fn';
+		}
+		default:
+			return 'fn';
+	}
+}
+
+//#endregion Namen anonymer Funktionen
 
 //#region Tail-Call-Optimierung
 
@@ -1203,36 +1370,51 @@ function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching,
 	const chainIndent = isReference
 		? indent
 		: indent + 1;
+	// Argument und Name vor den branches, damit die Namen anonymer Funktionen in Quellreihenfolge zählen.
+	// Das Argument wird außerhalb des umschließenden Arrows ausgewertet, also in dessen Scope.
+	const argumentValueJs = isReference
+		? undefined
+		: expressionToJs(checkResult, argument, indent);
+	const reservedName = isReference
+		? undefined
+		: reserveFunctionName(branching, 'branching');
 	const delimiterJs = getRowDelimiterJs(chainIndent + 1);
-	let chainJs = '';
-	dispatch.tests.forEach((test, index) => {
-		if (test.kind === 'never') {
-			return;
+	const emitChain = (): string => {
+		let chainJs = '';
+		dispatch.tests.forEach((test, index) => {
+			if (test.kind === 'never') {
+				return;
+			}
+			const callJs = branchCallToJs(checkResult, branching.branches[index]!, argumentJs, chainIndent);
+			if (test.kind === 'always') {
+				chainJs += callJs;
+				return;
+			}
+			chainJs += `${branchTestToJs(test, argumentJs)}${delimiterJs}? ${callJs}${delimiterJs}: `;
+		});
+		if (!dispatch.exhaustive) {
+			chainJs += `_noBranchMatched(${argumentJs})`;
 		}
-		const callJs = branchCallToJs(checkResult, branching.branches[index]!, argumentJs, chainIndent);
-		if (test.kind === 'always') {
-			chainJs += callJs;
-			return;
-		}
-		chainJs += `${branchTestToJs(test, argumentJs)}${delimiterJs}? ${callJs}${delimiterJs}: `;
-	});
-	if (!dispatch.exhaustive) {
-		chainJs += `_noBranchMatched(${argumentJs})`;
+		return chainJs;
+	};
+	if (isReference) {
+		return emitChain();
 	}
-	return isReference
-		? chainJs
-		: `((${argumentJs}) => ${chainJs})(${expressionToJs(checkResult, argument, indent)})`;
+	const arrowJs = expressionArrowJs(argumentJs, emitChain, chainIndent);
+	return `${reservedName ? assignFunctionNameJs(reservedName, arrowJs) : `(${arrowJs})`}(${argumentValueJs})`;
 }
 
 function branchCallToJs(checkResult: CheckResult, branch: ParseValueExpression, argumentJs: string, indent: number): string {
 	if (branch.type !== 'functionLiteral') {
 		throw new Error('branch is not a functionLiteral');
 	}
+	const reservedName = reserveFunctionName(branch, 'branch');
 	const { functionJs } = functionLiteralToJsParts(checkResult, branch, indent);
+	const namedJs = assignFunctionNameJs(reservedName, functionJs);
 	// Ein Typ-Kopf und () binden nichts, nur ein einzelner Parameter bekommt das Argument.
 	const bindsArgument = branch.params.type === 'parameters'
 		&& branch.params.singleFields.length === 1;
-	return `(${functionJs})(${bindsArgument ? argumentJs : ''})`;
+	return `${reservedName ? namedJs : `(${functionJs})`}(${bindsArgument ? argumentJs : ''})`;
 }
 
 function branchTestToJs(test: BranchTest, argumentJs: string): string {
@@ -1458,6 +1640,7 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 	}
 	const args = expression.arguments;
 	const prefixArgument = expression.prefixArgument;
+	const prefixNamesStart = last(functionNameScopes)?.length ?? 0;
 	const prefixArgJs = prefixArgumentToJs(checkResult, expression, indent);
 	if (isNamedFunction(functionExpression, 'assume')) {
 		switch (args?.type) {
@@ -1498,7 +1681,7 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 		&& (args?.type === 'list' || args?.type === 'empty' || !args)) {
 		return assertCallToInstrumentedJs(checkResult, assertCallName, functionJs, expression, indent);
 	}
-	const inlinedListJs = inlinedListCallToJs(checkResult, expression, prefixArgJs, indent);
+	const inlinedListJs = inlinedListCallToJs(checkResult, expression, prefixArgJs, prefixNamesStart, indent);
 	if (inlinedListJs !== undefined) {
 		return inlinedListJs;
 	}
@@ -2116,14 +2299,32 @@ const inlinedListParameterJs: { readonly [parameter in InlinedListParameter]: st
  * direkt im Rumpf (functionBodyToJs), jedes return verlässt dann die Funktion: gleichbedeutend, aber ohne Closure
  * und Aufruf je Ausführung (Jul-Finding 100 in yugioh; A/B der yugioh-Suche −6,8 %, Fixture list-search −50 %).
  * Als Wert einer Definition in einem Rumpf ebenso ohne IIFE, in einem benannten Block (inlinedListDefinitionToJs).
- * Listenschleifen mitten in einem Ausdruck bleiben IIFEs, siehe docs/js-performance-plan.md, Punkt 2.
+ * Listenschleifen mitten in einem Ausdruck bleiben IIFEs, siehe docs/wip/js-performance-plan.md, Punkt 2.
  */
-function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunctionCall, prefixArgJs: string, indent: number): string | undefined {
-	const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent, returnExitJs);
+function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunctionCall, prefixArgJs: string, prefixNamesStart: number, indent: number): string | undefined {
+	// Name vor dem Rumpf, damit die Namen anonymer Funktionen in Quellreihenfolge zählen.
+	const reservedName = expression.functionExpression?.type === 'reference'
+		? reserveFunctionName(expression, expression.functionExpression.name.name)
+		: undefined;
+	let statements: string[] | undefined;
+	const { declarationJs } = withFunctionNameScope(() => {
+		statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent, returnExitJs);
+		return '';
+	});
 	if (statements === undefined) {
+		releaseFunctionName(reservedName);
 		return undefined;
 	}
-	return `(() => {${getRowDelimiterJs(indent + 2)}${statements.join(getRowDelimiterJs(indent + 2))}${getRowDelimiterJs(indent + 1)}})()`;
+	// Das Präfix-Argument wurde vorab im äußeren Scope emittiert, läuft aber in der IIFE: Seine Namen
+	// gehören in deren Deklaration.
+	const prefixNames = last(functionNameScopes)?.splice(prefixNamesStart) ?? [];
+	const declarations = [
+		...prefixNames.length ? [`let ${prefixNames.join(', ')};`] : [],
+		...declarationJs ? [declarationJs] : [],
+	];
+	const delimiterJs = getRowDelimiterJs(indent + 2);
+	const iifeJs = assignFunctionNameJs(reservedName, `() => {${delimiterJs}${[...declarations, ...statements].join(delimiterJs)}${getRowDelimiterJs(indent + 1)}}`);
+	return `${reservedName ? iifeJs : `(${iifeJs})`}()`;
 }
 
 /**

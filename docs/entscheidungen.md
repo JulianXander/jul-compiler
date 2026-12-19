@@ -10,6 +10,32 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Namen für anonyme Funktionen per Zuweisung im Ausdruck
+
+- **19.12.2026, angenommen** (umgesetzt, im Emitter immer an, ohne Schalter). Löst die Entscheidung vom
+  01.12.2026 weiter unten ab.
+- **Idee:** Anonyme Funktionen behalten die Form Arrow und bekommen ihren Namen per Zuweisung mitten im
+  Ausdruck: `_createFunction((updatePendingTriggers$filter2 = (value) => {…}), …)`, deklariert mit `let`
+  am Anfang der erzeugten JS-Funktion, in der die Zuweisung läuft. V8 übernimmt den Variablennamen als
+  Funktionsnamen (NamedEvaluation). Schema wie am 01.12.
+- **Begründung:** Die Kosten vom 01.12. hingen an der Form `function` (8 Bytes mehr je Closure), nicht am
+  Namen. Mit Zuweisung bleibt die Closure so groß wie ohne Namen (96 Bytes, Mikrotest Node 24). Die
+  Variable liest keine Closure, sie bleibt ein Register. yugioh-Suche: Suite +1,4 % (95 %: −1,4 bis
+  +4,5 %) und in der Wiederholung −1,3 % (−3,6 bis +1,0 %), Menge games −0,4 % (−2,7 bis +2,0 %), je
+  `ab-search.js --base-bundle`, `inputs_hash` gleich. Kein Verlust nachweisbar. Bundle +3,1 %. Im
+  Suchprofil sinkt die Eigenzeit in Frames ohne Namen von 13,1 % auf 1,7 % (Labor).
+- **Verworfen dabei:** `const name = …` vor der Anweisung (braucht eine Sammelstelle für Anweisungen, die
+  Closure entstünde auch in nicht genommenen Zweigen), Methode `({ name() {} })` (ein Objekt je
+  Erzeugung), `Object.defineProperty(fn, 'name', …)` (352 Bytes je Closure, wirkt nicht im CPU-Profil),
+  Namen nur in einem Profiling-Build (gemessen würde ein anderes Bundle). Ebenso ein Schalter in
+  `EmitOptions`: Die Emitter-Tests prüften dann eine Ausgabe, die es im Build nie gibt.
+- **Bekannte Lücken:** Ist bei benannten Argumenten (`((_arg0, …) => f(…))(…)`) die aufgerufene Funktion
+  selbst ein Literal, steht ihre Zuweisung im Arrow, die Deklaration außen: korrekt, nur eingefangen
+  (Kontext statt Register), selten, nicht gemessen. Hilfs-Arrows ohne JUL-Code (`(_v) => …` in
+  `assume`) und webpack-Modulfunktionen bleiben ohne Namen.
+- **Verweise:** `reserveFunctionName` und `withFunctionNameScope` in `emitter.ts`, Tests im Abschnitt
+  „Namen anonymer Funktionen“ in `emitter.test.ts`, yugioh `docs/jul-findings.md` Finding 93.
+
 ## Branching: `?` am Zeilenende hinter den Argumenten
 
 - **02.12.2026, angenommen** (umgesetzt).
@@ -82,7 +108,8 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 
 ## Namen für anonyme Funktionen im erzeugten JS
 
-- **01.12.2026, verworfen** (gebaut in `ffbb1a3`, danach zurückgenommen).
+- **01.12.2026, verworfen** (gebaut in `ffbb1a3`, danach zurückgenommen). Abgelöst am 19.12.2026 durch
+  die Zuweisungsform, siehe „Namen für anonyme Funktionen per Zuweisung im Ausdruck“ oben.
 - **Idee:** Callbacks, Branch-Arme, die Auswertung des Branch-Arguments und die inline erzeugten
   Listenschleifen als benannte Funktionsausdrücke ausgeben (`function updatePendingTriggers$filter2() {…}`),
   damit sie in CPU-Profilen und Stacktraces nicht als „(anonymous)“ stehen. Im yugioh-Suchprofil lagen
