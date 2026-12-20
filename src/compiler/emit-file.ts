@@ -59,8 +59,8 @@ export interface BundleFileOptions {
 /**
  * Die Ausgabe einer geladenen, fehlerfreien Datei und wohin sie gehört, ohne zu schreiben.
  * sourceMap nur für .jul (nicht im Bundle-Modus) und .ts, das angehängte sourceMappingURL ist Sache des Aufrufers.
- * mappings nur für .jul: dieselben Zuordnungen wie in der sourceMap, aber unkodiert, für
- * Fehlerstellen im Browser (getSourceLocationFromStack).
+ * mappings nur für .jul: dieselben Zuordnungen wie in der sourceMap, aber unkodiert, für die Map
+ * des Bundles (bundler.ts).
  */
 export function emitToJs(
 	parsed: ParsedFile,
@@ -70,11 +70,12 @@ export function emitToJs(
 	testRuntimeImportPath: string,
 	documents: ParsedDocuments,
 	options: Omit<EmitOptions, 'hasDefaultExport' | 'bundle'> & { bundle?: BundleFileOptions; } = {},
-): { outFilePath: string; compiled: string; sourceMap?: RawSourceMap; mappings?: SourceMapping[]; runtimeNames: string[]; coverageIds: number[]; } {
+): { outFilePath: string; compiled: string; sourceMap?: RawSourceMap; mappings?: SourceMapping[]; runtimeNames: string[]; testRuntimeNames: string[]; coverageIds: number[]; } {
 	const sourceFilePath = parsed.filePath;
 	let compiled: string;
 	// Nur .jul und .json importieren die Runtime.
 	let runtimeNames: string[] = [];
+	let testRuntimeNames: string[] = [];
 	// Nur mit EmitOptions.coverage, siehe syntaxTreeToJsWithMappings.
 	let coverageIds: number[] = [];
 	const outFilePath = getOutFilePath(sourceFilePath, outputFolderPath);
@@ -110,6 +111,7 @@ export function emitToJs(
 			});
 			compiled = emitted.js;
 			runtimeNames = emitted.runtimeNames;
+			testRuntimeNames = emitted.testRuntimeNames;
 			coverageIds = emitted.coverageIds;
 			if (extension === Extension.jul) {
 				mappings = emitted.mappings;
@@ -158,7 +160,7 @@ export function emitToJs(
 			throw new Error(`Unexpected extension for emitToJs: ${assertNever}`);
 		}
 	}
-	return { outFilePath: outFilePath, compiled: compiled, sourceMap: sourceMap, mappings: mappings, runtimeNames: runtimeNames, coverageIds: coverageIds };
+	return { outFilePath: outFilePath, compiled: compiled, sourceMap: sourceMap, mappings: mappings, runtimeNames: runtimeNames, testRuntimeNames: testRuntimeNames, coverageIds: coverageIds };
 }
 
 /**

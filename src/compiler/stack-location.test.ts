@@ -1,45 +1,40 @@
 import { expect } from 'chai';
+import { SourceMapGenerator } from 'source-map';
 import { TestLocation } from '../runtime/test-runtime.js';
 import { reportAtCaller } from '../test-util.js';
-import { SourceMapping } from './emitter.js';
-import { getSourceLocationFromStack, LoadedSourceFile } from './stack-location.js';
+import { getSourceLocationFromStack, getSourceMapEntries, SourceMapEntry } from './stack-location.js';
 
-const mainUrl = 'blob:http://localhost:3000/1111-aaaa';
-const mathUrl = 'blob:http://localhost:3000/2222-bbbb';
-const runtimeUrl = 'blob:http://localhost:3000/3333-cccc';
+const bundleUrl = 'blob:http://localhost:3000/1111-aaaa';
+const otherUrl = 'blob:http://localhost:3000/2222-bbbb';
 
-/** generatedLine:generatedColumn → sourceLine:sourceColumn, alles 0-basiert. */
-function mapping(generated: string, source: string): SourceMapping {
+/** source generatedLine:generatedColumn → sourceLine:sourceColumn, alles 0-basiert. */
+function entry(generated: string, source: string, original: string): SourceMapEntry {
 	const [generatedLine, generatedColumn] = generated.split(':').map(Number);
-	const [sourceLine, sourceColumn] = source.split(':').map(Number);
+	const [sourceLine, sourceColumn] = original.split(':').map(Number);
 	return {
 		generatedLine: generatedLine!,
 		generatedColumn: generatedColumn!,
+		source: source,
 		sourceLine: sourceLine!,
 		sourceColumn: sourceColumn!,
 	};
 }
 
-const files: { [url: string]: LoadedSourceFile; } = {
-	[mainUrl]: {
-		sourceFilePath: 'main.test.jul',
-		mappings: [
-			mapping('2:0', '1:0'),
-			mapping('3:4', '3:1'),
-			mapping('3:20', '3:9'),
-		],
-	},
-	[mathUrl]: {
-		sourceFilePath: 'math.jul',
-		mappings: [
-			mapping('1:0', '0:0'),
-			mapping('1:15', '0:11'),
-		],
-	},
-};
+/**
+ * Ein Bundle im Kleinen: die Runtime ab Zeile 2, math.jul ab Zeile 20, main.test.jul ab Zeile 30.
+ */
+const entries: SourceMapEntry[] = [
+	entry('2:0', 'runtime.ts', '100:0'),
+	entry('3:8', 'util.ts', '0:0'),
+	entry('20:0', 'math.jul', '0:0'),
+	entry('20:15', 'math.jul', '0:11'),
+	entry('31:0', 'main.test.jul', '1:0'),
+	entry('32:4', 'main.test.jul', '3:1'),
+	entry('32:20', 'main.test.jul', '3:9'),
+];
 
 const expectLocation = reportAtCaller((stack: string[], location: TestLocation | undefined) => {
-	expect(getSourceLocationFromStack(stack.join('\n'), url => files[url])).to.deep.equal(location);
+	expect(getSourceLocationFromStack(stack.join('\n'), url => url === bundleUrl ? entries : undefined)).to.deep.equal(location);
 });
 
 describe('getSourceLocationFromStack', () => {
@@ -47,7 +42,7 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at double (${mathUrl}:2:20)`,
+				`    at double (${bundleUrl}:21:20)`,
 			],
 			{ file: 'math.jul', row: 1, column: 12 });
 	});
@@ -55,7 +50,7 @@ describe('getSourceLocationFromStack', () => {
 	it('firefox-frame', () => {
 		expectLocation(
 			[
-				`double@${mathUrl}:2:20`,
+				`double@${bundleUrl}:21:20`,
 			],
 			{ file: 'math.jul', row: 1, column: 12 });
 	});
@@ -64,7 +59,7 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at ${mainUrl}:4:10`,
+				`    at ${bundleUrl}:33:10`,
 			],
 			{ file: 'main.test.jul', row: 4, column: 2 });
 	});
@@ -73,8 +68,28 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at _callFunction (${runtimeUrl}:120:9)`,
-				`    at ${mainUrl}:4:30`,
+				`    at _callFunction (${bundleUrl}:3:5)`,
+				`    at ${bundleUrl}:33:30`,
+			],
+			{ file: 'main.test.jul', row: 4, column: 10 });
+	});
+
+	it('skips-foreign-frames', () => {
+		expectLocation(
+			[
+				'Error: kaputt',
+				`    at helper (${bundleUrl}:4:12)`,
+				`    at ${bundleUrl}:33:30`,
+			],
+			{ file: 'main.test.jul', row: 4, column: 10 });
+	});
+
+	it('skips-unknown-urls', () => {
+		expectLocation(
+			[
+				'Error: kaputt',
+				`    at ${otherUrl}:21:20`,
+				`    at ${bundleUrl}:33:30`,
 			],
 			{ file: 'main.test.jul', row: 4, column: 10 });
 	});
@@ -83,8 +98,8 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at double (${mathUrl}:2:1)`,
-				`    at ${mainUrl}:4:10`,
+				`    at double (${bundleUrl}:21:1)`,
+				`    at ${bundleUrl}:33:10`,
 			],
 			{ file: 'math.jul', row: 1, column: 1 });
 	});
@@ -93,8 +108,8 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at ${mathUrl}:1:5`,
-				`    at ${mainUrl}:3:1`,
+				`    at ${bundleUrl}:1:5`,
+				`    at ${bundleUrl}:32:1`,
 			],
 			{ file: 'main.test.jul', row: 2, column: 1 });
 	});
@@ -103,7 +118,7 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at ${mainUrl}:4:2`,
+				`    at ${bundleUrl}:33:2`,
 			],
 			{ file: 'main.test.jul', row: 2, column: 1 });
 	});
@@ -112,8 +127,20 @@ describe('getSourceLocationFromStack', () => {
 		expectLocation(
 			[
 				'Error: kaputt',
-				`    at _callFunction (${runtimeUrl}:120:9)`,
+				`    at _callFunction (${bundleUrl}:3:5)`,
 			],
 			undefined);
+	});
+});
+
+describe('getSourceMapEntries', () => {
+	it('0-basiert und nach Position im erzeugten JS', () => {
+		const generator = new SourceMapGenerator({ file: 'bundle.js' });
+		generator.addMapping({ source: 'b.jul', generated: { line: 3, column: 2 }, original: { line: 1, column: 0 } });
+		generator.addMapping({ source: 'a.jul', generated: { line: 1, column: 4 }, original: { line: 5, column: 6 } });
+		expect(getSourceMapEntries(JSON.parse(generator.toString()))).to.deep.equal([
+			entry('0:4', 'a.jul', '4:6'),
+			entry('2:2', 'b.jul', '0:0'),
+		]);
 	});
 });

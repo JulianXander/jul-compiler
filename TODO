@@ -9,6 +9,7 @@
 -Importe in fremdem Code (JUL3181-3184) von Hand ausprobieren:
 	-language server: in einer .ts unter einer jul-config.yaml mit targets browser `import 'fs'` und einen fehlenden Pfad tippen, die Fehler müssen sofort kommen; eine .ts ohne jul-config.yaml meldet nichts. Nach Änderung der targets gilt die neue Plattform erst nach erneutem Parsen der .ts (Auflösung je Parse)
 	-yugioh und ui-Beispiele im Browser öffnen: Bundles kommen seit den targets mit webpack target 'web' statt 'node'
+-Playground über den Bundler von Hand im Browser ausprobieren: Import-Beispiel (ts-file.ts, js-file.js), Tests mit scheiterndem assert (Marker an der Stelle) und mit Ladefehler, Programm mit Laufzeitfehler, Größe und Dauer je Prüfung (Runtime ungeschnitten im Bundle)
 -immer emittieren: Playground im Browser mit fehlerhaftem Code ausprobieren. Gerät halbfertiger Code beim Tippen in eine Endlosschleife, startet der Lauf bei jeder Änderung neu und endet nach 3 s (wartet er auf Ereignisse, nach 10 s), reicht das?
 -homepage:
 	-tutorial im browser durchsehen

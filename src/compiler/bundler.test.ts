@@ -4,7 +4,7 @@ import { SourceMapConsumer, SourceMapGenerator } from 'source-map';
 import { ParsedDocuments } from '../checker/checker.js';
 import { ErrorCode } from '../compiler-errors.js';
 import { reportAtCaller } from '../test-util.js';
-import { bundle, BundleError, BundleOptions, BundleResult, shebang } from './bundler.js';
+import { bundle, BundleError, BundleOptions, BundleResult, shebang, TestBundleExports } from './bundler.js';
 import { Platform } from './module-resolver.js';
 import { createInMemoryHost, hasBuildBlockingError, loadFile } from './project-loader.js';
 
@@ -15,45 +15,67 @@ function path(fileName: string): string {
 }
 
 /**
- * Eine Runtime im Kleinen: Der Bundler schneidet sie zu und entfernt die Exporte wie bei der
- * echten.
+ * Eine Runtime im Kleinen, wie runtime.bundle.js ohne export. Der Bundler schneidet sie zu wie die
+ * echte.
  */
-const runtimeJs = 'export function log(value) { return value; }\nexport function unused() {}\n//# sourceMappingURL=runtime.js.map';
+const runtimeJs = 'function log(value) { return value; }\nfunction unused() {}';
 const runtimeFilePath = path('compiler/runtime/runtime.js');
 
 /**
- * Lädt den Einstieg (Standard main.jul) wie die CLI und bündelt ihn. Dateien sind relativ zu root,
+ * Eine Test-Runtime im Kleinen: test registriert nur den Namen, _runTests liefert die Namen.
+ */
+const testRuntimeJs = [
+	'const registered = [];',
+	'const test = (name) => { registered.push(name); };',
+	'function _runTests() { return registered; }',
+	'function _getLoadFailure(error) { return error.message; }',
+	'function _takeCoverageCounters() { return new Map(); }',
+	'function _coverageCounters() { return []; }',
+	'function unusedTest() {}',
+].join('\n');
+const testOptions: BundleOptions['test'] = {
+	runtime: { js: testRuntimeJs, filePath: path('compiler/runtime/test-runtime.js') },
+	isCovered: () => false,
+};
+
+/**
+ * Lädt die Einstiege (Standard main.jul) wie die CLI und bündelt sie. Dateien sind relativ zu root,
  * ein Objekt wird als JSON geschrieben (package.json).
  */
 function bundleFiles(
 	files: { [fileName: string]: string | object; },
 	platform: Platform,
-	{ entry = 'main.jul', ...options }: { entry?: string; } & Partial<BundleOptions> = {},
+	{ entry = 'main.jul', entries = [entry], ...options }: BundleTestOptions = {},
 ): BundleResult {
 	const host = createInMemoryHost(Object.fromEntries(Object.entries(files).map(([fileName, content]) => [
 		path(fileName),
 		typeof content === 'string' ? content : JSON.stringify(content),
 	])), { platforms: [platform] });
 	const documents: ParsedDocuments = {};
-	loadFile(path(entry), documents, host);
+	entries.forEach(entryFileName => {
+		loadFile(path(entryFileName), documents, host);
+	});
 	if (hasBuildBlockingError(documents)) {
 		const messages = Object.values(documents).flatMap(document => (document.checked?.errors ?? document.syntax.errors).map(error => error.message));
 		throw new Error(`Fehler beim Laden: ${messages.join(', ')}`);
 	}
 	return bundle({
-		entryFilePath: path(entry),
+		entryFilePaths: entries.map(path),
 		documents: documents,
 		host: host,
 		platform: platform,
 		cli: false,
 		checkAssertions: false,
 		runtime: { js: runtimeJs, filePath: runtimeFilePath },
+		shakeRuntime: true,
 		bundleFilePath: path('out/bundle.js'),
 		...options,
 	});
 }
 
-function bundleJs(files: { [fileName: string]: string | object; }, platform: Platform, options?: { entry?: string; } & Partial<BundleOptions>): string {
+type BundleTestOptions = { entry?: string; entries?: string[]; } & Partial<BundleOptions>;
+
+function bundleJs(files: { [fileName: string]: string | object; }, platform: Platform, options?: BundleTestOptions): string {
 	const result = bundleFiles(files, platform, options);
 	if (result.type !== 'bundle') {
 		throw new Error(`Bundle failed: ${JSON.stringify(result.errors)}`);
@@ -79,11 +101,21 @@ function runWithResult(js: string): unknown[] {
 	return results;
 }
 
+/**
+ * Bündelt die Einstiege im Testmodus für node, lädt das Bundle als ES-Modul und liefert die Namen
+ * der registrierten Tests (_runTests der kleinen Test-Runtime) und die Fehler beim Laden.
+ */
+async function importTestBundle(files: { [fileName: string]: string; }, entries: string[]): Promise<{ testNames: string[]; loadFailures: TestBundleExports['$$loadFailures']; }> {
+	const js = bundleJs(files, 'node', { entries: entries, test: testOptions, checkAssertions: true });
+	const module: TestBundleExports = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+	return { testNames: (module._runTests as unknown as () => string[])(), loadFailures: module.$$loadFailures };
+}
+
 const expectBundleErrors = reportAtCaller((
 	files: { [fileName: string]: string | object; },
 	platform: Platform,
 	expected: Pick<BundleError, 'filePath' | 'code' | 'message'>[],
-	options?: { entry?: string; },
+	options?: BundleTestOptions,
 ) => {
 	const result = bundleFiles(files, platform, options);
 	expect(result.type).to.equal('errors');
@@ -151,13 +183,91 @@ describe('Bundler', () => {
 		});
 	});
 	describe('Runtime', () => {
-		it('zugeschnitten und ohne export vor den Modulen', () => {
+		it('zugeschnitten vor den Modulen', () => {
 			const js = bundleJs({ 'main.jul': 'a = log(1)' }, 'node');
-			expect(js).to.include('       function log(value) { return value; }');
 			expect(js).not.to.include('unused');
-			expect(js).not.to.include('sourceMappingURL');
 			expect(js.indexOf('function log')).to.be.lessThan(js.indexOf('const a = log(1);'));
 			expect(runNodeBundle(js)).to.deep.equal({ a: 1 });
+		});
+		it('ohne shakeRuntime ungeschnitten', () => {
+			const js = bundleJs({ 'main.jul': 'a = log(1)' }, 'node', { shakeRuntime: false });
+			expect(js).to.include('function unused() {}');
+			expect(runNodeBundle(js)).to.deep.equal({ a: 1 });
+		});
+	});
+	describe('Mehrere Einstiege', () => {
+		it('laufen in ihrer Reihenfolge', () => {
+			const js = bundleJs({
+				'a.ts': 'result(\'a\');\nexport {};',
+				'b.ts': 'result(\'b\');\nexport {};',
+			}, 'browser', { entries: ['b.ts', 'a.ts'] });
+			expect(runWithResult(js)).to.deep.equal(['b', 'a']);
+		});
+		it('fremder Einstieg läuft an seiner Stelle zwischen den Blöcken', () => {
+			const js = bundleJs({
+				'first.ts': 'result(\'first\');\nexport {};',
+				'main.jul': '(x) = import(§./second.ts§)\na = x',
+				'second.ts': 'result(\'second\');\nexport const x = 1;',
+			}, 'browser', { entries: ['first.ts', 'main.jul'] });
+			expect(runWithResult(js)).to.deep.equal(['first', 'second']);
+		});
+		it('gemeinsames Modul steht einmal im Bundle', () => {
+			const js = bundleJs({
+				'a.jul': '(c) = import(§./c.jul§)\na = c',
+				'b.jul': '(c) = import(§./c.jul§)\nb = c',
+				'c.jul': 'c = 1',
+			}, 'node', { entries: ['a.jul', 'b.jul'] });
+			expect(js.match(/^var \$\$m\d+ =/gm)).to.have.length(3);
+		});
+	});
+	describe('Testmodus', () => {
+		it('registriert die Tests aller Einstiege', async () => {
+			const { testNames, loadFailures } = await importTestBundle({
+				'a.test.jul': 'test(§a§ () => [])',
+				'b.test.jul': 'test(§b§ () => [])',
+			}, ['a.test.jul', 'b.test.jul']);
+			expect(testNames).to.deep.equal(['a', 'b']);
+			expect(loadFailures).to.deep.equal([[path('a.test.jul'), undefined], [path('b.test.jul'), undefined]]);
+		});
+		it('Ladefehler trifft nur die Einstiege, die das Modul importieren', async () => {
+			const { testNames, loadFailures } = await importTestBundle({
+				'a.test.jul': '(x) = import(§./util.jul§)\ntest(§a§ () => x)',
+				'b.test.jul': 'test(§b§ () => [])',
+				'util.jul': '(x) = import(§./broken.ts§)',
+				'broken.ts': 'throw new Error(\'kaputt\');\nexport const x = 1;',
+			}, ['a.test.jul', 'b.test.jul']);
+			expect(testNames).to.deep.equal(['b']);
+			expect(loadFailures.map(([filePath, failure]) => [filePath, (failure?.error as Error | undefined)?.message]))
+				.to.deep.equal([[path('a.test.jul'), 'kaputt'], [path('b.test.jul'), undefined]]);
+		});
+		it('gescheitertes fremdes Modul wirft bei jedem Zugriff', async () => {
+			const { testNames, loadFailures } = await importTestBundle({
+				'a.test.jul': '(x) = import(§./broken.ts§)\ntest(§a§ () => x)',
+				'b.test.jul': '(x) = import(§./broken.ts§)\ntest(§b§ () => x)',
+				'broken.ts': 'throw new Error(\'kaputt\');\nexport const x = 1;',
+			}, ['a.test.jul', 'b.test.jul']);
+			expect(loadFailures.map(([, failure]) => (failure?.error as Error | undefined)?.message)).to.deep.equal(['kaputt', 'kaputt']);
+		});
+		it('Test-Runtime zugeschnitten, die Exporte für den Lauf bleiben', () => {
+			const js = bundleJs({ 'a.test.jul': 'test(§a§ () => [])' }, 'node', { entry: 'a.test.jul', test: testOptions });
+			expect(js).not.to.include('unusedTest');
+			expect(js).to.include('function _takeCoverageCounters()');
+			expect(js.indexOf('function log')).to.be.lessThan(js.indexOf('const registered'));
+		});
+		it('browser: ein ES-Modul', () => {
+			const js = bundleJs({ 'a.test.jul': 'test(§a§ () => [])' }, 'browser', { entry: 'a.test.jul', test: testOptions });
+			expect(js).not.to.include('\'use strict\'');
+			expect(js).to.include('export const $$loadFailures');
+		});
+		it('Coverage nur für die gezählten Module', () => {
+			const result = bundleFiles({
+				'a.test.jul': '(f) = import(§./util.jul§)\ntest(§a§ () => f())',
+				'util.jul': 'f = () => 1',
+			}, 'node', { entry: 'a.test.jul', test: { ...testOptions, isCovered: filePath => filePath.endsWith('util.jul') } });
+			expect(result.type === 'bundle' && [...result.coverageIds.keys()]).to.deep.equal([path('util.jul')]);
+		});
+		it('Test-Runtime außerhalb des Testmodus ist ein Fehler', () => {
+			expect(() => bundleFiles({ 'a.test.jul': 'test(§a§ () => [])' }, 'node', { entry: 'a.test.jul' })).to.throw('Test runtime used outside of test mode');
 		});
 	});
 	describe('Form je Plattform', () => {

@@ -7,16 +7,17 @@
  * 2. Das Bündel läuft in einem leeren VM-Kontext ohne process, Buffer und require, prüft und
  *    übersetzt ein kleines Projekt aus drei Dateien. Das findet Zugriffe auf Node-Globals, die beim
  *    Bündeln nicht auffallen.
- * 3. Das erzeugte JS wird mit runtime.js und test-runtime.js ebenso gebündelt und in einem leeren
- *    Kontext ausgeführt, samt der Tests über _runTests.
+ * 3. Die Bundles, die der Compiler dabei erzeugt (Programm und Testlauf), laufen in einem leeren
+ *    Kontext, der Testlauf samt _runTests. Er ist ein ES-Modul, deshalb vm.SourceTextModule
+ *    (--experimental-vm-modules).
  *
  * TypeScript bleibt extern: Der Einstieg lädt es nur für .ts/.js nach, die Probe braucht es nicht.
  */
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { createContext, runInContext } from 'vm';
+import { createContext, runInContext, SourceTextModule } from 'vm';
 import webpack from 'webpack';
 
 const compilerDirectory = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,7 +46,7 @@ finally {
 /**
  * @returns der gebündelte Code, undefined bei Fehlern (schon ausgegeben)
  */
-async function bundle(entry, name, alias = {}) {
+async function bundle(entry, name) {
 	const outputDirectory = join(workDirectory, 'bundle-' + name);
 	const stats = await new Promise((resolve, reject) => {
 		webpack({
@@ -57,7 +58,6 @@ async function bundle(entry, name, alias = {}) {
 				filename: 'bundle.js',
 				library: { type: 'var', name: 'bundled' },
 			},
-			resolve: { alias: alias },
 			externalsType: 'import',
 			externals: { typescript: 'typescript' },
 			performance: { hints: false },
@@ -98,51 +98,25 @@ async function runProbe(compilerCode) {
 	runInContext(compilerCode, compilerContext);
 	const compiler = compilerContext.bundled;
 	compiler.initCompiler(readFileSync(join(runtimeDirectory, 'core-lib.jul'), 'utf8'));
-	const output = await compiler.compile(probeFiles, {
-		// Nackte Bezeichner, die für jede Datei gleich auflösen, egal in welchem Ordner sie liegt.
-		runtimeImportPath: 'jul-runtime',
-		testRuntimeImportPath: 'jul-test-runtime',
-	});
-	if (Object.values(output.errors).some(errors => errors.some(error => compiler.errorInfos[error.code].severity === 'error'))) {
-		fail('Probe im Browser-Bündel fehlgeschlagen:', JSON.stringify(output.errors, undefined, 2));
-		return;
-	}
-
-	// Das erzeugte JS als Dateien, dazu die Runtime und ein Einstieg, der die Tests ausführt.
-	const programDirectory = join(workDirectory, 'program');
-	const writeProgramFile = (filePath, content) => {
-		const fullPath = join(programDirectory, filePath);
-		mkdirSync(dirname(fullPath), { recursive: true });
-		writeFileSync(fullPath, content);
-	};
-	Object.values(output.files).forEach(file => {
-		writeProgramFile(file.outFilePath, file.js);
-	});
-	copyFileSync(join(runtimeDirectory, 'runtime.js'), join(programDirectory, 'runtime.js'));
-	copyFileSync(join(runtimeDirectory, 'test-runtime.js'), join(programDirectory, 'test-runtime.js'));
-	writeProgramFile('entry.js', [
-		`import './main.js';`,
-		`import './lib/math.test.js';`,
-		`import { _runTests } from 'jul-test-runtime';`,
-		`export const testResults = [];`,
-		`_runTests(result => testResults.push(result));`,
-	].join('\n'));
-	const programCode = await bundle(join(programDirectory, 'entry.js'), 'program', {
-		'jul-runtime$': join(programDirectory, 'runtime.js'),
-		'jul-test-runtime$': join(programDirectory, 'test-runtime.js'),
-	});
-	if (programCode === undefined) {
-		fail('Browser-Bündel des erzeugten Codes fehlgeschlagen (Node-Modul in der Runtime?)');
+	const runtime = readRuntime('runtime');
+	const program = await compileProbe(compiler, { runtime: runtime });
+	const testRun = await compileProbe(compiler, { runtime: runtime, testRuntime: readRuntime('test-runtime'), checkAssertions: true });
+	if (!program || !testRun) {
 		return;
 	}
 	const logged = [];
-	const programContext = createBrowserLikeContext(logged);
-	runInContext(programCode, programContext);
-	const testResults = programContext.bundled.testResults;
+	runInContext(program.js, createBrowserLikeContext(logged));
 	if (logged.join('\n') !== '42') {
 		fail('Probe gibt nicht 42 aus, sondern:', logged.join('\n'));
 		return;
 	}
+	const testModule = new SourceTextModule(testRun.js, { context: createBrowserLikeContext([]) });
+	await testModule.link(() => {
+		throw new Error('Der Testlauf im Browser importiert nichts.');
+	});
+	await testModule.evaluate();
+	const testResults = [];
+	testModule.namespace._runTests(result => testResults.push(result));
 	if (testResults.length !== 1 || testResults[0].failure !== undefined) {
 		fail('Test der Probe nicht bestanden:', JSON.stringify(testResults, undefined, 2));
 		return;
@@ -150,6 +124,22 @@ async function runProbe(compilerCode) {
 
 	const sizeKb = (Buffer.byteLength(compilerCode) / 1024).toFixed(0);
 	console.log(`Browser-Bündel ok, Compiler ${sizeKb} kB minifiziert ohne TypeScript, Probe übersetzt und ausgeführt (Ausgabe 42, 1 Test bestanden)`);
+}
+
+function readRuntime(name) {
+	return { js: readFileSync(join(runtimeDirectory, `${name}.bundle.js`), 'utf8'), filePath: `${name}.js` };
+}
+
+/**
+ * @returns das Bundle, undefined bei Fehlern (schon ausgegeben)
+ */
+async function compileProbe(compiler, options) {
+	const output = await compiler.compile(probeFiles, options);
+	if (!output.bundle || Object.values(output.errors).some(errors => errors.some(error => compiler.errorInfos[error.code].severity === 'error'))) {
+		fail('Probe im Browser-Bündel fehlgeschlagen:', JSON.stringify(output.errors, undefined, 2));
+		return undefined;
+	}
+	return output.bundle;
 }
 
 function fail(...messages) {

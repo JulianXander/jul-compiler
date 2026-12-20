@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { removeRuntimeExports, shakeRuntime } from './runtime-shaking.js';
+import { removeModuleSyntax, shakeRuntime } from './runtime-shaking.js';
 import { reportAtCaller } from '../test-util.js';
 
 /**
@@ -91,11 +91,11 @@ describe('shakeRuntime', () => {
 });
 
 const expectWithoutExports = reportAtCaller((runtimeJs: string, expected: string) => {
-	expect(removeRuntimeExports(runtimeJs)).to.equal(expected);
+	expect(removeModuleSyntax(runtimeJs)).to.equal(expected);
 });
 
 // Im Bundle steht die Runtime auf oberster Ebene eines Skripts oder vor den Modulen.
-describe('removeRuntimeExports', () => {
+describe('removeModuleSyntax', () => {
 	it('export vor einer Deklaration wird zu Leerzeichen', () => {
 		expectWithoutExports('export const a = 1;\nexport function b() {}', '       const a = 1;\n       function b() {}');
 	});
@@ -113,5 +113,15 @@ describe('removeRuntimeExports', () => {
 	});
 	it('Deklarationen ohne export bleiben', () => {
 		expectWithoutExports('const a = 1;', 'const a = 1;');
+	});
+	// Die Test-Runtime steht im Bundle hinter der Runtime und sieht deren Namen direkt.
+	it('Import der Runtime entfällt', () => {
+		expectWithoutExports('import { a, b } from \'./runtime.js\';\nconst c = a;', '\nconst c = a;');
+	});
+	it('mehrzeiliger Import behält seine Zeilen', () => {
+		expectWithoutExports('import {\n\ta,\n} from \'./runtime.js\';\nconst c = a;', '\n\n\nconst c = a;');
+	});
+	it('anderer Import ist ein Fehler', () => {
+		expect(() => removeModuleSyntax('import { a } from \'./other.js\';')).to.throw('Unexpected import');
 	});
 });

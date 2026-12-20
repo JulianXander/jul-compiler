@@ -5,7 +5,7 @@ import { RawSourceMap } from 'source-map';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { format } from 'util';
 import { emitToJs, getOutFilePath } from './emit-file.js';
-import { bundle, BundleError, BundleOptions } from './bundler.js';
+import { bundle, BundleError, BundleOptions, RuntimeSource } from './bundler.js';
 import { _getLoadFailure, _runTests, _takeCoverageCounters, TestLocation, TestResult } from '../runtime/test-runtime.js';
 import { CoverageTotals, FileCoverage, getCoverageTotals, getFileCoverage } from './coverage.js';
 import { ParsedDocuments } from '../checker/checker.js';
@@ -95,11 +95,7 @@ export function compileProject(
 	// Pfad und Größe je Bundle, damit ein unerwartet großes Bundle (z.B. ein versehentlich
 	// mitgebündelter Import) sofort auffällt.
 	const bundleLines: string[] = [];
-	const runtime = {
-		js: readFileSync(runtimeSourcePath, 'utf8'),
-		filePath: runtimeSourcePath,
-		sourceMap: JSON.parse(readFileSync(runtimeSourcePath + '.map', 'utf8')),
-	};
+	const runtime = readRuntimeSource(runtimeSourcePath);
 	for (const target of targets) {
 		const bundlePath = buildTarget(target, entryFilePath, documents, host, checkAssertions, runtime, renderer);
 		if (!bundlePath) {
@@ -145,13 +141,14 @@ function buildTarget(
 	renderer.startStep(`bundling ${relative(process.cwd(), outputFolderPath)}`);
 	const bundlePath = join(resolve(outputFolderPath), bundleFileName);
 	const result = bundle({
-		entryFilePath: entryFilePath,
+		entryFilePaths: [entryFilePath],
 		documents: documents,
 		host: host,
 		platform: platform,
 		cli: cli,
 		checkAssertions: checkAssertions,
 		runtime: runtime,
+		shakeRuntime: true,
 		bundleFilePath: bundlePath,
 	});
 	if (result.type === 'errors') {
@@ -171,6 +168,18 @@ function buildTarget(
 }
 
 /**
+ * Die Runtime fürs Bundle: runtime.bundle.js neben runtime.js (scripts/prepare-bundle-runtime.mjs),
+ * mit der Map von runtime.js, die für beide gilt.
+ */
+function readRuntimeSource(filePath: string): RuntimeSource {
+	return {
+		js: readFileSync(changeExtension(filePath, '.bundle.js'), 'utf8'),
+		filePath: filePath,
+		sourceMap: JSON.parse(readFileSync(filePath + '.map', 'utf8')),
+	};
+}
+
+/**
  * Wie die Fehler der geladenen Dateien, je Datei gruppiert. Die Dateien eines npm-Pakets liest der
  * Host für den Ausschnitt nach.
  */
@@ -179,10 +188,6 @@ function formatBundleErrors(errors: BundleError[], host: ProjectHost): string {
 	return [...errorsByFile].map(([filePath, fileErrors]) => formatErrors(filePath, fileErrors, host)).join('\n');
 }
 
-/**
- * Die Fehler aller Dateien, nicht nur die der ersten fehlerhaften (wie tsc), und die Abschlusszeile
- * des Schritts "compiling". Hinweise zählen nicht mit, sie sind keine Beanstandung.
- */
 /**
  * Fehler, die keiner Stelle im Code gehören, sondern dem Projekt: eine nicht gefundene Datei oder
  * zwei Quellen mit derselben Ausgabedatei. file ist die Datei, unter der der Fehler gemeldet wird.
@@ -238,6 +243,10 @@ export function findOutputPathConflicts(
 	return [...groups.values()].filter(group => group.sourceFilePaths.length > 1);
 }
 
+/**
+ * Die Fehler aller Dateien, nicht nur die der ersten fehlerhaften (wie tsc), und die Abschlusszeile
+ * des Schritts "compiling". Hinweise zählen nicht mit, sie sind keine Beanstandung.
+ */
 function reportErrors(
 	documents: ParsedDocuments,
 	projectErrors: ProjectError[],

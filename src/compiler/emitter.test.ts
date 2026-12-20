@@ -172,8 +172,10 @@ _branch(
 	...b ?? [],
 ]`);
 	});
+	// Ein Destructuring am Ende ist kein Wert der Datei, also kein export default davor.
 	it('(testVar) = import(§./some-file.jul§)', () => {
-		expectEmit('(testVar) = import(§./some-file.jul§)', 'export default import {testVar} from \'./some-file.js\';\n');
+		const parsed = parseCode('(testVar) = import(§./some-file.jul§)', 'dummy.jul');
+		expect(syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '')).to.equal('import {testVar} from \'./some-file.js\';\n');
 	});
 	it('type-function', () => {
 		expectEmit('Any => []', `let $fn1;

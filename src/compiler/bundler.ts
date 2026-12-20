@@ -4,7 +4,8 @@ import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, ErrorCode } from '../compiler-errors.js';
 import { getForeignImports, getPositionFromTsNode } from '../parser/typescript-parser.js';
 import { basename, dirname, extname, join } from '../path-util.js';
-import { removeRuntimeExports, shakeRuntime } from '../runtime/runtime-shaking.js';
+import { shakeRuntime } from '../runtime/runtime-shaking.js';
+import type { _getLoadFailure, _runTests, _takeCoverageCounters } from '../runtime/test-runtime.js';
 import { getTypeScript } from '../typescript-module.js';
 import { emitToJs, isForeignModule } from './emit-file.js';
 import { SourceMapping } from './emitter.js';
@@ -12,25 +13,49 @@ import { createModuleResolver, ModuleResolver, Platform, ResolverHost } from './
 import { changeExtension, Extension } from '../util.js';
 
 /**
- * Bündelt eine geladene, fehlerfreie Datei samt allem, was sie importiert, in ein Skript bzw.
+ * Bündelt geladene, fehlerfreie Dateien samt allem, was sie importieren, in ein Skript bzw.
  * ES-Modul. Ohne Dateisystem: Gelesen wird über den Host, das Ergebnis schreibt der Aufrufer.
  *
  * Aufbau des Bundles:
  * - node: externe Importe (npm-Pakete, Node-Module) als import am Anfang, das Bundle ist ein
- *   ES-Modul. browser: alles in einer Funktion mit 'use strict', die sofort läuft.
- * - die Runtime, zugeschnitten auf die Namen, die die JUL-Module verwenden, ohne export
+ *   ES-Modul. browser: alles in einer Funktion mit 'use strict', die sofort läuft. Im Testmodus
+ *   immer ein ES-Modul.
+ * - die Runtime, auf Wunsch zugeschnitten auf die Namen, die die JUL-Module verwenden. Im Testmodus
+ *   dahinter die Test-Runtime.
  * - fremde Module (.ts, .js, bei browser auch npm-Pakete) je als Modulfunktion, nach CommonJS
  *   übersetzt. $$require(id) ruft sie beim ersten Zugriff auf und merkt sich ihre Exporte.
  * - JUL-Module (.jul, .json, .yaml) in Importreihenfolge, jedes in einem eigenen Block, der seinen
  *   Wert in var $$m<id> ablegt (siehe EmitOptions.bundle).
+ * - Testmodus: die Exporte für den Lauf (TestBundleExports).
  *
- * Die Reihenfolge ist die Nachordnung der Tiefensuche ab dem Einstieg: Jedes Modul steht nach
- * allem, was es importiert. Ein fremdes Modul, das ein JSON-Modul importiert, läuft erst, wenn ein
- * späterer Block es anfordert, das JSON-Modul steht davor.
+ * Die Reihenfolge ist die Nachordnung der Tiefensuche ab den Einstiegen, in ihrer Reihenfolge: Jedes
+ * Modul steht nach allem, was es importiert. Ein fremdes Modul läuft, wenn ein Block es anfordert, ein
+ * fremder Einstieg an seiner Stelle. Ein fremdes Modul, das ein JSON-Modul importiert, läuft also
+ * erst nach dessen Block.
  */
 
+export interface RuntimeSource {
+	/**
+	 * runtime.bundle.js bzw. test-runtime.bundle.js des Compilers: ohne export und import
+	 * (removeModuleSyntax), ungeschnitten.
+	 */
+	js: string;
+	/**
+	 * Der Pfad von runtime.js bzw. test-runtime.js, auf den sich die Map bezieht.
+	 */
+	filePath: string;
+	/**
+	 * Die Map von runtime.js auf runtime.ts. Ohne sie zeigt die Map des Bundles nicht in die Runtime.
+	 */
+	sourceMap?: RawSourceMap;
+}
+
 export interface BundleOptions {
-	entryFilePath: string;
+	/**
+	 * Die Dateien, die laufen, in dieser Reihenfolge, jede mit allem, was sie importiert. Was schon
+	 * gelaufen ist, läuft nicht noch einmal.
+	 */
+	entryFilePaths: string[];
 	documents: ParsedDocuments;
 	host: ResolverHost;
 	platform: Platform;
@@ -39,25 +64,62 @@ export interface BundleOptions {
 	 */
 	cli: boolean;
 	checkAssertions: boolean;
-	runtime: {
-		/**
-		 * runtime.js des Compilers, ungeschnitten.
-		 */
-		js: string;
-		filePath: string;
-		/**
-		 * Die Map von runtime.js auf runtime.ts. Ohne sie zeigt die Map des Bundles nicht in die Runtime.
-		 */
-		sourceMap?: RawSourceMap;
-	};
+	runtime: RuntimeSource;
+	/**
+	 * Runtime und Test-Runtime auf die Namen zuschneiden, die die Module verwenden (shakeRuntime).
+	 * Braucht TypeScript, das der Playground nur für .ts-Dateien lädt.
+	 */
+	shakeRuntime: boolean;
+	/**
+	 * Testmodus, ohne ihn ein Programm.
+	 */
+	test?: TestBundleOptions;
 	/**
 	 * Der Pfad, unter den der Aufrufer das Bundle schreibt, für file in der Map.
 	 */
 	bundleFilePath: string;
 }
 
+/**
+ * Der Testmodus: Die Einstiege sind Testdateien, das Bundle ist ein ES-Modul mit den Exporten in
+ * TestBundleExports. Ein Fehler beim Laden trifft nur die Einstiege, die das gescheiterte Modul
+ * importieren, wie bei einzeln geladenen ES-Modulen: Jeder Block läuft in try, ein Modul, dessen
+ * Abhängigkeit gescheitert ist, läuft nicht und übernimmt ihren Fehler.
+ */
+export interface TestBundleOptions {
+	runtime: RuntimeSource;
+	/**
+	 * Welche Module mit Zählern für die Coverage emittiert werden.
+	 */
+	isCovered: (filePath: string) => boolean;
+}
+
+/**
+ * Was ein Bundle im Testmodus exportiert. Die Funktionen sind die der Test-Runtime im Bundle, bei
+ * der sich die Tests beim Laden registriert haben.
+ */
+export interface TestBundleExports {
+	_runTests: typeof _runTests;
+	_getLoadFailure: typeof _getLoadFailure;
+	_takeCoverageCounters: typeof _takeCoverageCounters;
+	/**
+	 * Je Einstieg der Fehler beim Laden, undefined, wenn er geladen wurde.
+	 */
+	$$loadFailures: [filePath: string, failure: { error: unknown; } | undefined][];
+}
+
+const testBundleExportNames = ['_runTests', '_getLoadFailure', '_takeCoverageCounters'];
+
 export type BundleResult =
-	| { type: 'bundle'; js: string; sourceMap: RawSourceMap; }
+	| {
+		type: 'bundle';
+		js: string;
+		sourceMap: RawSourceMap;
+		/**
+		 * Im Testmodus je Modul mit Zählern die Ids der gezählten Literale (siehe EmitOptions.coverage).
+		 */
+		coverageIds: Map<string, number[]>;
+	}
 	| { type: 'errors'; errors: BundleError[]; };
 
 /**
@@ -97,7 +159,7 @@ type BundledModule =
 export const shebang = '#!/usr/bin/env -S node --enable-source-maps';
 
 export function bundle(options: BundleOptions): BundleResult {
-	const { entryFilePath, documents, host, platform } = options;
+	const { entryFilePaths, documents, host, platform, test } = options;
 	//#region Module sammeln
 	const resolver = createModuleResolver(host);
 	const modules: BundledModule[] = [];
@@ -145,7 +207,7 @@ export function bundle(options: BundleOptions): BundleResult {
 		}
 		inProgress.delete(filePath);
 	};
-	visit(entryFilePath);
+	entryFilePaths.forEach(visit);
 	if (errors.length) {
 		return { type: 'errors', errors: errors };
 	}
@@ -172,6 +234,8 @@ export function bundle(options: BundleOptions): BundleResult {
 
 	//#region JUL-Module emittieren
 	const usedRuntimeNames = new Set<string>();
+	const usedTestRuntimeNames = new Set<string>(test ? testBundleExportNames : []);
+	const coverageIds = new Map<string, number[]>();
 	const julModules = new Map<string, { js: string; mappings?: SourceMapping[]; sourceCode: string; }>();
 	modules.forEach(module => {
 		if (module.type !== 'jul') {
@@ -179,14 +243,23 @@ export function bundle(options: BundleOptions): BundleResult {
 		}
 		const document = documents[module.filePath]!;
 		const sourceCode = readCode(host, module.filePath);
+		const isCovered = test?.isCovered(module.filePath) ?? false;
 		const emitted = emitToJs(document, sourceCode, '', '', '', documents, {
 			checkAssertions: options.checkAssertions,
+			coverage: isCovered,
 			bundle: {
 				moduleJs: getModuleJs(module.filePath)!,
 				getModuleJs: getModuleJs,
 			},
 		});
 		emitted.runtimeNames.forEach(name => usedRuntimeNames.add(name));
+		if (emitted.testRuntimeNames.length && !test) {
+			throw new Error(`Test runtime used outside of test mode: ${module.filePath}`);
+		}
+		emitted.testRuntimeNames.forEach(name => usedTestRuntimeNames.add(name));
+		if (isCovered) {
+			coverageIds.set(module.filePath, emitted.coverageIds);
+		}
 		julModules.set(module.filePath, { js: emitted.compiled, mappings: emitted.mappings, sourceCode: sourceCode });
 	});
 	//#endregion JUL-Module emittieren
@@ -196,15 +269,18 @@ export function bundle(options: BundleOptions): BundleResult {
 	if (options.cli) {
 		output.append(shebang);
 	}
-	if (platform === 'browser') {
+	const isScript = platform === 'browser' && !test;
+	if (isScript) {
 		output.append('(() => {\n\'use strict\';');
 	}
 	externals.forEach((id, specifier) => {
 		output.append(`import * as $$n${id} from ${JSON.stringify(specifier)};\nconst $$e${id} = $$interop($$n${id});`);
 	});
-	const runtimeJs = removeRuntimeExports(shakeRuntime(options.runtime.js, usedRuntimeNames))
-		.replace(/\/\/# sourceMappingURL=.*$/, '');
+	const { runtimeJs, testRuntimeJs } = prepareRuntimes(options, usedRuntimeNames, usedTestRuntimeNames);
 	output.appendWithSourceMap(runtimeJs, options.runtime.sourceMap, options.runtime.filePath);
+	if (test) {
+		output.appendWithSourceMap(testRuntimeJs!, test.runtime.sourceMap, test.runtime.filePath);
+	}
 	const hasForeignModules = modules.some(module => module.type === 'foreign');
 	if (hasForeignModules) {
 		output.append(moduleSystemJs);
@@ -222,31 +298,85 @@ export function bundle(options: BundleOptions): BundleResult {
 			`\t${JSON.stringify(specifier)}: () => ${getImportTargetJs(target, getModuleJs, externals)},\n`);
 		output.append(`}, {\n${importsJs.join('')}}];`);
 	});
-	modules.forEach(module => {
-		if (module.type !== 'jul') {
+	if (test) {
+		output.append('const $$failures = [];');
+	}
+	const entries = new Set(entryFilePaths);
+	modules.forEach((module, id) => {
+		if (module.type === 'foreign') {
+			if (!entries.has(module.filePath)) {
+				return;
+			}
+			output.append(test
+				? `try {\n\t$$require(${id});\n} catch (error) {\n\t$$failures[${id}] = { error: error };\n}`
+				: `$$require(${id});`);
 			return;
 		}
 		const { js, mappings, sourceCode } = julModules.get(module.filePath)!;
-		output.append('{');
+		if (!test) {
+			output.append('{');
+			output.appendWithMappings(js, mappings ?? [], module.filePath, sourceCode);
+			output.append('}');
+			return;
+		}
+		// Fremde Abhängigkeiten fordert der Block selbst an, ihr Fehler kommt dort über $$require.
+		const dependencyIds = (documents[module.filePath]!.dependencies ?? [])
+			.filter(dependency => !isForeignFile(dependency.fullPath, documents))
+			.map(dependency => moduleIds.get(dependency.fullPath))
+			.filter(dependencyId => dependencyId !== undefined);
+		if (dependencyIds.length) {
+			output.append(`$$failures[${id}] = ${dependencyIds.map(dependencyId => `$$failures[${dependencyId}]`).join(' ?? ')};`);
+		}
+		output.append(`if (!$$failures[${id}]) try {`);
 		output.appendWithMappings(js, mappings ?? [], module.filePath, sourceCode);
-		output.append('}');
+		output.append(`} catch (error) {\n\t$$failures[${id}] = { error: error };\n}`);
 	});
-	// Ein fremder Einstieg läuft erst, wenn ihn jemand anfordert.
-	if (isForeignFile(entryFilePath, documents)) {
-		output.append(`${getModuleJs(entryFilePath)};`);
+	if (test) {
+		const failuresJs = entryFilePaths.map(filePath => `[${JSON.stringify(filePath)}, $$failures[${moduleIds.get(filePath)!}]]`);
+		output.append(`export { ${testBundleExportNames.join(', ')} };\nexport const $$loadFailures = [${failuresJs.join(', ')}];`);
 	}
-	if (platform === 'browser') {
+	if (isScript) {
 		output.append('})();');
 	}
 	//#endregion zusammensetzen
-	return { type: 'bundle', js: output.js(), sourceMap: output.sourceMap() };
+	return { type: 'bundle', js: output.js(), sourceMap: output.sourceMap(), coverageIds: coverageIds };
 }
 
 //#region Code des Bundles
 
 /**
+ * Runtime und Test-Runtime, auf Wunsch zugeschnitten. In einem Durchgang über beide, damit in der
+ * Runtime bleibt, was die Test-Runtime braucht. shakeRuntime erhält die Zeilen, das Ergebnis lässt
+ * sich deshalb an der Zeile wieder trennen.
+ */
+function prepareRuntimes(
+	options: BundleOptions,
+	usedRuntimeNames: Set<string>,
+	usedTestRuntimeNames: Set<string>,
+): { runtimeJs: string; testRuntimeJs?: string; } {
+	const runtimeJs = options.runtime.js;
+	const testRuntimeJs = options.test?.runtime.js;
+	if (!options.shakeRuntime) {
+		return { runtimeJs: runtimeJs, testRuntimeJs: testRuntimeJs };
+	}
+	const combinedJs = testRuntimeJs === undefined
+		? runtimeJs
+		: `${runtimeJs}\n${testRuntimeJs}`;
+	const shakenLines = shakeRuntime(combinedJs, [...usedRuntimeNames, ...usedTestRuntimeNames]).split('\n');
+	const runtimeLineCount = runtimeJs.split('\n').length;
+	return {
+		runtimeJs: shakenLines.slice(0, runtimeLineCount).join('\n'),
+		testRuntimeJs: testRuntimeJs === undefined
+			? undefined
+			: shakenLines.slice(runtimeLineCount).join('\n'),
+	};
+}
+
+/**
  * Die Modulfunktionen und ihr Aufruf. Eine Modulfunktion bekommt wie in Node module, exports und
- * require, require kennt nur die Pfade, die das Modul importiert (zweites Element).
+ * require, require kennt nur die Pfade, die das Modul importiert (zweites Element). Ein Modul, das
+ * beim Laden wirft, wirft bei jedem weiteren Zugriff denselben Fehler, wie ein ES-Modul: Im
+ * Testmodus läuft danach weiter, wer es nicht importiert.
  */
 const moduleSystemJs = `const $$moduleFunctions = [];
 const $$modules = [];
@@ -255,12 +385,21 @@ function $$require(id) {
 	if (!module) {
 		module = $$modules[id] = { exports: {} };
 		const [moduleFunction, imports] = $$moduleFunctions[id];
-		moduleFunction.call(module.exports, module, module.exports, specifier => {
-			if (!Object.hasOwn(imports, specifier)) {
-				throw new Error(\`Cannot find module '\${specifier}'\`);
-			}
-			return imports[specifier]();
-		});
+		try {
+			moduleFunction.call(module.exports, module, module.exports, specifier => {
+				if (!Object.hasOwn(imports, specifier)) {
+					throw new Error(\`Cannot find module '\${specifier}'\`);
+				}
+				return imports[specifier]();
+			});
+		}
+		catch (error) {
+			module.failure = { error: error };
+			throw error;
+		}
+	}
+	if (module.failure) {
+		throw module.failure.error;
 	}
 	return module.exports;
 }`;

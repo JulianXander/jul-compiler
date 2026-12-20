@@ -2319,6 +2319,9 @@ describe('Parser default-Export', () => {
 	it('.jul ohne Definition exportiert den letzten Ausdruck', () => expectHasDefaultExport('log(1)\n5', 'a.jul', true));
 	it('.jul mit Definition exportiert die Definitionen', () => expectHasDefaultExport('log(1)\na = 5', 'a.jul', false));
 	it('leere .jul hat keinen default-Export', () => expectHasDefaultExport('', 'a.jul', false));
+	// Ein Destructuring hat keinen Wert, den die Datei liefern könnte.
+	it('.jul, die mit einem Destructuring endet, hat keinen default-Export', () => expectHasDefaultExport('(a) = import(§./b.jul§)', 'a.jul', false));
+	it('.jul mit Destructuring und Wert danach exportiert den Wert', () => expectHasDefaultExport('(a) = import(§./b.jul§)\na', 'a.jul', true));
 	it('JSON mit {} hat einen default-Export', () => expectHasDefaultExport('{}', 'a.json', true));
 	it('yaml hat einen default-Export', () => expectHasDefaultExport('a: b', 'a.yaml', true));
 });

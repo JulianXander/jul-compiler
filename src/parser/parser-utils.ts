@@ -257,10 +257,12 @@ export function getExportedSymbols(fileSymbols: SymbolTable): SymbolTable {
 
 /**
  * Eine .jul-Datei ohne Definition auf oberster Ebene exportiert ihren letzten Ausdruck als default
- * (value import), sonst ihre Definitionen.
+ * (value import), sonst ihre Definitionen. Ein Destructuring am Ende hat keinen Wert, die Datei
+ * exportiert dann ihre Definitionen, also keine.
  */
 export function julHasDefaultExport(expressions: ParseExpression[] | undefined): boolean {
 	return !!expressions?.length
+		&& expressions.at(-1)!.type !== 'destructuring'
 		&& !expressions.some(expression => expression.type === 'definition');
 }
 

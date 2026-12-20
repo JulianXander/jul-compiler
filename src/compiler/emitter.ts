@@ -327,7 +327,7 @@ export function syntaxTreeToJsWithMappings(
 	filePath: string = '',
 	testRuntimeImportPath: string = '',
 	options: EmitOptions = {},
-): { js: string; mappings: SourceMapping[]; runtimeNames: string[]; coverageIds: number[]; } {
+): { js: string; mappings: SourceMapping[]; runtimeNames: string[]; testRuntimeNames: string[]; coverageIds: number[]; } {
 	const isValueFile = julHasDefaultExport(expressions);
 	useTypeInfo = true;
 	emitSourcePositions = true;
@@ -383,12 +383,16 @@ export function syntaxTreeToJsWithMappings(
 		const runtimeImportJs = bundle
 			? ''
 			: getRuntimeImportJs(runtimeImportPath, runtimeNames);
-		const testRuntimeImportJs = !bundle && (isTestFilePath(filePath) || emitCoverage)
-			? getTestRuntimeImportJs(testRuntimeImportPath, getUsedRuntimeNames(moduleJs, testRuntimeKeys))
-			: '';
+		const testRuntimeNames = isTestFilePath(filePath) || emitCoverage
+			? getUsedRuntimeNames(moduleJs, testRuntimeKeys)
+			: [];
+		const testRuntimeImportJs = bundle
+			? ''
+			: getTestRuntimeImportJs(testRuntimeImportPath, testRuntimeNames);
 		return {
 			...extractSourceMappings(runtimeImportJs + testRuntimeImportJs + moduleJs),
 			runtimeNames: runtimeNames,
+			testRuntimeNames: testRuntimeNames,
 			coverageIds: coverageIds,
 		};
 	}

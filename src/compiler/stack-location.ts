@@ -1,27 +1,52 @@
+import { RawSourceMap, SourceMapConsumer } from 'source-map';
 import type { TestLocation } from '../runtime/test-runtime.js';
-import type { SourceMapping } from './emitter.js';
+import { Extension } from '../util.js';
 
 /**
- * Ein geladenes Modul des Programms: woraus es übersetzt wurde und wie die Positionen zusammenhängen.
+ * Eine Zuordnung der Map eines Bundles, alles 0-basiert.
  */
-export interface LoadedSourceFile {
-	sourceFilePath: string;
-	/** Nach Position im erzeugten JS sortiert, wie der Emitter sie liefert. */
-	mappings: SourceMapping[];
+export interface SourceMapEntry {
+	generatedLine: number;
+	generatedColumn: number;
+	source: string;
+	sourceLine: number;
+	sourceColumn: number;
 }
 
 /**
- * Die erste Stelle im Stack, die in eine Datei des Programms zeigt, umgerechnet auf den Quelltext.
- * Browser wenden Source Maps nicht auf error.stack an, dort stehen die URLs der geladenen Module
- * mit Zeile und Spalte im erzeugten JS. Frames in Modulen, die getFile nicht kennt (Runtime), und
- * Stellen vor der ersten Zuordnung (Importe) werden übergangen.
+ * Die Zuordnungen einer Map, nach Position im erzeugten JS sortiert. Einmal je Bundle, nicht je
+ * Fehler.
+ */
+export function getSourceMapEntries(sourceMap: RawSourceMap): SourceMapEntry[] {
+	const entries: SourceMapEntry[] = [];
+	new SourceMapConsumer(sourceMap).eachMapping(mapping => {
+		// Ein Segment ohne Quelle beendet die vorige Zuordnung.
+		if (mapping.source === null) {
+			return;
+		}
+		entries.push({
+			generatedLine: mapping.generatedLine - 1,
+			generatedColumn: mapping.generatedColumn,
+			source: mapping.source,
+			sourceLine: mapping.originalLine - 1,
+			sourceColumn: mapping.originalColumn,
+		});
+	});
+	return entries;
+}
+
+/**
+ * Die erste Stelle im Stack, die in eine .jul-Datei zeigt, umgerechnet auf den Quelltext.
+ * Browser wenden Source Maps nicht auf error.stack an, dort stehen die URLs der geladenen Bundles
+ * mit Zeile und Spalte im erzeugten JS. Frames, deren Zuordnung in die Runtime oder in fremden
+ * Code zeigt, Frames in unbekannten URLs und Stellen vor der ersten Zuordnung werden übergangen.
  * Versteht die Formate von V8 (`at f (url:3:5)`) und Firefox/Safari (`f@url:3:5`).
  *
- * @param getFile URL eines geladenen Moduls → seine Quelle, undefined bei fremden Modulen
+ * @param getEntries URL eines Bundles → die Zuordnungen seiner Map (getSourceMapEntries)
  */
 export function getSourceLocationFromStack(
 	stack: string,
-	getFile: (url: string) => LoadedSourceFile | undefined,
+	getEntries: (url: string) => SourceMapEntry[] | undefined,
 ): TestLocation | undefined {
 	for (const frame of stack.split('\n')) {
 		const match = /([^\s()@]+):(\d+):(\d+)/.exec(frame);
@@ -29,17 +54,17 @@ export function getSourceLocationFromStack(
 			continue;
 		}
 		const [, url, row, column] = match;
-		const file = getFile(url!);
-		if (!file) {
+		const entries = getEntries(url!);
+		if (!entries) {
 			continue;
 		}
 		// Im Stack 1-basiert, in den Zuordnungen 0-basiert.
-		const mapping = findMapping(file.mappings, Number(row) - 1, Number(column) - 1);
-		if (mapping) {
+		const entry = findEntry(entries, Number(row) - 1, Number(column) - 1);
+		if (entry?.source.endsWith(Extension.jul)) {
 			return {
-				file: file.sourceFilePath,
-				row: mapping.sourceLine + 1,
-				column: mapping.sourceColumn + 1,
+				file: entry.source,
+				row: entry.sourceLine + 1,
+				column: entry.sourceColumn + 1,
 			};
 		}
 	}
@@ -47,16 +72,17 @@ export function getSourceLocationFromStack(
 }
 
 /**
- * Die letzte Zuordnung an oder vor der Stelle im erzeugten JS.
+ * Die letzte Zuordnung an oder vor der Stelle im erzeugten JS, auch auf einer früheren Zeile: Der
+ * Emitter ordnet nicht jede Zeile zu.
  */
-function findMapping(mappings: SourceMapping[], line: number, column: number): SourceMapping | undefined {
-	let found: SourceMapping | undefined;
-	for (const mapping of mappings) {
-		if (mapping.generatedLine > line
-			|| (mapping.generatedLine === line && mapping.generatedColumn > column)) {
+function findEntry(entries: SourceMapEntry[], line: number, column: number): SourceMapEntry | undefined {
+	let found: SourceMapEntry | undefined;
+	for (const entry of entries) {
+		if (entry.generatedLine > line
+			|| (entry.generatedLine === line && entry.generatedColumn > column)) {
 			break;
 		}
-		found = mapping;
+		found = entry;
 	}
 	return found;
 }

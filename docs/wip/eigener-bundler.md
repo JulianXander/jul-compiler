@@ -170,6 +170,39 @@ umgekehrt: Ein JUL-Modul steht im Bundle vor all seinen Importeuren, und ein Zyk
 JUL-Modul kann nur über JUL-Importe entstehen. `.json` und `.yaml` bleiben aus fremdem Code
 importierbar.
 
+### Testlauf
+
+`jul test` und der Playground führen Tests über ein Bundle aus, wie der Build sein Programm. Dann
+läuft im Test derselbe Code wie im Build: fremde Module als CommonJS, dieselbe Auflösung, dieselben
+Bindungen zwischen den Modulen. Verworfen: weiter jedes Modul einzeln laden (`registerHooks` in der
+CLI, Blob-URLs im Playground). Damit Test und Build dasselbe Modul finden und gleich ausführen,
+müsste der Testlauf fremden Code ebenfalls nach CommonJS übersetzen, im Speicher laden und jeden
+Import über den Resolver lenken. Das wären zwei Wege zum Ausführen, die auseinanderlaufen können.
+
+Der Testmodus des Bundlers:
+
+- Mehrere Einstiege, die Testdateien in ihrer Reihenfolge.
+- Die Test-Runtime steht nach der Runtime im Bundle, zugeschnitten auf die Namen, die die Module
+  verwenden. Das Bundle ist immer ein ES-Modul (auch bei `browser`) und exportiert, was der Lauf
+  braucht: `_runTests`, `_getLoadFailure`, `_takeCoverageCounters` und je Einstieg seinen Fehler beim
+  Laden.
+- Ein Fehler beim Laden trifft nur die Testdateien, die das gescheiterte Modul importieren, wie bei
+  einzeln geladenen ES-Modulen: Jeder Block steht in `try`, ein Modul, dessen Abhängigkeit
+  gescheitert ist, läuft nicht und übernimmt ihren Fehler. Ein gescheitertes fremdes Modul wirft bei
+  jedem weiteren `$$require` denselben Fehler.
+- Coverage: Die Module, die gezählt werden, emittiert der Bundler mit Zählern.
+
+Die CLI lädt das Bundle über einen Hook unter einem Pfad im Projektordner, ohne es zu schreiben,
+damit Node die externen Pakete wie beim Build über `node_modules` findet. Der Playground lädt es als
+Blob-URL. Ohne Testdateien bündelt der Playground das Programm, mit allen Dateien als Einstiegen.
+
+Fehlerstellen: Node wendet die Map des Bundles selbst an. Im Browser rechnet
+`getSourceLocationFromStack` die Stelle über die Map des Bundles zurück und nimmt nur Stellen in
+`.jul`-Dateien.
+
+Danach braucht niemand mehr die Ausgabe je Datei (ES-Module mit Importen der Runtime). Der Emitter
+kennt dann nur noch den Bundle-Modus.
+
 ### Source Maps
 
 Die Map des Bundles entsteht in einem Durchgang:
@@ -213,16 +246,19 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 6. **CLI umstellen** (umgesetzt): `compileProject` ruft je Ziel den Bundler statt webpack.
    `chmod` bleibt. In `out` stehen nur noch `bundle.js` und `bundle.js.map`, keine
    Zwischendateien.
-7. **`jul test`:** lädt die Module weiter einzeln über `registerHooks`. Die Hooks lösen fremde
-   Importe mit demselben Resolver (Plattform `node`) auf, damit Test und Build dasselbe Modul finden.
-8. **Playground:** bündelt mit demselben Bundler für `browser`. `link-modules.js` und
-   `es-module-lexer` fallen weg, `getSourceLocationFromStack` wertet die Map des Bundles aus statt
-   der `mappings` je Datei.
-9. **Abhängigkeiten entfernen:** `webpack`, `source-map-loader` (Compiler), `es-module-lexer`
+7. **Testmodus und Playground** (umgesetzt): Testmodus im Bundler (siehe „Testlauf“), mehrere Einstiege.
+   Der Playground bündelt für `browser`, `link-modules.js` und `es-module-lexer` fallen weg,
+   `getSourceLocationFromStack` wertet die Map des Bundles aus statt der `mappings` je Datei.
+8. **`jul test`:** bündelt die Testdateien im Testmodus für `node` und lädt das Bundle über einen
+   Hook. Der Ausgabekonflikt (`util.jul` neben `util.ts`) fällt weg.
+9. **Ausgabe je Datei entfernen:** Der Emitter kennt nur noch den Bundle-Modus, `emitToJs` verliert
+   die Ausgabe für `.ts`/`.js` und die Importe der Runtime. Die Tests des Emitters prüfen die
+   Ausgabe im Bundle-Modus.
+10. **Abhängigkeiten entfernen:** `webpack`, `source-map-loader` (Compiler), `es-module-lexer`
    (Homepage). Die Doku-Stellen, die webpack nennen, anpassen (README, Kommentare in `compiler.ts`,
    [backlog/runtime-linking.md](../backlog/runtime-linking.md), [backlog/source-maps.md](../backlog/source-maps.md)).
    Handbuch: Abschnitt zu `targets` und zur Regel für npm-Pakete je Plattform.
-10. **Messen:** Build-Zeit von yugioh vorher und nachher, `npm run bench-runtime` für den erzeugten
+11. **Messen:** Build-Zeit von yugioh vorher und nachher, `npm run bench-runtime` für den erzeugten
     Code (Scope Hoisting statt webpacks Verkettung kann die Laufzeit verschieben), Bundle-Größe.
     yugioh im Browser und die Benches unter Node laufen lassen, `jul-examples` bauen.
 
@@ -277,3 +313,19 @@ jede Datei unter ihrem Ausgabepfad lädt. Weil die Map der Runtime jetzt bis `ru
 überspringt der Debugger der Extension `**/jul-compiler/src/runtime/**` statt `**/out/runtime.js`,
 und `measure-search.js` in yugioh erkennt die Runtime an `runtime.ts`. Build von yugioh
 (`jul-config.yaml`) 1,51 s statt 2,79 s, alle Beispiele bauen in 0,11 bis 0,17 s.
+
+Schritt 7 umgesetzt: `bundle` nimmt mehrere Einstiege (`entryFilePaths`), ein fremder Einstieg läuft
+an seiner Stelle. Im Testmodus (`BundleOptions.test`) steht die Test-Runtime hinter der Runtime, jeder
+Block läuft in `try` und übernimmt den Fehler einer gescheiterten Abhängigkeit, das Bundle exportiert
+`TestBundleExports`. `$$require` wirft für ein gescheitertes fremdes Modul bei jedem Zugriff denselben
+Fehler. Die Runtime kommt fertig ohne `export` und `import` aus dem Build
+(`scripts/prepare-bundle-runtime.mjs` schreibt `runtime.bundle.js` und `test-runtime.bundle.js`,
+die Map von `runtime.js` gilt weiter). Zugeschnitten wird nur mit `shakeRuntime`, das TypeScript
+braucht: die CLI ja, der Playground nicht, er lädt TypeScript weiter nur für `.ts`/`.js` und bündelt
+die Runtime ungeschnitten wie bisher. Runtime und Test-Runtime werden in einem Durchgang
+zugeschnitten. Der Playground bündelt mit `compile` aus `browser.ts`: mit Testdateien einen
+Testlauf über sie, sonst das Programm aus allen übrigen Dateien. `link-modules.js` ist weg,
+`getSourceLocationFromStack` liest die Map des Bundles (`getSourceMapEntries`) und nimmt nur Stellen
+in `.jul`. `check-browser` führt die beiden Bundles des Compilers aus, den Testlauf über
+`vm.SourceTextModule`. Nebenbei behoben: Eine Datei, die mit einem Destructuring endet, galt als
+Wertdatei, der Emitter erzeugte dafür ungültiges JS.

@@ -5,7 +5,7 @@ type SourceFile = typescript.SourceFile;
 type Statement = typescript.Statement;
 
 /**
- * Das TypeScript-Paket, gesetzt beim Eintritt in shakeRuntime und removeRuntimeExports (siehe
+ * Das TypeScript-Paket, gesetzt beim Eintritt in shakeRuntime und removeModuleSyntax (siehe
  * typescript-module.ts): Der Bundler läuft auch im Browser.
  */
 let ts: typeof typescript;
@@ -131,17 +131,28 @@ function isMemberName(identifier: typescript.Identifier): boolean {
 }
 
 /**
- * runtime.js ohne export, für das Bundle: Dort steht die Runtime vor den Modulen im selben Scope.
- * Ein export vor einer Deklaration wird zu Leerzeichen, ein umbenannter Export
- * (export { a as b }) zur Bindung const b = a. Wie bei shakeRuntime bleiben alle Zeilennummern
- * gleich, die Source Map von runtime.js stimmt weiter.
+ * runtime.js bzw. test-runtime.js ohne export und import, für das Bundle: Dort stehen beide vor den
+ * Modulen im selben Scope. Ein export vor einer Deklaration wird zu Leerzeichen, ein umbenannter
+ * Export (export { a as b }) zur Bindung const b = a, der Import der Runtime in test-runtime.js
+ * entfällt. Wie bei shakeRuntime bleiben alle Zeilennummern gleich, die Source Map stimmt weiter.
  */
-export function removeRuntimeExports(runtimeJs: string): string {
+export function removeModuleSyntax(runtimeJs: string): string {
 	ts = getTypeScript();
 	const sourceFile = parseRuntime(runtimeJs);
 	let result = '';
 	let position = 0;
 	sourceFile.statements.forEach(statement => {
+		if (ts.isImportDeclaration(statement)) {
+			if (!ts.isStringLiteral(statement.moduleSpecifier)
+				|| statement.moduleSpecifier.text !== './runtime.js') {
+				throw new Error(`Unexpected import in runtime: ${statement.getText(sourceFile)}`);
+			}
+			const start = statement.getStart(sourceFile);
+			const end = statement.getEnd();
+			result += runtimeJs.slice(position, start) + runtimeJs.slice(start, end).replace(/[^\n]/g, '');
+			position = end;
+			return;
+		}
 		if (ts.isExportDeclaration(statement)) {
 			if (statement.moduleSpecifier
 				|| !statement.exportClause
