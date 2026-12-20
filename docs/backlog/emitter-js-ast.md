@@ -9,8 +9,8 @@ Der Emitter ([emitter.ts](../../src/compiler/emitter.ts)) setzt heute Strings zu
 aufbauen, den ein eigener Printer am Ende ausgibt. Ohne Abhängigkeit: Baum und Printer decken nur
 den Teil von JS ab, den der Emitter tatsächlich erzeugt.
 
-Für den eigenen Bundler ([../wip/eigener-bundler.md](../wip/eigener-bundler.md)) ist das nicht
-nötig: Den Bundle-Modus mit eindeutigen Namen kann auch der stringbasierte Emitter.
+Für den eigenen Bundler („Eigener Bundler statt webpack“ in [entscheidungen.md](../entscheidungen.md)) war das
+nicht nötig: Den Bundle-Modus mit eindeutigen Namen kann auch der stringbasierte Emitter.
 
 ## Vorteile
 

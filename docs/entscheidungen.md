@@ -10,6 +10,80 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Eigener Bundler statt webpack
+
+- **20.12.2026, angenommen** (umgesetzt, `bundle` in `src/compiler/bundler.ts`, Resolver in
+  `src/compiler/module-resolver.ts`).
+- **Idee:** Der Compiler bündelt selbst, ohne webpack, `source-map-loader` und `es-module-lexer`, mit
+  einem Bundler für CLI, `jul test` und Playground. Er liest nur über den `ProjectHost`, läuft also
+  auch im Browser und ohne IO im Test.
+- **Begründung:** Fast die Hälfte des Builds war webpack, vor allem das Laden von webpack selbst und
+  das Neueinlesen der Maps. Was webpack dafür löst, hat JUL für den eigenen Code schon: Den Modulgraphen
+  kennt `loadFile`, die Runtime schneidet `shakeRuntime` zu, die Zuordnungen für die Map liegen als
+  `SourceMapping` vor.
+- **JUL-Module** (`.jul`, `.json`, `.yaml`) per Scope Hoisting: Runtime auf oberster Ebene, danach jedes
+  Modul in Importreihenfolge in einem Block `{ … }`, der seinen Wert in `var $$m<id>` ablegt. Ein Import
+  wird am Anfang des Blocks einmal gebunden (`const a = $$m3.a`). Die Reihenfolge ist eindeutig, weil
+  Zyklen verboten sind (Eintrag unten). Der Block macht `const`/`let` lokal, nichts wird umbenannt, im
+  Debugger heißen die Namen wie im Quelltext. `$$` erzeugt der Emitter sonst nie. Verworfen: jeden Namen
+  auf oberster Ebene umbenennen wie webpack. Das bräuchte für jede Referenz die Unterscheidung zwischen
+  oberster Ebene und lokal, und die Namen trügen im Debugger Präfixe.
+- **Fremde Module** (`.ts`/`.js`, bei `browser` auch npm-Pakete) je in einer Modulfunktion, die
+  `$$require(id)` beim ersten Zugriff aufruft, wie `__webpack_require__` oder `__commonJS` bei esbuild.
+  Geschrieben wird weiter ESM, CommonJS ist nur die innere Form im Bundle. Umgeschrieben wird mit
+  `transpileModule` (`module: CommonJS`, `esModuleInterop`): ESM-Imports sind live, jede Verwendung von
+  `import { x }` muss zu `a.x` werden, und das braucht eine Scope-Analyse, die TypeScript fertig liefert.
+  Ein CommonJS-Paket passt ohne Umschreibung, Zyklen in fremdem Code gehen wie in Node. Grenzen: `await`
+  auf oberster Ebene (JUL3185) und `import.meta` (JUL3186) sind Fehler, das Bundle ist ganz strict, aus
+  einem fremden Modul fällt nichts Ungenutztes heraus.
+- **npm-Pakete je Plattform:** bei `node` extern, Node lädt sie zur Laufzeit aus `node_modules`. Damit
+  gehen `await` auf oberster Ebene, `__dirname`, dynamisches `require`, optionale Abhängigkeiten und
+  native Addons, und der Build läuft nicht durch `node_modules`. Bei `browser` gebündelt, Node-Module
+  sind ein Fehler (JUL3182). Fremder Code darf keine `.jul`-Datei importieren (JUL3183): JUL ruft fremden
+  Code, nicht umgekehrt. npm-Pakete werden aufgelöst, aber weder geparst noch geprüft, ihre Typen
+  bleiben `Any`.
+- **Der Loader löst fremde Imports schon auf**, mit demselben Resolver und für jede Plattform der Ziele,
+  damit der Editor einen falschen Import sofort zeigt und nicht erst der Build.
+- **Tests über ein Bundle:** `jul test` und der Playground bündeln die Testdateien als Einstiege, damit im
+  Test derselbe Code läuft wie im Build. Verworfen: weiter jedes Modul einzeln laden (Hooks in der CLI,
+  Blob-URLs im Playground). Dafür müsste der Testlauf fremden Code ebenso übersetzen und jeden Import
+  über den Resolver lenken, zwei Wege zum Ausführen, die auseinanderlaufen können. Ein Ladefehler trifft
+  nur die Einstiege, die das gescheiterte Modul importieren. Danach brauchte niemand mehr die Ausgabe je
+  Datei, der Emitter kennt nur noch den Block im Bundle.
+- **Source Map in einem Durchgang:** die `SourceMapping`s der JUL-Module und die Maps von
+  `transpileModule`, je um die Startzeile verschoben, die Runtime zeilengleich über ihre eigene Map bis
+  `runtime.ts`. npm-Pakete ohne Map.
+- **Messung** (yugioh, gegen den letzten Stand mit webpack, `ddf3ab7`, je Prozess mit Start, Median aus
+  7 Läufen abwechselnd): Build `jul-config.yaml` 2,83 s → 1,89 s, `search-bench` 2,62 s → 1,69 s.
+  Beispiele in `jul-examples` je etwa 1,1 s → 0,57 s. Bundle 3,82 → 3,86 MB (+1 %), Map 4,09 → 1,49 MB.
+  Suche (`ab-search.js`, beide Bundles fertig, 16 Runden): +1,8 % (95 %: −1,5 bis +5,1 %), kein
+  Unterschied nachweisbar, `inputs_hash` gleich. `engine-bench`, `bench` und `positions` liefern bis auf
+  die Zeiten dieselbe Ausgabe, die Engine-Zeiten im Median aus 10 Läufen gleich. yugioh und die
+  UI-Beispiele im Browser wie vorher, die Node-Beispiele mit derselben Ausgabe.
+- **webpack bleibt nur** als devDependency für `npm run check-browser` in Compiler und Language Server,
+  das prüft, ob sich der Browser-Einstieg bündeln lässt, wie es die Homepage tut.
+- **Verweise:** `bundler.test.ts`, `module-resolver.test.ts`, Fehlercodes JUL3181 bis JUL3186 in
+  `error-codes.md` der Homepage, Abschnitt „Build“ im Handbuch.
+
+## Ziele in der Config (targets)
+
+- **20.12.2026, angenommen** (umgesetzt, `jul-config-schema.json`, `config.ts`).
+- **Idee:** Die Config beschreibt einen Build (Einstieg, gemeinsame Optionen), `targets` die Ziele, je
+  mit `platform` (`node`, `browser`), `outputFolder` und `cli` (nur `node`). `targets` ist Pflicht, ein Ziel
+  ist eine Liste mit einem Eintrag. Mehrere Einstiege bleiben mehrere Configs.
+- **Begründung:** Ob ein npm-Paket ins Bundle kommt, welche Bedingungen in `exports` gelten und welche
+  Form das Bundle hat, hängt an der Plattform. Ein Projekt kann für beide bauen.
+- **Verworfen: Ziele mit Namen und `--target`** für ein einzelnes Ziel. `jul` baut immer alle Ziele, wer
+  eines allein bauen will, legt eine eigene Config an (`--config`). Ohne Namen gibt es nichts, das
+  eindeutig sein oder zur Option passen muss.
+- **Verworfen: ein einziges Ziel je Config.** Dann prüfte jede Plattform denselben Code erneut, und die
+  Liste lässt Raum für Native Binaries (eigenes Vorhaben, eine Plattform `native` mit eigener Regel für
+  Pakete: Ein Bundle in einer ausführbaren Datei muss eigenständig sein).
+- Geprüft wird einmal, gebündelt je Ziel. Ausgabeordner zweier Ziele dürfen weder gleich sein noch
+  einander enthalten. `jul test` und `jul todo` lassen alle Ausgabeordner aus, `jul test` läuft immer
+  unter Node. Ohne `jul-config.yaml` (Language Server) gibt es kein Ziel, dann prüft der Loader keine
+  Plattform.
+
 ## Runtime im Compiler zuschneiden
 
 - **27.09.2026, angenommen** (umgesetzt, `shakeRuntime` in `src/runtime/runtime-shaking.ts`).
@@ -62,7 +136,7 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Begründung:** Das stille `Any` schwächte die Typen, ohne dass es jemand merkte. Zur Laufzeit
   wirft ein Modul im Zyklus einen `ReferenceError`, wenn es einen importierten Wert auf oberster Ebene
   liest, bevor das andere Modul ihn initialisiert hat. Ohne Zyklen ist die Reihenfolge der Module
-  eindeutig, darauf baut Scope Hoisting im eigenen Bundler ([wip/eigener-bundler.md](wip/eigener-bundler.md)).
+  eindeutig, darauf baut Scope Hoisting im eigenen Bundler (Eintrag „Eigener Bundler statt webpack“ oben).
   Der Playground lehnte Zyklen beim Verknüpfen schon ab. yugioh hatte keinen.
 - **Gemeldet an jedem Import im Zyklus**, nicht nur am schließenden: Welcher Import einen Zyklus
   schließt, hängt von Einstiegsdatei und Ladereihenfolge ab, CLI und Editor meldeten sonst

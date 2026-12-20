@@ -26,12 +26,23 @@
 	-optional jul format [--write] in der cli
 	-nach demselben muster: JUL1104 windows-zeilenende (\r entfernen), JUL1103 leerzeichen-einrückung (fehler trägt expectedIndent, durch tabs ersetzen), imports sortieren (docs/backlog/imports-sortieren.md)
 	-kommentar- und leerzeilen zwischen den folgezeilen einer einzeiligen klammerliste parst der parser nicht wieder her, dort bleibt es bei JUL1110
--multi target compilation paradigm: die Ziele stehen in der Config (targets, Pflicht, platform node/browser), der Sprachteil fehlt noch. Bundling je Plattform: docs/wip/eigener-bundler.md
+-multi target compilation paradigm: die Ziele stehen in der Config (targets, Pflicht, platform node/browser), der Sprachteil fehlt noch
 	-branching über target im jul code, exhaustiveness checks
 	-target spezifische libs, dürfen nur in branches des richtigen targets importiert/benutzt? werden
 	-solange nur ein target, darf die target lib überall importiert und benutzt werden
 	-httpRequest aus corelib rausziehen in node/browser libs
 	-customTypes? z.b. Blob, File in targetlibs
+-eigener bundler (docs/entscheidungen.md, Eigener Bundler statt webpack), offen:
+	-ein importiertes .ts/.js kommt als exports-objekt der modulfunktion, nicht als namensraum eines es-moduls: schlüssel in der reihenfolge der commonjs-übersetzung (testfn2 greeting test2 testfn1 statt sortiert), kein [Module]. mit webpack und bei node extern sortiert. auffällig bei log(import(§./ts-file.ts§)) in jul-examples/core-lib/import, relevant, sobald jul über die schlüssel eines imports iteriert
+	-await auf oberster ebene und import.meta (JUL3185, JUL3186) meldet erst der bundler, der editor zeigt sie nicht. bei lokalem code könnte sie auch der loader melden wie JUL3130
+	-ein externes modul bei node kommt immer über import, auch wenn der code require schreibt. bei einem paket mit getrennten einstiegen für import und require lädt das bundle den für import
+	-nicht im resolver: feld imports (#name), selbstimporte eines pakets über seinen namen, veraltete ordnerangaben in exports. erst, wenn ein echtes paket sie braucht
+	-bundler-eigenheiten, die pakete erwarten (process.env.NODE_ENV, __dirname, importe von css oder bildern): erst, wenn ein echtes paket es braucht
+	-npm-pakete bei browser ohne map: die mitgelieferte map eines pakets auswerten
+	-aus fremden modulen fällt nichts ungenutztes heraus: erst wenn ein paket das bundle sichtbar aufbläht, scope hoisting auch für fremden code (scope-analyse von typescript)
+	-var $$mN = { … } nennt alle definitionen, ein minifier könnte ungenutzte nicht entfernen. heute ohne folgen (kein minifier). falls nötig: der bundler nennt dem emitter nur die namen, die ein anderes modul importiert
+	-native binaries: eigenes vorhaben, eine plattform native in targets (docs/entscheidungen.md, Ziele in der Config)
+	?check-browser ohne webpack: out/browser.js als vm.SourceTextModule im leeren kontext laden, importe über createModuleResolver (browser) auflösen, node-module als fehler, commonjs-pakete (source-map 0.6) in eine modulfunktion. spart webpack als devDependency in compiler und language server, das pinnen (5.114.1) und etwa 10 s in build-all; verliert die größe des minifizierten bündels und fehler, die nur webpack beim bündeln hat
 -assume() ohne argumente meldet keinen fehler
 -crud screen example mit fake rest backend
 	?realtime
