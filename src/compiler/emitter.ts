@@ -71,10 +71,10 @@ let emitCoverage = false;
  */
 let coverageIds: number[] = [];
 /**
- * Zähler für die Labels der Blöcke, in denen eine Listenschleife eine Definition berechnet
- * (inlinedListDefinitionToJs). Je Datei ab 0, damit die Ausgabe nicht von anderen Dateien abhängt.
+ * Zähler für die Labels der Blöcke, in denen eine Listenschleife oder ein branching eine Definition berechnet
+ * (inlinedListDefinitionToJs, branchingDefinitionToJs). Je Datei ab 0, damit die Ausgabe nicht von anderen Dateien abhängt.
  */
-let listLabelCount = 0;
+let blockLabelCount = 0;
 /**
  * Vergebene Namen anonymer Funktionen je Präfix `<Definition>$<Art>`, siehe reserveFunctionName.
  * undefined außerhalb von syntaxTreeToJsWithMappings, also beim constant folding
@@ -295,7 +295,7 @@ export function syntaxTreeToJsWithMappings(
 	hasDefaultExport = options.hasDefaultExport;
 	emitCoverage = !!options.coverage;
 	coverageIds = [];
-	listLabelCount = 0;
+	blockLabelCount = 0;
 	anonymousFunctionCounts = new Map();
 	try {
 		const { js: statementsJs, declarationJs } = withFunctionNameScope(() => expressions.flatMap((expression, index) => {
@@ -848,9 +848,26 @@ function getPathFromImport(importExpression: ParseFunctionCall): string | undefi
 //#endregion import
 
 /**
- * `counterJs` steht als erste Anweisung im Rumpf, siehe coverageCounterJs.
+ * Wie eine Folge von Anweisungen ihr Ergebnis abgibt, wenn nicht per return: der Rumpf eines inline
+ * emittierten Branch-Arms, der nicht Rückgabewert einer Funktion ist (branchingStatementsToJs).
  */
-function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression[], indent: number, tail?: TailContext, counterJs = ''): string {
+interface StatementExit {
+	/**
+	 * Die Folge steht am Ende der umschließenden (Block der Definition, Rumpf der Schleife), danach läuft
+	 * ohnehin nichts mehr: Der Sprung hinaus entfällt.
+	 */
+	readonly final: boolean;
+	/** Die Anweisungen, die resultJs abgeben und, wenn nicht final, die Folge verlassen */
+	readonly toJs: (resultJs: string, indent: number, final: boolean) => string;
+}
+
+/**
+ * `counterJs` steht als erste Anweisung im Rumpf, siehe coverageCounterJs.
+ * Mit `exit` gibt der Rumpf sein Ergebnis darüber ab statt per return, nur ohne `tail`. Eine Listenschleife
+ * als letzter Ausdruck bleibt dann eine IIFE: Ihre Hilfsnamen (`_listValues` …) verdeckten die einer
+ * umschließenden Schleife, und ein continue im Ausgang träfe die innere.
+ */
+function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression[], indent: number, tail?: TailContext, counterJs = '', exit?: StatementExit): string {
 	const delimiter = getRowDelimiterJs(indent);
 	const counterStatements = counterJs ? [counterJs] : [];
 	const js = delimiter + counterStatements.concat(expressions.flatMap((expression, index) => {
@@ -871,8 +888,14 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 			if (expression.type === 'branching') {
 				const dispatch = getInlinableDispatch(checkResult, expression);
 				if (dispatch) {
-					return `${markerJs}${branchingStatementsToJs(checkResult, expression, dispatch, indent, tail)}`;
+					return `${markerJs}${branchingStatementsToJs(checkResult, expression, dispatch, indent, tail, exit)}`;
 				}
+			}
+			if (exit) {
+				if (expression.type === 'definition') {
+					return `${markerJs}${bodyStatementToJs(checkResult, expression, indent)}${delimiter}${exit.toJs(escapeReservedJsVariableName(expression.name.name), indent, exit.final)}`;
+				}
+				return `${markerJs}${exit.toJs(expressionToJs(checkResult, expression, indent), indent, exit.final)}`;
 			}
 			// Listenschleife als Anweisungen statt IIFE, siehe inlinedListCallToJs
 			if (expression.type === 'functionCall'
@@ -882,11 +905,10 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 					return `${markerJs}${statements.join(delimiter)}`;
 				}
 			}
-			const expressionJs = expressionToJs(checkResult, expression, indent);
 			if (expression.type === 'definition') {
-				return `${markerJs}${expressionJs}${delimiter}return ${escapeReservedJsVariableName(expression.name.name)};`;
+				return `${markerJs}${bodyStatementToJs(checkResult, expression, indent)}${delimiter}return ${escapeReservedJsVariableName(expression.name.name)};`;
 			}
-			return `${markerJs}return ${expressionJs}`;
+			return `${markerJs}return ${expressionToJs(checkResult, expression, indent)}`;
 		}
 		return markerJs + bodyStatementToJs(checkResult, expression, indent);
 	})).join(delimiter);
@@ -1296,13 +1318,15 @@ function getInlinableDispatch(checkResult: CheckResult, branching: ParseBranchin
 /**
  * Ein branching mit Dispatch als Folge von if-Blöcken, die branches inline statt als Arrow, der an
  * Ort und Stelle aufgerufen wird: keine Closure je Aufruf, und ein Profil ordnet die Zeit der
- * umgebenden Funktion zu. Nur in Return-Position (jeder Block endet mit return) und auf dem Weg zu
- * einem Selbstaufruf in Tail-Position (dort continue, siehe analyzeTailCalls). Weil jeder Block den
- * Rumpf verlässt, steht der Catch-all ohne else und ohne eigenen Block dahinter. Seine Definitionen
- * teilen sich damit den Scope mit denen davor, das ist sicher, weil JUL keinen Namen verdecken lässt
- * (JUL3203).
+ * umgebenden Funktion zu. In Return-Position (jeder Block endet mit return), auf dem Weg zu einem
+ * Selbstaufruf in Tail-Position (dort continue, siehe analyzeTailCalls) und mit `exit` (siehe unten).
+ * Weil jeder Block die Anweisungsfolge verlässt, steht der Catch-all ohne else und ohne eigenen Block
+ * dahinter. Seine Definitionen teilen sich damit den Scope mit denen davor, das ist sicher, weil JUL
+ * keinen Namen verdecken lässt (JUL3203).
  * Das Hilfsargument trägt die Zeile des branchings im Namen: Mehrere branchings hintereinander auf
  * derselben Ebene deklarierten sonst dasselbe _arg.
+ * `exit` statt return: als Wert einer Definition (branchingDefinitionToJs) und als letzter Ausdruck
+ * des Callbacks einer inline erzeugten Listenschleife (inlinedListStatementsToJs).
  */
 function branchingStatementsToJs(
 	checkResult: CheckResult,
@@ -1310,6 +1334,7 @@ function branchingStatementsToJs(
 	dispatch: BranchDispatch,
 	indent: number,
 	tail: TailContext | undefined,
+	exit?: StatementExit,
 ): string {
 	const argument = (branching.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
 	const isReference = argument.type === 'reference';
@@ -1335,7 +1360,7 @@ function branchingStatementsToJs(
 		const bindsArgument = !!parameterName && parameterName !== argumentJs;
 		if (test.kind === 'always') {
 			// functionBodyToJs beginnt mit einem Zeilenumbruch, auf dieser Ebene steht er schon davor.
-			const bodyJs = functionBodyToJs(checkResult, branch.body, indent, tail, coverageCounterJs(branch)).slice(delimiterJs.length);
+			const bodyJs = functionBodyToJs(checkResult, branch.body, indent, tail, coverageCounterJs(branch), exit).slice(delimiterJs.length);
 			if (bindsArgument) {
 				statementsJs.push(`const ${parameterName} = ${argumentJs};`);
 			}
@@ -1345,9 +1370,14 @@ function branchingStatementsToJs(
 		const bindingJs = bindsArgument
 			? `${getRowDelimiterJs(indent + 1)}const ${parameterName} = ${argumentJs};`
 			: '';
-		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail, coverageCounterJs(branch))}${delimiterJs}}`);
+		// Ein Block muss die Anweisungsfolge verlassen, auch wenn diese selbst am Ende steht.
+		const blockExit = exit && { ...exit, final: false };
+		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail, coverageCounterJs(branch), blockExit)}${delimiterJs}}`);
 	}
-	statementsJs.push(`return _noBranchMatched(${argumentJs});`);
+	const noMatchJs = `_noBranchMatched(${argumentJs})`;
+	statementsJs.push(exit
+		? exit.toJs(noMatchJs, indent, exit.final)
+		: `return ${noMatchJs};`);
 	return statementsJs.join(delimiterJs);
 }
 
@@ -2353,7 +2383,7 @@ function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseEx
 	}
 	// Nummer vorab vergeben: Verschachtelte Definitionen in den Callbacks entstehen beim Erzeugen der Schleife und
 	// brauchen ein anderes Label (gleiches Label im eigenen Block ist ein Syntaxfehler). Lücken schaden nicht.
-	const labelJs = `_list${listLabelCount++}`;
+	const labelJs = `_list${blockLabelCount++}`;
 	const statements = inlinedListStatementsToJs(
 		checkResult,
 		value,
@@ -2369,10 +2399,61 @@ function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseEx
 }
 
 /**
- * Eine Anweisung eines Rumpfs, die nicht dessen Rückgabewert ist. Eine Definition mit Listenschleife ohne IIFE.
+ * Eine Definition `x = y ? …` in einem Rumpf (nicht auf oberster Ebene, die wird exportiert):
+ * ```js
+ * let x;
+ * _branching0: {
+ * 	if (test) {
+ * 		…
+ * 		x = ergebnis;
+ * 		break _branching0;
+ * 	}
+ * 	…Catch-all
+ * 	x = ergebnis;
+ * }
+ * ```
+ * Gleichbedeutend mit der ?:-Kette aus branchDispatchToJs, aber ohne Closure und Aufruf je Arm. Der Block hält
+ * das Hilfsargument und die Definitionen des Catch-all lokal. Ein JUL-Name beginnt mit einem Buchstaben, er
+ * verdeckt also nie einen Hilfsnamen des Emitters (`_argN`, `_listResult` …), auch nicht in den Armen, die
+ * jetzt im selben Scope stehen. undefined, wenn sich das branching nicht inline emittieren lässt.
+ */
+function branchingDefinitionToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string | undefined {
+	if (expression.type !== 'definition'
+		|| expression.name.name === discardName
+		|| expression.value?.type !== 'branching') {
+		return undefined;
+	}
+	const value = expression.value;
+	const nameJs = escapeReservedJsVariableName(expression.name.name);
+	const dispatch = getInlinableDispatch(checkResult, value);
+	if (!dispatch) {
+		return undefined;
+	}
+	// Nummer vorab vergeben, wie in inlinedListDefinitionToJs
+	const labelJs = `_branching${blockLabelCount++}`;
+	const statementsJs = branchingStatementsToJs(checkResult, value, dispatch, indent + 1, undefined, {
+		final: true,
+		toJs: (resultJs, resultIndent, final) => final
+			? `${nameJs} = ${resultJs};`
+			: `${nameJs} = ${resultJs};${getRowDelimiterJs(resultIndent)}break ${labelJs};`,
+	});
+	return `let ${nameJs};${getRowDelimiterJs(indent)}${labelJs}: {${getRowDelimiterJs(indent + 1)}${statementsJs}${getRowDelimiterJs(indent)}}`;
+}
+
+/**
+ * Eine Definition, deren Wert ohne IIFE als Anweisungen entsteht: Listenschleife oder branching.
+ */
+function definitionStatementsToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string | undefined {
+	return inlinedListDefinitionToJs(checkResult, expression, indent)
+		?? branchingDefinitionToJs(checkResult, expression, indent);
+}
+
+/**
+ * Eine Anweisung eines Rumpfs, die nicht dessen Rückgabewert ist. Eine Definition mit Listenschleife oder
+ * branching ohne IIFE.
  */
 function bodyStatementToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string {
-	return inlinedListDefinitionToJs(checkResult, expression, indent)
+	return definitionStatementsToJs(checkResult, expression, indent)
 		?? terminateStatementJs(expressionToJs(checkResult, expression, indent));
 }
 
@@ -2423,9 +2504,24 @@ function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFu
 	const counterJs = coverageCounterJs(callback);
 	const statements = counterJs ? [counterJs] : [];
 	statements.push(...body.slice(0, -1).map(statement => sourcePositionMarkerJs(statement)
-		+ (inlinedListDefinitionToJs(checkResult, statement, bodyIndent) ?? expressionToJs(checkResult, statement, bodyIndent))));
+		+ (definitionStatementsToJs(checkResult, statement, bodyIndent) ?? expressionToJs(checkResult, statement, bodyIndent))));
 	const last = body[body.length - 1]!;
-	statements.push(`${sourcePositionMarkerJs(last)}${inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs, exitJs)}`);
+	// Ein branching als Ergebnis des Callbacks: die Arme als if-Blöcke, jeder mit step und continue
+	const lastDispatch = last.type === 'branching'
+		? getInlinableDispatch(checkResult, last)
+		: undefined;
+	statements.push(sourcePositionMarkerJs(last) + (lastDispatch
+		? branchingStatementsToJs(checkResult, last as ParseBranching, lastDispatch, bodyIndent, undefined, {
+			final: true,
+			toJs: (resultJs, resultIndent, final) => {
+				const resultDelimiterJs = getRowDelimiterJs(resultIndent);
+				const stepJs = inlined.step(resultJs, resultDelimiterJs, exitJs);
+				return final
+					? stepJs
+					: `${stepJs}${resultDelimiterJs}continue;`;
+			},
+		})
+		: inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs, exitJs)));
 	const header = [`const _listValues = ${valuesJs};`];
 	if (inlined.initialValueArgument !== undefined) {
 		const initialValue = values[listOffset + inlined.initialValueArgument]!;

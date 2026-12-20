@@ -713,3 +713,9 @@
 2026-12-19 17:30:04	2377e54+	-	ADV-DEV-56627	yugioh	parse+check	5	23550.05	25227.17	25227.17	nach for-Schleifen statt Index-Adaptern in der Runtime
 2026-12-19 17:30:04	2377e54+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1327.03	1484.60	1484.60	nach for-Schleifen statt Index-Adaptern in der Runtime
 2026-12-19 17:30:04	2377e54+	-	ADV-DEV-56627	yugioh	parse	5	114.11	148.80	148.80	nach for-Schleifen statt Index-Adaptern in der Runtime
+2026-12-20 09:11:54	d8c035f	-	ADV-DEV-56627	yugioh	parse+check	5	21190.88	21557.18	21557.18	vor Branch-Arme als Anweisungen in Definition und Listen-Callback
+2026-12-20 09:11:54	d8c035f	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1296.24	1355.75	1355.75	vor Branch-Arme als Anweisungen in Definition und Listen-Callback
+2026-12-20 09:11:54	d8c035f	-	ADV-DEV-56627	yugioh	parse	5	111.33	124.50	124.50	vor Branch-Arme als Anweisungen in Definition und Listen-Callback
+2026-12-20 09:29:57	d8c035f+	-	ADV-DEV-56627	yugioh	parse+check	5	21369.20	22018.59	22018.59	nach Branch-Arme als Anweisungen in Definition und Listen-Callback
+2026-12-20 09:29:57	d8c035f+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1319.50	1330.86	1330.86	nach Branch-Arme als Anweisungen in Definition und Listen-Callback
+2026-12-20 09:29:57	d8c035f+	-	ADV-DEV-56627	yugioh	parse	5	108.54	111.41	111.41	nach Branch-Arme als Anweisungen in Definition und Listen-Callback

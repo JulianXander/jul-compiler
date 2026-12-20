@@ -129,22 +129,59 @@ ${branches.split('\n').map(line => {
 }
 
 /**
- * Das branching als Wert einer Definition statt in Return-Position, damit der Emitter die ?:-Kette mit
- * den branches als Arrow ausgibt (branchDispatchToJs). Eine Restzeile wird zum Catch-all () => …
+ * Die branches mit Einrückung `indent`, eine Restzeile als Catch-all () => …
+ */
+function getCatchAllBranches(branches: string, indent: string): string {
+	return branches.split('\n').map(line => line.includes(' => ') ? `${indent}${line}` : `${indent}() => ${line}`).join('\n');
+}
+
+/**
+ * Das branching als Argument eines Aufrufs statt in Return-Position, damit der Emitter die ?:-Kette mit
+ * den branches als Arrow ausgibt (branchDispatchToJs).
  */
 function getExpressionCode(type: string, branches: string): string {
 	return `T = ${type}
+g = (v: Any) => v
+f = (x: T) =>
+	g(
+		x ?
+${getCatchAllBranches(branches, '\t\t\t')}
+	)`;
+}
+
+/**
+ * Das branching als Wert einer Definition: if-Blöcke in einem benannten Block (branchingDefinitionToJs).
+ */
+function getDefinitionCode(type: string, branches: string): string {
+	return `T = ${type}
 f = (x: T) =>
 	result = x ?
-${branches.split('\n').map(line => line.includes(' => ') ? `\t\t${line}` : `\t\t() => ${line}`).join('\n')}
+${getCatchAllBranches(branches, '\t\t')}
 	result`;
 }
 
 /**
- * Wie der Emitter das branching ausgibt: statement in Return-Position als if-Blöcke (branchingStatementsToJs),
- * tail als Schleife mit if-Blöcken, expression als ?:-Kette.
+ * Das branching als Ergebnis des Callbacks einer inline erzeugten Listenschleife: if-Blöcke mit step und
+ * continue (inlinedListStatementsToJs).
  */
-type EmitForm = 'statement' | 'tail' | 'expression';
+function getCallbackCode(type: string, branches: string): string {
+	return `T = ${type}
+f = (x: T) =>
+	[1].aggregate(
+		Any
+		[]
+		(accumulator value) =>
+			x ?
+${getCatchAllBranches(branches, '\t\t\t\t')}
+	)`;
+}
+
+/**
+ * Wie der Emitter das branching ausgibt: statement in Return-Position als if-Blöcke (branchingStatementsToJs),
+ * tail als Schleife mit if-Blöcken, expression als ?:-Kette, definition und callback als if-Blöcke mit
+ * Ausgang statt return.
+ */
+type EmitForm = 'statement' | 'tail' | 'expression' | 'definition' | 'callback';
 
 /**
  * Die Werte des Werteraums, die den Argumenttyp erfüllen und für die Dispatch und _branch
@@ -152,11 +189,13 @@ type EmitForm = 'statement' | 'tail' | 'expression';
  * Form emittiert wird und der Werteraum den Typ trifft.
  */
 function getDispatchDifferences(type: string, branches: string, form: EmitForm = 'statement'): string[] {
-	const code = form === 'tail'
-		? getTailCode(type, branches)
-		: form === 'expression'
-			? getExpressionCode(type, branches)
-			: getBranchingCode(type, branches);
+	const code = {
+		statement: getBranchingCode,
+		tail: getTailCode,
+		expression: getExpressionCode,
+		definition: getDefinitionCode,
+		callback: getCallbackCode,
+	}[form](type, branches);
 	const parsed = parseCode(code, 'dummy.jul');
 	const referenceJs = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '');
 	checkTypes(parsed, {});
@@ -165,6 +204,8 @@ function getDispatchDifferences(type: string, branches: string, form: EmitForm =
 	expect(dispatchJs, 'kein Dispatch emittiert').not.to.contain('_branch(');
 	switch (form) {
 		case 'statement':
+		case 'definition':
+		case 'callback':
 			// Die branches stehen inline, kein Arrow wird an Ort und Stelle aufgerufen.
 			expect(dispatchJs, 'branch als IIFE emittiert').not.to.contain('})()');
 			break;
@@ -264,10 +305,26 @@ describe('Differenzprüfung des Branch-Dispatch gegen _branch, Return-Position (
 	}
 });
 
-describe('Differenzprüfung des Branch-Dispatch gegen _branch, Wert einer Definition (?:-Kette)', () => {
+describe('Differenzprüfung des Branch-Dispatch gegen _branch, Argument eines Aufrufs (?:-Kette)', () => {
 	for (const [name, type, branches] of cases) {
 		it(name, () => {
 			expect(getDispatchDifferences(type, branches, 'expression')).to.deep.equal([]);
+		});
+	}
+});
+
+describe('Differenzprüfung des Branch-Dispatch gegen _branch, Wert einer Definition (if-Blöcke im benannten Block)', () => {
+	for (const [name, type, branches] of cases) {
+		it(name, () => {
+			expect(getDispatchDifferences(type, branches, 'definition')).to.deep.equal([]);
+		});
+	}
+});
+
+describe('Differenzprüfung des Branch-Dispatch gegen _branch, Ergebnis eines Listen-Callbacks (if-Blöcke mit continue)', () => {
+	for (const [name, type, branches] of cases) {
+		it(name, () => {
+			expect(getDispatchDifferences(type, branches, 'callback')).to.deep.equal([]);
 		});
 	}
 });

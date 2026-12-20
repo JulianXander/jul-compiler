@@ -387,22 +387,184 @@ describe('Emitter branching mit Typinformation', () => {
 		[[length: 3]] => 1
 	2`);
 	});
-	// Nur in Return-Position werden die branches zu if-Blöcken, als Wert bleibt es ein Ausdruck.
-	it('branching als Wert einer Definition bleibt eine ?:-Kette', () => {
+	// Mitten in einem Ausdruck bleibt es eine ?:-Kette mit den branches als Arrow.
+	it('branching als Argument eines Aufrufs bleibt eine ?:-Kette', () => {
+		expectBranchingEmit(`g = (v: Any) => v
+f = (x: Or([] Text)) =>
+	g(
+		x ?
+			[Empty] => 1
+			() => 2
+	)`, `
+		let f$branch1, f$branch2;
+		return g(x === undefined
+				? (f$branch1 = () => {
+					return 1
+				})()
+				: (f$branch2 = () => {
+					return 2
+				})())`);
+	});
+	// Als Wert einer Definition: if-Blöcke im benannten Block, nur der Catch-all ohne break.
+	it('branching als Wert einer Definition wird zu if-Blöcken im benannten Block', () => {
 		expectBranchingEmit(`f = (x: Or([] Text)) =>
 	y = x ?
 		[Empty] => 1
 		() => 2
 	y`, `
-		let f$branch1, f$branch2;
-		const y = x === undefined
-			? (f$branch1 = () => {
-				return 1
-			})()
-			: (f$branch2 = () => {
-				return 2
-			})();
+		let y;
+		_branching0: {
+			if (x === undefined) {
+				y = 1;
+				break _branching0;
+			}
+			y = 2;
+		}
 		return y`);
+	});
+	// Die Definition ist selbst der letzte Ausdruck und damit der Rückgabewert.
+	it('branching als Wert der letzten Definition eines Rumpfs', () => {
+		expectBranchingEmit(`f = (x: Or([] Text)) =>
+	y = x ?
+		[Empty] => 1
+		() => 2`, `
+		let y;
+		_branching0: {
+			if (x === undefined) {
+				y = 1;
+				break _branching0;
+			}
+			y = 2;
+		}
+		return y;`);
+	});
+	// Der innere Catch-all steht im Block des äußeren branch und muss den benannten Block verlassen,
+	// der äußere Catch-all nicht.
+	it('verschachteltes branching als Wert einer Definition', () => {
+		expectBranchingEmit(`f = (x: Or([] Text) n: Integer) =>
+	y = x ?
+		[Text] =>
+			n ?
+				[0] => 1
+				() => 2
+		() => 3
+	y.add(1)`, `
+		let y;
+		_branching0: {
+			if (x !== undefined) {
+				if (n === 0) {
+					y = 1;
+					break _branching0;
+				}
+				y = 2;
+				break _branching0;
+			}
+			y = 3;
+		}
+		return (y + 1)`);
+	});
+	it('branching mit Hilfsargument als Wert einer Definition', () => {
+		expectBranchingEmit(`g = (y: Or([] Text)) => y
+f = (x: Or([] Text)) =>
+	r = g(x) ?
+		[Text] =>
+			z = 1
+			z
+		() => 2
+	r.add(1)`, `
+		let r;
+		_branching0: {
+			const _arg3 = g(x);
+			if (_arg3 !== undefined) {
+				const z = 1;
+				r = z;
+				break _branching0;
+			}
+			r = 2;
+		}
+		return (r + 1)`);
+	});
+	it('branching als Ergebnis eines aggregate-Callbacks', () => {
+		expectBranchingEmit(`f = (xs: List(Integer)) =>
+	xs.aggregate(
+		Integer
+		0
+		(accumulator value) =>
+			value ?
+				[0] => accumulator
+				() => accumulator.add(value)
+	)`, `
+		const _listValues = xs;
+		let _listAccumulator = 0;
+		if (!_listValues) {
+					return _listAccumulator;
+				}
+		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+					const accumulator = _listAccumulator;
+					const value = _listValues[_listIndex];
+					if (value === 0) {
+						_listAccumulator = accumulator;
+						continue;
+					}
+					_listAccumulator = _addInteger(accumulator, value);
+				}
+		return _listAccumulator;`);
+	});
+	// exists verlässt die Schleife im step selbst, das continue folgt nur im Block.
+	it('branching als Ergebnis eines exists-Callbacks', () => {
+		expectBranchingEmit(`f = (xs: List(Or([] Text))) =>
+	xs.exists(
+		(value) =>
+			value ?
+				[Empty] => false
+				() => true
+	)`, `
+		const _listValues = xs;
+		if (!_listValues) {
+					return false;
+				}
+		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+					const value = _listValues[_listIndex];
+					if (value === undefined) {
+						if (false) {
+							return true;
+						}
+						continue;
+					}
+					if (true) {
+						return true;
+					}
+				}
+		return false;`);
+	});
+	it('branching als Ergebnis eines filterMap-Callbacks', () => {
+		expectBranchingEmit(`f = (xs: List(Integer)) =>
+	xs.filterMap(
+		(value) =>
+			value ?
+				[0] => []
+				() => value
+	)`, `
+		const _listValues = xs;
+		if (!_listValues) {
+					return undefined;
+				}
+		const _listResult = [];
+		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+					const value = _listValues[_listIndex];
+					if (value === 0) {
+						const _listMapped = undefined;
+						if (_listMapped !== undefined) {
+							_listResult.push(_listMapped);
+						}
+						continue;
+					}
+					const _listMapped = value;
+					if (_listMapped !== undefined) {
+						_listResult.push(_listMapped);
+					}
+				}
+		return _listResult.length ? _listResult : undefined;`);
 	});
 	// jul-examples aggregate.jul: Ein berechneter Wert als Kopf heißt "gleich diesem Wert". Sein Typ
 	// (hier GreaterInteger(1)) beschreibt nur, welche Werte er haben kann, ein Test darauf wäre falsch.
@@ -2489,12 +2651,15 @@ f = () =>
 	it('das Arrow um das Argument einer ?-Kette deklariert die Namen seiner branches selbst', () => {
 		expectNamedBody(`g = (y: Or([] Text)) => y
 f = (x: Or([] Text)) =>
-	r = g(x) ?
-		[Text] => 1
-		() => 2
+	r = add(
+		g(x) ?
+			[Text] => 1
+			() => 2
+		0
+	)
 	r.add(1)`, `
 		let f$branching1;
-		const r = (f$branching1 = (_arg) => {
+		const r = (((f$branching1 = (_arg) => {
 				let f$branch1, f$branch2;
 				return _arg !== undefined
 				? (f$branch1 = () => {
@@ -2503,8 +2668,8 @@ f = (x: Or([] Text)) =>
 				: (f$branch2 = () => {
 					return 2
 				})();
-			})(g(x));
-		return (r + 1)`);
+			})(g(x))) + 0);
+		return _addInteger(r, 1)`);
 	});
 	// Das Präfix-Argument wird vor der IIFE emittiert, läuft aber in ihr. Läge die Deklaration außen, finge
 	// die IIFE die Variable ein.

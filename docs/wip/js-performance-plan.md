@@ -15,6 +15,7 @@ möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax, gemessen 
 | `flatten` und `_combineObject` als Schleifen statt `flatMap`, `filter`, `concat` und `Object.assign` mit Spread | −10,7 % |
 | Listenschleife als Rückgabewert einer Funktion als Anweisungen statt IIFE (`inlinedListStatementsToJs`, erster Teil von Punkt 1) | Suche −6,8 % |
 | Listenschleife als Definition in einem Rumpf im benannten Block statt IIFE (`inlinedListDefinitionToJs`, zweiter Teil von Punkt 1) | Suche −6,0 % |
+| Branch-Arme als Anweisungen statt IIFE auch als Wert einer Definition und als Ergebnis eines Listen-Callbacks (`branchingDefinitionToJs`, `StatementExit`, dritter Teil von Punkt 1) | Suche −8,5 %, `games` −11,1 % |
 | Stabile Objektformen: geschlossene Records, jedes Feld ohne `?` steht im Literal, nur `b?: X` darf fehlen (Migration mit `scripts/migrate-optional-fields.mjs`). Gewonnen hat die Migration selbst, weil `GameCard` und `GameState` immer alle Felder haben. Sortieren der Schlüssel und Ausschreiben der Spreads im Emitter brachten nichts (siehe „Gemessen, kein Gewinn“) | etwa −15 % (166 bis 175 s auf 144 bis 146 s) |
 | Integer als `number` im sicheren Bereich, sonst `bigint` ([integer-darstellung.md](../integer-darstellung.md), 08.11.2026) | Partie Greedy gegen Greedy −16,9 % |
 
@@ -35,6 +36,13 @@ möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax, gemessen 
 - **yugioh-Suche** (`ab-search.js --base-bundle`, Bundles vom vorigen und neuen Compiler auf demselben Stand): Suite −6,0 % (95 %: −8,9 bis −3,6, 12 Runden), Menge `games` −5,2 % (−6,6 bis −2,8). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün. Vorher Labor am Bundle (acorn): −8,0 % (−12,8 bis −2,8).
 - **Fixture `list-search/removeIfPresent`** (neu, Muster von `removeElements`): abwechselnd gemessen kein Unterschied (alt 152/153/185, neu 171/147/154 ms). Siehe Grenzen der Fixtures.
 - **Fixture `board-update/removeCards`** (neu, `removeBoardCards` nachgebildet: zwei Boards, je fünf Zonen über dieselbe Hilfsfunktion mit `hasRemoved`-Definition): abwechselnd gemessen alt 272/272/274, neu 223/223/233 ms, etwa −18 %. In den mit `--save` protokollierten Zeilen („Nachtrag vorher/nachher“) 308 auf 222 ms, darin auch Drift zwischen den Läufen.
+
+**Branch-Arme als Anweisungen in Definition und Listen-Callback** (20.12.2026):
+- **Was:** `branchingStatementsToJs` gibt sein Ergebnis über einen `StatementExit` ab statt per `return`. Als Wert einer Definition in einem Rumpf (auch der letzten) wird daraus `let x; _branchingN: { if (…) { …; x = r; break _branchingN; } …; x = r; }`, als letzter Ausdruck des Callbacks einer inline erzeugten Listenschleife je Arm `step(r); continue;`. Am letzten Weg entfällt der Sprung. Eine Listenschleife als Ergebnis eines solchen Arms bleibt eine IIFE (ihr `continue` und ihre Hilfsnamen kämen der äußeren Schleife in die Quere). JUL-Namen beginnen mit einem Buchstaben, sie verdecken also keine Hilfsnamen.
+- **Umfang im yugioh-Such-Bundle:** ?:-Ketten mit Branch-IIFE 494 → 83 (301 Definitionen, davon 11 als letzter Ausdruck, und 110 Callback-Ergebnisse). Übrig sind Ketten mitten in Ausdrücken (Record-Feld, Argument, Listenelement, Operand) und 2 Definitionen auf oberster Ebene.
+- **yugioh-Suche** (`ab-search.js --base-bundle`, Bundles vom vorigen und neuen Compiler auf demselben Stand, 12 Runden): Suite −8,5 % (95 %: −10,0 bis −6,8), Menge `games` −11,1 % (−11,7 bis −10,6). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün.
+- **Fixtures:** unverändert. Ihre branchings stehen in Return-Position, siehe Grenzen der Fixtures.
+- **Absicherung:** Die Differenzprüfung gegen `_branch` (`branch-dispatch-difference.test.ts`) läuft jetzt auch für die Definition und das Callback-Ergebnis, die Form „Ausdruck“ steht dafür als Argument eines Aufrufs.
 
 **Gemessen, kein Gewinn:**
 - `equal`, `not` und `getElement` direkt ausschreiben: V8 inlinet die Wrapper selbst.
@@ -81,7 +89,8 @@ abwechselnden Läufen nachweisen.
    - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](../entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
    - **Erster und zweiter Teil erledigt (12.12.2026):** Listenschleifen als Rückgabewert (Suche −6,8 %) und als Definition (−6,0 %), siehe Erledigt. Die Schätzung „1 bis 3 %“ war für Listenschleifen zu niedrig.
    - **Offen, Listenschleifen mitten in Ausdrücken** (Zählung im yugioh-Such-Bundle nach dem zweiten Teil): 113 als Argument eines Aufrufs (`x.filter(…).length()`), 17 als Feld eines Records, 11 als Operand, 8 unter `!`, 16 als Liste einer weiteren Schleife (Kette), alle unbedingt ausgewertet; 40 bedingt (in `?:`, `&&`, `||`). Unbedingte ließen sich vor die Anweisung ziehen (`let _listN; _listN: {…}`, dann `f(_listN)`): Dafür braucht der Emitter einen Sammelpunkt für vorgezogene Anweisungen je Anweisung, und das Vorziehen ändert die Reihenfolge gegenüber Argumenten links davon (sichtbar nur bei Seiteneffekten wie `log`, `nowMs`). Bedingte bleiben IIFEs. Erst Labor am Bundle.
-   - **Offen, Branch-Arme in Ausdrucksposition** (`c ? (() => { return x })() : …`): wie oben beschrieben.
+   - **Dritter Teil erledigt (20.12.2026):** Branch-Arme als Wert einer Definition und als Ergebnis eines Listen-Callbacks (Suche −8,5 %), siehe Erledigt.
+   - **Offen, Branch-Arme mitten in Ausdrücken** (`c ? (() => { return x })() : …`, im yugioh-Such-Bundle noch 81 Ketten in Rümpfen: 43 als Record-Feld, 18 als Listenelement, 11 als Argument, 9 als Operand von `&&`/`||`). Besteht ein Arm nur aus einem Ausdruck, kann dieser direkt in die `?:`-Kette. Sonst wie bei den Listenschleifen vorziehen.
    - Fixture: `branching`.
 2. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.
