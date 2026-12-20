@@ -16,7 +16,7 @@ nötig: Den Bundle-Modus mit eindeutigen Namen kann auch der stringbasierte Emit
 
 - **Source Maps auf Ausdrucksebene ohne Marker.** Jeder Knoten trägt seine Quellposition, der Printer
   schreibt die Zuordnung beim Ausgeben. Die Markerzeichen `\u0001…\u0002` und ihr Escapen in
-  String-Literalen entfallen (siehe [source-maps.md](source-maps.md)).
+  String-Literalen entfallen (siehe „Source Maps auf Statement-Ebene über Marker“ in [entscheidungen.md](../entscheidungen.md)).
 - **Klammern und Vorrang** setzt der Printer. Heute muss jede Stelle des Emitters selbst daran denken.
 - **Optimierungen nach dem Emittieren:** Inlining, toten Code in JUL-Code entfernen, Constant Folding
   auf JS-Ebene, Umbenennen beim Scope Hoisting auf Bindungen statt auf Text.

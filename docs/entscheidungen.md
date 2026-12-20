@@ -10,6 +10,49 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Runtime im Compiler zuschneiden
+
+- **27.09.2026, angenommen** (umgesetzt, `shakeRuntime` in `src/runtime/runtime-shaking.ts`).
+- **Idee:** Ins Bundle kommt nur der Teil der Runtime, den das Programm erreicht. Der Compiler
+  entscheidet das selbst, statt es dem Tree-Shaking eines fremden Bundlers zu überlassen.
+- **Umsetzung:** `shakeRuntime` zerlegt `runtime.js` mit dem TS-Parser in Deklarationen und behält
+  die, die von den Runtime-Namen der Module aus erreichbar sind (`getUsedRuntimeNames` je Modul).
+  Erreichbarkeit geht nach Namen, das schätzt nach oben ab. Eine weggelassene Deklaration wird durch
+  ihre Zeilenumbrüche ersetzt, die Map der Runtime gilt weiter.
+- **Voraussetzung:** Die Runtime hat beim Laden keine Seiteneffekte, jeder Aufruf auf oberster Ebene
+  ist `/*#__PURE__*/` markiert (`npm run check-runtime-purity`). Verworfen: die nachgestellten Aufrufe
+  (`_createFunction(map, …)`) per Konvention der Definition zuschlagen, deren Namen sie als erstes
+  Argument haben. Das wäre dieselbe Disziplin in anderer Form.
+- **Anders als zuerst gedacht** ohne einen beim Build des Compilers vorberechneten Graphen der
+  Deklarationen: Zerlegt wird bei jedem Bündeln.
+- **Grenze:** Eingebettetes JS, das auf Runtime-Namen zugreift, sieht das Zuschneiden nicht. Heute steht
+  `native` nur in `core-lib.jul` und wird nie emittiert, `runJs` ist ein indirektes `eval` im
+  globalen Scope.
+- **Weiter offen:** Runtime in Module aufteilen oder als Paket referenzieren
+  ([backlog/runtime-linking.md](backlog/runtime-linking.md)).
+
+## Source Maps auf Statement-Ebene über Marker
+
+- **26.09.2026, angenommen** (umgesetzt, seit dem eigenen Bundler aus den Zuordnungen aller Module in
+  einem Durchgang).
+- **Idee:** Stacktraces und Breakpoints zeigen auf die `.jul`-Stelle statt auf das erzeugte JS, wie bei
+  fast allen Sprachen, die nach JS kompilieren.
+- **Mapping auf Statement-Ebene:** jeder Ausdruck auf oberster Ebene und in einem Funktionsrumpf, auf
+  seinen Anfang. Das reicht für die richtige Zeile im Stacktrace und Breakpoints pro Zeile. Ausdrucksebene
+  ist eine spätere Stufe ([backlog/source-maps.md](backlog/source-maps.md)).
+- **Marker im erzeugten String, verworfen: `SourceNode`.** Der Emitter setzt Strings zusammen. Mit
+  `SourceNode` müsste jede Funktion des Emitters statt eines Strings einen Knoten liefern, damit eine
+  Position durch alle umgebenden Strings getragen wird. Stattdessen schreibt der Emitter an jeden
+  Statement-Anfang einen Marker `\u0001<row>:<column>\u0002`, ein Durchlauf über den fertigen String
+  entfernt die Marker und liefert die Zuordnungen (`extractSourceMappings`). Die Steuerzeichen kommen
+  in gültigem JS nur in String-Literalen vor, und dort escapt der Emitter sie.
+- **Im Build eine `.map`-Datei neben dem Bundle, im Testlauf inline**, weil der Testlauf nichts schreibt.
+  Für Stacktraces im Build braucht Node `--enable-source-maps`, bei `cli: true` steht es im Shebang
+  (`#!/usr/bin/env -S node --enable-source-maps`).
+- **Debuggen über das JavaScript Debug Terminal von VSCode**, verworfen: eigene Launch-Konfiguration oder
+  eigener Debug-Adapter. Das Terminal hängt sich an jeden Node-Prozess, der darin startet, auch an
+  `jul test --name …`. Die Extension meldet `.jul` für Breakpoints an.
+
 ## Zyklische Imports verboten
 
 - **20.12.2026, angenommen** (umgesetzt).
@@ -71,7 +114,7 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
 - **Bekannte Lücken:** Ist bei benannten Argumenten (`((_arg0, …) => f(…))(…)`) die aufgerufene Funktion
   selbst ein Literal, steht ihre Zuweisung im Arrow, die Deklaration außen: korrekt, nur eingefangen
   (Kontext statt Register), selten, nicht gemessen. Hilfs-Arrows ohne JUL-Code (`(_v) => …` in
-  `assume`) und webpack-Modulfunktionen bleiben ohne Namen.
+  `assume`) und die Modulfunktionen fremder Module im Bundle bleiben ohne Namen.
 - **Verweise:** `reserveFunctionName` und `withFunctionNameScope` in `emitter.ts`, Tests im Abschnitt
   „Namen anonymer Funktionen“ in `emitter.test.ts`, yugioh `docs/jul-findings.md` Finding 93.
 

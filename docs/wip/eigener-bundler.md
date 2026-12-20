@@ -258,7 +258,7 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 9. **Ausgabe je Datei entfernen** (umgesetzt): Der Emitter kennt nur noch den Bundle-Modus, `emitToJs` verliert
    die Ausgabe für `.ts`/`.js` und die Importe der Runtime. Die Tests des Emitters prüfen die
    Ausgabe im Bundle-Modus.
-10. **Abhängigkeiten entfernen:** `webpack`, `source-map-loader` (Compiler), `es-module-lexer`
+10. **Abhängigkeiten entfernen** (umgesetzt): `webpack`, `source-map-loader` (Compiler), `es-module-lexer`
    (Homepage). Die Doku-Stellen, die webpack nennen, anpassen (README, Kommentare in `compiler.ts`,
    [backlog/runtime-linking.md](../backlog/runtime-linking.md), [backlog/source-maps.md](../backlog/source-maps.md)).
    Handbuch: Abschnitt zu `targets` und zur Regel für npm-Pakete je Plattform.
@@ -355,3 +355,13 @@ Tests des Emitters erwarten den Block (`var $$m0 = …` statt `export`), Tests, 
 liefern `$$m0` statt Importe und Exporte herauszuschneiden. `bench-runtime` importiert die Runtime
 vor den Block des Fixtures. yugioh: `bundle.js` und Map byteweise gleich wie vorher, 697 Tests und
 Coverage gleich, `bench-runtime` ohne Unterschied.
+
+Schritt 10 umgesetzt: `source-map-loader` ist weg, `webpack` nur noch devDependency für `check-browser`, das
+prüft, ob der webpack der Homepage den Compiler bündeln kann. Das installierte CLI zieht webpack nicht
+mehr. `es-module-lexer` ist aus der Homepage entfernt. webpack 5.114.1 bricht `check-browser` (das
+externe `import('typescript')` wird zu `()`), deshalb bleibt es auf 5.110.3, siehe TODO.
+`backlog/source-maps.md` war ein umgesetzter Plan: Die Entscheidungen stehen jetzt in
+`entscheidungen.md`, im Backlog nur die späteren Stufen. Ebenso `backlog/runtime-linking.md`: Den
+eigenen Linker (Ansatz C) gibt es als `shakeRuntime` schon, er steht als Entscheidung in
+`entscheidungen.md`, im Backlog bleiben Module und Paket. Handbuch: Abschnitt „Build“ sagt, was ins
+Bundle kommt und wie `node` und `browser` npm-Pakete behandeln.

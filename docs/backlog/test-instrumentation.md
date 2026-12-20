@@ -18,7 +18,7 @@ man nicht.
 Den häufigsten Anlass für einen Debugger (welcher Zwischenwert in dieser Berechnung ist falsch?)
 kann der Reporter selbst beantworten, ohne Klicken und ohne Werkzeugwechsel. Vorbilder: power-assert
 (JS), Power Assertions in Groovy/Spock, `assert` in Elixir. Breakpoints ersetzt das nicht, sie
-bleiben der Rückfall, wenn die angezeigten Werte nicht reichen ([source-maps.md](source-maps.md)).
+bleiben der Rückfall, wenn die angezeigten Werte nicht reichen ([entscheidungen.md](../entscheidungen.md), „Source Maps auf Statement-Ebene über Marker“).
 
 ## Idee
 

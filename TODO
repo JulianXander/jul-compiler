@@ -8,7 +8,7 @@
 	-playground im browser: kein lauf, die fehler stehen über der ausgabe, "tests ausführen" ist gesperrt
 -Importe in fremdem Code (JUL3181-3184) von Hand ausprobieren:
 	-language server: in einer .ts unter einer jul-config.yaml mit targets browser `import 'fs'` und einen fehlenden Pfad tippen, die Fehler müssen sofort kommen; eine .ts ohne jul-config.yaml meldet nichts. Nach Änderung der targets gilt die neue Plattform erst nach erneutem Parsen der .ts (Auflösung je Parse)
-	-yugioh und ui-Beispiele im Browser öffnen: Bundles kommen seit den targets mit webpack target 'web' statt 'node'
+	-yugioh und ui-Beispiele im Browser öffnen: Bundles kommen seit den targets für browser (eigener Bundler, IIFE, npm-Pakete gebündelt)
 -Playground über den Bundler von Hand im Browser ausprobieren: Import-Beispiel (ts-file.ts, js-file.js), Tests mit scheiterndem assert (Marker an der Stelle) und mit Ladefehler, Programm mit Laufzeitfehler, Größe und Dauer je Prüfung (Runtime ungeschnitten im Bundle)
 -immer emittieren: Playground im Browser mit fehlerhaftem Code ausprobieren. Gerät halbfertiger Code beim Tippen in eine Endlosschleife, startet der Lauf bei jeder Änderung neu und endet nach 3 s (wartet er auf Ereignisse, nach 10 s), reicht das?
 -homepage:
@@ -97,13 +97,13 @@
 	-zugriff auf eine union (u/name) hängt an allen zweigen, rename einer deklaration kann den
 	 anderen zweig brechen, siehe risiken im dokument
 	-möglicher ausbau: eindeutige literale über den datenfluss verknüpfen (frage 3)
+-webpack 5.114.1 macht in check-browser aus dem externen import('typescript') ein leeres `()`, das bündel ist dann ungültiges JS (5.110.3 und 5.112.2 gehen). check-browser bleibt deshalb auf 5.110.3; vor einem update prüfen, ob es ein fehler von webpack ist (issue?) oder an externalsType 'import' liegt
 -debug experience vebessern
-	-source maps und breakpoints (docs/source-maps.md): umgesetzt, offen
+	-source maps und breakpoints: umgesetzt, offen
 		-breakpoints und skipFiles im vscode-debug-terminal von hand prüfen
 		-shebang mit env -S unter den windows-shims von npm i -g prüfen
-		-optionale spätere stufen im dokument (stream-inspektor/time travel, mapping auf
+		-spätere stufen in docs/backlog/source-maps.md (stream-inspektor/time travel, mapping auf
 		 ausdrucksebene, werte in jul-schreibweise im debugger)
-	?intermediate js files direkt mit node ausführbar
 ?was tun mit typeGuard bei destructuring import
 ?shared code? libraries?
 ?branch verengung über feldpfade: was gilt für felder auf einem stream
@@ -323,22 +323,14 @@
 	?check selbst: game-logic.jul braucht allein 140 ms - profiling im checker, vgl. cache für
 	 resolvePlaceholders
 	-vor und nach jedem schritt npm run bench -- --save
--bundling: target und cli aus der package.json des projekts ableiten statt eigener felder in jul-config
-	-target: webpack mit target 'browserslist' (liest "browserslist" aus der package.json, z.b.
-	 ["node >= 22"] oder browser-versionen), rückfall node wie heute. heute fest target 'node', yugioh
-	 läuft im browser nur, weil kein node-builtin importiert wird. nötig spätestens mit code-splitting:
-	 target node lädt chunks per require, das bricht im browser
-	-cli: aus "bin" ableiten, wenn es aufs bundle zeigt, dann cli aus jul-config-schema entfernen
-	-tradeoffs: ohne package.json (yugioh) greift der rückfall; ein browserslist-feld für andere tools
-	 (css) ändert auch den jul-build; keine schema-hilfe wie bei jul-config
+-bundling: cli aus "bin" der package.json des projekts ableiten, wenn es aufs bundle zeigt, dann cli aus den targets im jul-config-schema entfernen. tradeoff: ohne package.json (yugioh) kein cli; keine schema-hilfe wie bei jul-config
 	-große json-importe vom code trennen (eigener chunk), card-data.json ist 84 % des yugioh-bundles und
 	 jede codeänderung invalidiert den browser-cache für die ganzen 2 mb
-	?minify als opt-in: ungenutzte runtime entfernt seit dem runtime-tree-shaking
-	 (docs/runtime-tree-shaking.md) schon der compiler, minify brächte nur noch größe. kostet auf
+	?minify als opt-in: ungenutzte runtime entfernt schon der compiler (shakeRuntime), minify brächte nur noch größe. kostet auf
 	 yugioh rund 0,9 s build-dauer (gemessen mit terser ohne mangle), kompakte ausgabe -20 % roh,
 	 -8 % gzip. mit mangle bräuchte der stacktrace die names der source map, terser ordnet sie aber
 	 node-seitig dem falschen frame zu (dort beschrieben)
-	?weitergehend (eigener linker, runtime in module aufteilen, runtime als paket):
+	?weitergehend (runtime in module aufteilen, runtime als paket):
 	 docs/backlog/runtime-linking.md
 -json-import verliert \r: emitter schreibt texte als template-literal mit echtem zeilenumbruch, js
 	normalisiert crlf darin zu lf. import von card-data.json (yugioh, karte 295517) liefert dadurch
