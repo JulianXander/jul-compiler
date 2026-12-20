@@ -719,3 +719,6 @@
 2026-12-20 09:29:57	d8c035f+	-	ADV-DEV-56627	yugioh	parse+check	5	21369.20	22018.59	22018.59	nach Branch-Arme als Anweisungen in Definition und Listen-Callback
 2026-12-20 09:29:57	d8c035f+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1319.50	1330.86	1330.86	nach Branch-Arme als Anweisungen in Definition und Listen-Callback
 2026-12-20 09:29:57	d8c035f+	-	ADV-DEV-56627	yugioh	parse	5	108.54	111.41	111.41	nach Branch-Arme als Anweisungen in Definition und Listen-Callback
+2026-12-20 10:17:28	d781993+	-	ADV-DEV-56627	yugioh	parse+check	5	22537.59	24327.44	24327.44	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
+2026-12-20 10:17:28	d781993+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1318.38	1356.23	1356.23	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
+2026-12-20 10:17:28	d781993+	-	ADV-DEV-56627	yugioh	parse	5	110.16	125.63	125.63	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife

@@ -497,17 +497,17 @@ f = (x: Or([] Text)) =>
 		const _listValues = xs;
 		let _listAccumulator = 0;
 		if (!_listValues) {
-					return _listAccumulator;
-				}
+			return _listAccumulator;
+		}
 		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
-					const accumulator = _listAccumulator;
-					const value = _listValues[_listIndex];
-					if (value === 0) {
-						_listAccumulator = accumulator;
-						continue;
-					}
-					_listAccumulator = _addInteger(accumulator, value);
-				}
+			const accumulator = _listAccumulator;
+			const value = _listValues[_listIndex];
+			if (value === 0) {
+				_listAccumulator = accumulator;
+				continue;
+			}
+			_listAccumulator = _addInteger(accumulator, value);
+		}
 		return _listAccumulator;`);
 	});
 	// exists verlässt die Schleife im step selbst, das continue folgt nur im Block.
@@ -521,20 +521,20 @@ f = (x: Or([] Text)) =>
 	)`, `
 		const _listValues = xs;
 		if (!_listValues) {
-					return false;
-				}
+			return false;
+		}
 		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
-					const value = _listValues[_listIndex];
-					if (value === undefined) {
-						if (false) {
-							return true;
-						}
-						continue;
-					}
-					if (true) {
-						return true;
-					}
+			const value = _listValues[_listIndex];
+			if (value === undefined) {
+				if (false) {
+					return true;
 				}
+				continue;
+			}
+			if (true) {
+				return true;
+			}
+		}
 		return false;`);
 	});
 	it('branching als Ergebnis eines filterMap-Callbacks', () => {
@@ -547,23 +547,23 @@ f = (x: Or([] Text)) =>
 	)`, `
 		const _listValues = xs;
 		if (!_listValues) {
-					return undefined;
-				}
+			return undefined;
+		}
 		const _listResult = [];
 		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
-					const value = _listValues[_listIndex];
-					if (value === 0) {
-						const _listMapped = undefined;
-						if (_listMapped !== undefined) {
-							_listResult.push(_listMapped);
-						}
-						continue;
-					}
-					const _listMapped = value;
-					if (_listMapped !== undefined) {
-						_listResult.push(_listMapped);
-					}
+			const value = _listValues[_listIndex];
+			if (value === 0) {
+				const _listMapped = undefined;
+				if (_listMapped !== undefined) {
+					_listResult.push(_listMapped);
 				}
+				continue;
+			}
+			const _listMapped = value;
+			if (_listMapped !== undefined) {
+				_listResult.push(_listMapped);
+			}
+		}
 		return _listResult.length ? _listResult : undefined;`);
 	});
 	// jul-examples aggregate.jul: Ein berechneter Wert als Kopf heißt "gleich diesem Wert". Sein Typ
@@ -2289,6 +2289,139 @@ describe('Emitter all, findFirst und aggregate als Schleife', () => {
 		const code = `${listOf3}\nsum = (accumulator value) => add(accumulator value)\nresult = values.aggregate(Rational 0 sum)`;
 		expect(emitChecked(code)).to.not.contain('_listValues');
 		expect(runEmitted(code, 'result')).to.equal(6);
+	});
+});
+
+/** Der Rumpf von f, und f ausgeführt mit den Argumenten aus callJs */
+const expectBodyAndResult = reportAtCaller((code: string, bodyJs: string, callJs: string, result: unknown) => {
+	expect(emitCheckedFunctionBody(code)).to.equal(bodyJs);
+	expect(runEmitted(`${code}\nresult = ${callJs}`, 'result')).to.deep.equal(result);
+});
+
+describe('Emitter Ausgänge: Rumpf, branching und Listenschleife verschachtelt ohne IIFE', () => {
+	// Die innere Schleife gibt ihr Ergebnis über eine Hilfsvariable an den step der äußeren: Ihr continue und ihr
+	// _listResult kämen der äußeren sonst in die Quere.
+	it('Listenschleife als Ergebnis eines Callbacks', () => {
+		expectBodyAndResult(`f = (rows: List(List(Integer))) =>
+	rows.map(
+		(row = value) =>
+			row.filter((value) => greaterInteger(value 1))
+	)`, `
+		const _listValues = rows;
+		if (!_listValues) {
+			return undefined;
+		}
+		const _listResult = [];
+		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+			const row = _listValues[_listIndex];
+			let _listOut0;
+			_list0: {
+				const _listValues = row;
+				if (!_listValues) {
+					_listOut0 = undefined;
+					break _list0;
+				}
+				const _listResult = [];
+				for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+					const value = _listValues[_listIndex];
+					if (greaterInteger(
+						value,
+						1,
+					)) {
+						_listResult.push(_listValues[_listIndex]);
+					}
+				}
+				_listOut0 = _listResult.length ? _listResult : undefined;
+			}
+			_listResult.push(_listOut0);
+		}
+		return _listResult.length ? _listResult : undefined;`, 'f([[1 2 3] [1]])', [[2, 3], undefined]);
+	});
+	it('Listenschleife in einem Arm einer Definition', () => {
+		expectBodyAndResult(`f = (values: Or([] List(Integer))) =>
+	sum = values ?
+		[Empty] => 0
+		(list: List(Integer)) => list.aggregate(Integer 0 (accumulator value) => add(accumulator value))
+	sum.add(1)`, `
+		let sum;
+		_branching0: {
+			if (values === undefined) {
+				sum = 0;
+				break _branching0;
+			}
+			const list = values;
+			const _listValues = list;
+			let _listAccumulator = 0;
+			if (!_listValues) {
+				sum = _listAccumulator;
+				break _branching0;
+			}
+			for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+				const accumulator = _listAccumulator;
+				const value = _listValues[_listIndex];
+				_listAccumulator = _addInteger(accumulator, value);
+			}
+			sum = _listAccumulator;
+		}
+		return _addInteger(sum, 1)`, 'f([1 2 3])', 7);
+	});
+	it('Listenschleife in einem Arm eines Callback-Ergebnisses', () => {
+		expectBodyAndResult(`f = (rows: List(Or([] List(Integer)))) =>
+	rows.map(
+		(row = value) =>
+			row ?
+				[Empty] => false
+				(list: List(Integer)) => list.exists((value) => equal(value 2))
+	)`, `
+		const _listValues = rows;
+		if (!_listValues) {
+			return undefined;
+		}
+		const _listResult = [];
+		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+			const row = _listValues[_listIndex];
+			if (row === undefined) {
+				_listResult.push(false);
+				continue;
+			}
+			const list = row;
+			let _listOut0;
+			_list0: {
+				const _listValues = list;
+				if (!_listValues) {
+					_listOut0 = false;
+					break _list0;
+				}
+				for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+					const value = _listValues[_listIndex];
+					if (value === 2) {
+						_listOut0 = true;
+						break _list0;
+					}
+				}
+				_listOut0 = false;
+			}
+			_listResult.push(_listOut0);
+		}
+		return _listResult.length ? _listResult : undefined;`, 'f([[1 2] [] [3]])', [true, false, false]);
+	});
+	it('Definition als letzter Ausdruck eines Callbacks', () => {
+		expectBodyAndResult(`f = (values: List(Integer)) =>
+	values.map(
+		(value) =>
+			doubled = value.add(value)
+	)`, `
+		const _listValues = values;
+		if (!_listValues) {
+			return undefined;
+		}
+		const _listResult = [];
+		for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+			const value = _listValues[_listIndex];
+			const doubled = _addInteger(value, value);
+			_listResult.push(doubled);
+		}
+		return _listResult.length ? _listResult : undefined;`, 'f([1 2])', [2, 4]);
 	});
 });
 

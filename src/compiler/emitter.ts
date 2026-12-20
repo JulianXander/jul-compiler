@@ -847,27 +847,72 @@ function getPathFromImport(importExpression: ParseFunctionCall): string | undefi
 
 //#endregion import
 
+//#region Ausgänge
+
 /**
- * Wie eine Folge von Anweisungen ihr Ergebnis abgibt, wenn nicht per return: der Rumpf eines inline
- * emittierten Branch-Arms, der nicht Rückgabewert einer Funktion ist (branchingStatementsToJs).
+ * Wohin eine als Anweisungen emittierte Folge (Rumpf, Branch-Arm, Listenschleife) ihr Ergebnis gibt. Jeder Weg
+ * der Folge endet mit dem Ausgang (exitToJs). Ein Konstrukt reicht den Ausgang an seine inneren Wege weiter,
+ * deshalb lassen sich Rumpf, branching und Listenschleife beliebig ineinander schachteln.
+ * - return: Rückgabewert einer Funktion (auch einer IIFE).
+ * - assign: Wert einer Definition oder Hilfsvariable, `x = r; break label;` aus dem benannten Block.
+ * - step: Ergebnis des Callbacks einer Listenschleife, `step(r); continue;` zum nächsten Element. Das continue
+ *   hat kein Label: Zwischen ihm und seiner Schleife liegt nie eine weitere Schleife, weil eine Listenschleife
+ *   selbst nie einen step-Ausgang bekommt (inlinedListToExitJs).
+ * `final`: Der Ausgang steht am Ende der Folge, die er verlässt (Block der Definition, Rumpf der Schleife),
+ * danach läuft ohnehin nichts mehr, der Sprung entfällt. In einem if-Block oder vor weiteren Anweisungen nie
+ * (nonFinalExit).
+ * Der Selbstaufruf in Tail-Position ist kein Ausgang: Er liefert kein Ergebnis, sondern beginnt den nächsten
+ * Durchlauf (tailExpressionToJs).
  */
-interface StatementExit {
-	/**
-	 * Die Folge steht am Ende der umschließenden (Block der Definition, Rumpf der Schleife), danach läuft
-	 * ohnehin nichts mehr: Der Sprung hinaus entfällt.
-	 */
-	readonly final: boolean;
-	/** Die Anweisungen, die resultJs abgeben und, wenn nicht final, die Folge verlassen */
-	readonly toJs: (resultJs: string, indent: number, final: boolean) => string;
+type Exit =
+	| { readonly kind: 'return'; }
+	| { readonly kind: 'assign'; readonly nameJs: string; readonly labelJs: string; readonly final: boolean; }
+	| {
+		readonly kind: 'step';
+		readonly loop: InlinedListFunction;
+		/** Der Ausgang der Schleife selbst, für einen step, der sie vorzeitig verlässt (exists, all, findFirst) */
+		readonly loopExit: ListExit;
+		readonly final: boolean;
+	};
+
+/** Ein Ausgang, über den eine Listenschleife ihr Ergebnis direkt abgeben kann, siehe inlinedListToExitJs */
+type ListExit = Exclude<Exit, { kind: 'step'; }>;
+
+const returnExit: ListExit = { kind: 'return' };
+
+function nonFinalExit<T extends Exit>(exit: T): T {
+	return exit.kind === 'return'
+		? exit
+		: { ...exit, final: false };
 }
+
+/** Die Anweisungen, die resultJs über den Ausgang abgeben, ab der Einrückung indent */
+function exitToJs(exit: Exit, resultJs: string, indent: number): string {
+	switch (exit.kind) {
+		case 'return':
+			return `return ${resultJs};`;
+		case 'assign': {
+			const assignmentJs = `${exit.nameJs} = ${resultJs};`;
+			return exit.final
+				? assignmentJs
+				: `${assignmentJs}${getRowDelimiterJs(indent)}break ${exit.labelJs};`;
+		}
+		case 'step': {
+			const stepJs = exit.loop.step(resultJs, indent, exit.loopExit);
+			return exit.final
+				? stepJs
+				: `${stepJs}${getRowDelimiterJs(indent)}continue;`;
+		}
+	}
+}
+
+//#endregion Ausgänge
 
 /**
  * `counterJs` steht als erste Anweisung im Rumpf, siehe coverageCounterJs.
- * Mit `exit` gibt der Rumpf sein Ergebnis darüber ab statt per return, nur ohne `tail`. Eine Listenschleife
- * als letzter Ausdruck bleibt dann eine IIFE: Ihre Hilfsnamen (`_listValues` …) verdeckten die einer
- * umschließenden Schleife, und ein continue im Ausgang träfe die innere.
+ * Das Ergebnis, der letzte Ausdruck, geht an `exit`. `tail` nur mit returnExit.
  */
-function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression[], indent: number, tail?: TailContext, counterJs = '', exit?: StatementExit): string {
+function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression[], indent: number, tail?: TailContext, counterJs = '', exit: Exit = returnExit): string {
 	const delimiter = getRowDelimiterJs(indent);
 	const counterStatements = counterJs ? [counterJs] : [];
 	const js = delimiter + counterStatements.concat(expressions.flatMap((expression, index) => {
@@ -891,24 +936,21 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 					return `${markerJs}${branchingStatementsToJs(checkResult, expression, dispatch, indent, tail, exit)}`;
 				}
 			}
-			if (exit) {
-				if (expression.type === 'definition') {
-					return `${markerJs}${bodyStatementToJs(checkResult, expression, indent)}${delimiter}${exit.toJs(escapeReservedJsVariableName(expression.name.name), indent, exit.final)}`;
-				}
-				return `${markerJs}${exit.toJs(expressionToJs(checkResult, expression, indent), indent, exit.final)}`;
-			}
 			// Listenschleife als Anweisungen statt IIFE, siehe inlinedListCallToJs
-			if (expression.type === 'functionCall'
-				&& expression !== instrumentedAssertCall) {
-				const statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgumentToJs(checkResult, expression, indent), indent, returnExitJs);
-				if (statements !== undefined) {
-					return `${markerJs}${statements.join(delimiter)}`;
+			if (expression.type === 'functionCall') {
+				const listJs = inlinedListToExitJs(checkResult, expression, indent, exit);
+				if (listJs !== undefined) {
+					return `${markerJs}${listJs}`;
 				}
 			}
 			if (expression.type === 'definition') {
-				return `${markerJs}${bodyStatementToJs(checkResult, expression, indent)}${delimiter}return ${escapeReservedJsVariableName(expression.name.name)};`;
+				return `${markerJs}${bodyStatementToJs(checkResult, expression, indent)}${delimiter}${exitToJs(exit, escapeReservedJsVariableName(expression.name.name), indent)}`;
 			}
-			return `${markerJs}return ${expressionToJs(checkResult, expression, indent)}`;
+			const expressionJs = expressionToJs(checkResult, expression, indent);
+			// Der Rückgabewert eines Ausdrucks steht wie bisher ohne Semikolon.
+			return markerJs + (exit.kind === 'return'
+				? `return ${expressionJs}`
+				: exitToJs(exit, expressionJs, indent));
 		}
 		return markerJs + bodyStatementToJs(checkResult, expression, indent);
 	})).join(delimiter);
@@ -1318,15 +1360,14 @@ function getInlinableDispatch(checkResult: CheckResult, branching: ParseBranchin
 /**
  * Ein branching mit Dispatch als Folge von if-Blöcken, die branches inline statt als Arrow, der an
  * Ort und Stelle aufgerufen wird: keine Closure je Aufruf, und ein Profil ordnet die Zeit der
- * umgebenden Funktion zu. In Return-Position (jeder Block endet mit return), auf dem Weg zu einem
- * Selbstaufruf in Tail-Position (dort continue, siehe analyzeTailCalls) und mit `exit` (siehe unten).
+ * umgebenden Funktion zu. Jeder Arm endet mit dem Ausgang `exit` (siehe Exit) oder, auf dem Weg zu
+ * einem Selbstaufruf in Tail-Position, mit continue (siehe analyzeTailCalls).
  * Weil jeder Block die Anweisungsfolge verlässt, steht der Catch-all ohne else und ohne eigenen Block
  * dahinter. Seine Definitionen teilen sich damit den Scope mit denen davor, das ist sicher, weil JUL
- * keinen Namen verdecken lässt (JUL3203).
+ * keinen Namen verdecken lässt (JUL3203). Ein JUL-Name beginnt mit einem Buchstaben, er verdeckt also
+ * auch keinen Hilfsnamen des Emitters (`_argN`, `_listResult` …).
  * Das Hilfsargument trägt die Zeile des branchings im Namen: Mehrere branchings hintereinander auf
  * derselben Ebene deklarierten sonst dasselbe _arg.
- * `exit` statt return: als Wert einer Definition (branchingDefinitionToJs) und als letzter Ausdruck
- * des Callbacks einer inline erzeugten Listenschleife (inlinedListStatementsToJs).
  */
 function branchingStatementsToJs(
 	checkResult: CheckResult,
@@ -1334,7 +1375,7 @@ function branchingStatementsToJs(
 	dispatch: BranchDispatch,
 	indent: number,
 	tail: TailContext | undefined,
-	exit?: StatementExit,
+	exit: Exit = returnExit,
 ): string {
 	const argument = (branching.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
 	const isReference = argument.type === 'reference';
@@ -1371,13 +1412,9 @@ function branchingStatementsToJs(
 			? `${getRowDelimiterJs(indent + 1)}const ${parameterName} = ${argumentJs};`
 			: '';
 		// Ein Block muss die Anweisungsfolge verlassen, auch wenn diese selbst am Ende steht.
-		const blockExit = exit && { ...exit, final: false };
-		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail, coverageCounterJs(branch), blockExit)}${delimiterJs}}`);
+		statementsJs.push(`if (${branchTestToJs(test, argumentJs)}) {${bindingJs}${functionBodyToJs(checkResult, branch.body, indent + 1, tail, coverageCounterJs(branch), nonFinalExit(exit))}${delimiterJs}}`);
 	}
-	const noMatchJs = `_noBranchMatched(${argumentJs})`;
-	statementsJs.push(exit
-		? exit.toJs(noMatchJs, indent, exit.final)
-		: `return ${noMatchJs};`);
+	statementsJs.push(exitToJs(exit, `_noBranchMatched(${argumentJs})`, indent));
 	return statementsJs.join(delimiterJs);
 }
 
@@ -2229,11 +2266,11 @@ function containsAnyType(rawType: CompileTimeType, visited: Set<CompileTimeType>
 type InlinedListParameter = 'accumulator' | 'value' | 'index';
 
 /**
- * Wie eine Listenfunktion als Schleife aussieht: `init` steht vor der Schleife, `step` bekommt den
- * Ausdruck der letzten Anweisung des Callbacks und `finish` steht danach. Ist die Liste empty, liefert
- * die Funktion `emptyResult`, wie die Runtime-Implementierung.
- * `exitJs` macht aus dem Ergebnis die Anweisung, die die Schleife verlässt: `return …;` in einer IIFE oder als
- * Rückgabewert, `x = …; break _listN;` in einer Definition (inlinedListDefinitionToJs).
+ * Wie eine Listenfunktion als Schleife aussieht: `init` steht vor der Schleife, `step` bekommt das Ergebnis des
+ * Callbacks und `finish` steht danach. Ist die Liste empty, liefert die Funktion `emptyResult`, wie die
+ * Runtime-Implementierung. `step` und `finish` geben ihr Ergebnis über den Ausgang der Schleife ab (exitToJs),
+ * `step` nur, um die Schleife vorzeitig zu verlassen (exists, all, findFirst). `indent` ist die Einrückung der
+ * ersten Zeile.
  */
 interface InlinedListFunction {
 	/** Die Parameter des Callbacks der Reihe nach, ein Literal darf weniger nehmen */
@@ -2244,14 +2281,16 @@ interface InlinedListFunction {
 	readonly initialValueArgument?: number;
 	readonly emptyResult: string;
 	readonly init: string[];
-	readonly step: (lastJs: string, delimiterJs: string, exitJs: ExitJs) => string;
-	readonly finish: (exitJs: ExitJs) => string[];
+	readonly step: (resultJs: string, indent: number, loopExit: ListExit) => string;
+	readonly finish: (exit: ListExit, indent: number) => string;
 }
 
-/** Die Anweisung, die eine inline erzeugte Listenschleife mit diesem Ergebnis verlässt */
-type ExitJs = (resultJs: string) => string;
+/** `if (bedingung) { Ausgang mit resultJs }` */
+function ifExitJs(conditionJs: string, loopExit: ListExit, resultJs: string, indent: number): string {
+	return `if (${conditionJs}) {${getRowDelimiterJs(indent + 1)}${exitToJs(loopExit, resultJs, indent + 1)}${getRowDelimiterJs(indent)}}`;
+}
 
-const returnExitJs: ExitJs = resultJs => `return ${resultJs};`;
+const listResultJs = '_listResult.length ? _listResult : undefined';
 
 const inlinedListFunctions: { readonly [functionName: string]: InlinedListFunction | undefined; } = {
 	exists: {
@@ -2259,48 +2298,51 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		extraArgumentCount: 0,
 		emptyResult: 'false',
 		init: [],
-		step: (lastJs, delimiterJs, exitJs) => `if (${lastJs}) {${delimiterJs}\t${exitJs('true')}${delimiterJs}}`,
-		finish: exitJs => [exitJs('false')],
+		step: (resultJs, indent, loopExit) => ifExitJs(resultJs, loopExit, 'true', indent),
+		finish: (exit, indent) => exitToJs(exit, 'false', indent),
 	},
 	all: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'true',
 		init: [],
-		step: (lastJs, delimiterJs, exitJs) => `if (!(${lastJs})) {${delimiterJs}\t${exitJs('false')}${delimiterJs}}`,
-		finish: exitJs => [exitJs('true')],
+		step: (resultJs, indent, loopExit) => ifExitJs(`!(${resultJs})`, loopExit, 'false', indent),
+		finish: (exit, indent) => exitToJs(exit, 'true', indent),
 	},
 	findFirst: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'undefined',
 		init: [],
-		step: (lastJs, delimiterJs, exitJs) => `if (${lastJs}) {${delimiterJs}\t${exitJs('_listValues[_listIndex]')}${delimiterJs}}`,
-		finish: exitJs => [exitJs('undefined')],
+		step: (resultJs, indent, loopExit) => ifExitJs(resultJs, loopExit, '_listValues[_listIndex]', indent),
+		finish: (exit, indent) => exitToJs(exit, 'undefined', indent),
 	},
 	filter: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'undefined',
 		init: ['const _listResult = [];'],
-		step: (lastJs, delimiterJs) => `if (${lastJs}) {${delimiterJs}\t_listResult.push(_listValues[_listIndex]);${delimiterJs}}`,
-		finish: exitJs => [exitJs('_listResult.length ? _listResult : undefined')],
+		step: (resultJs, indent) => `if (${resultJs}) {${getRowDelimiterJs(indent + 1)}_listResult.push(_listValues[_listIndex]);${getRowDelimiterJs(indent)}}`,
+		finish: (exit, indent) => exitToJs(exit, listResultJs, indent),
 	},
 	map: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'undefined',
 		init: ['const _listResult = [];'],
-		step: lastJs => `_listResult.push(${lastJs});`,
-		finish: exitJs => [exitJs('_listResult.length ? _listResult : undefined')],
+		step: resultJs => `_listResult.push(${resultJs});`,
+		finish: (exit, indent) => exitToJs(exit, listResultJs, indent),
 	},
 	filterMap: {
 		parameters: ['value', 'index'],
 		extraArgumentCount: 0,
 		emptyResult: 'undefined',
 		init: ['const _listResult = [];'],
-		step: (lastJs, delimiterJs) => `const _listMapped = ${lastJs};${delimiterJs}if (_listMapped !== undefined) {${delimiterJs}\t_listResult.push(_listMapped);${delimiterJs}}`,
-		finish: exitJs => [exitJs('_listResult.length ? _listResult : undefined')],
+		step: (resultJs, indent) => {
+			const delimiterJs = getRowDelimiterJs(indent);
+			return `const _listMapped = ${resultJs};${delimiterJs}if (_listMapped !== undefined) {${getRowDelimiterJs(indent + 1)}_listResult.push(_listMapped);${delimiterJs}}`;
+		},
+		finish: (exit, indent) => exitToJs(exit, listResultJs, indent),
 	},
 	aggregate: {
 		parameters: ['accumulator', 'value', 'index'],
@@ -2308,8 +2350,8 @@ const inlinedListFunctions: { readonly [functionName: string]: InlinedListFuncti
 		initialValueArgument: 1,
 		emptyResult: '_listAccumulator',
 		init: [],
-		step: lastJs => `_listAccumulator = ${lastJs};`,
-		finish: exitJs => [exitJs('_listAccumulator')],
+		step: resultJs => `_listAccumulator = ${resultJs};`,
+		finish: (exit, indent) => exitToJs(exit, '_listAccumulator', indent),
 	},
 };
 
@@ -2325,11 +2367,11 @@ const inlinedListParameterJs: { readonly [parameter in InlinedListParameter]: st
  * Parameter nimmt. Der Name allein genügt, weil core-lib-Namen nicht überschrieben werden können.
  * Alles andere (Callback als Wert, Typ-Guards, Rest, Spread, benannte Argumente) bleibt beim
  * Funktionsaufruf.
- * Als Ausdruck steht die Schleife in einer IIFE. Als Rückgabewert eines Funktionsrumpfs stehen ihre Anweisungen
- * direkt im Rumpf (functionBodyToJs), jedes return verlässt dann die Funktion: gleichbedeutend, aber ohne Closure
- * und Aufruf je Ausführung (Jul-Finding 100 in yugioh; A/B der yugioh-Suche −6,8 %, Fixture list-search −50 %).
- * Als Wert einer Definition in einem Rumpf ebenso ohne IIFE, in einem benannten Block (inlinedListDefinitionToJs).
- * Listenschleifen mitten in einem Ausdruck bleiben IIFEs, siehe docs/wip/js-performance-plan.md, Punkt 2.
+ * Als Ausdruck steht die Schleife in einer IIFE. Als Ergebnis eines Rumpfs, als Wert einer Definition und als
+ * Ergebnis eines Callbacks stehen ihre Anweisungen direkt an Ort und Stelle (inlinedListToExitJs,
+ * inlinedListDefinitionToJs): gleichbedeutend, aber ohne Closure und Aufruf je Ausführung (Jul-Finding 100 in
+ * yugioh; A/B der yugioh-Suche −6,8 % und −6,0 %, Fixture list-search −50 %).
+ * Listenschleifen mitten in einem Ausdruck bleiben IIFEs, siehe docs/wip/js-performance-plan.md, Punkt 1.
  */
 function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunctionCall, prefixArgJs: string, prefixNamesStart: number, indent: number): string | undefined {
 	// Name vor dem Rumpf, damit die Namen anonymer Funktionen in Quellreihenfolge zählen.
@@ -2338,7 +2380,7 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 		: undefined;
 	let statements: string[] | undefined;
 	const { declarationJs } = withFunctionNameScope(() => {
-		statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent, returnExitJs);
+		statements = inlinedListStatementsToJs(checkResult, expression, () => prefixArgJs, indent + 2, returnExit);
 		return '';
 	});
 	if (statements === undefined) {
@@ -2358,7 +2400,7 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
 }
 
 /**
- * Eine Definition `x = liste.f((value) => …)` in einem Rumpf (nicht auf oberster Ebene, die wird exportiert):
+ * Eine Listenschleife, die ihr Ergebnis in die Variable nameJs schreibt:
  * ```js
  * let x;
  * _list0: {
@@ -2366,19 +2408,10 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
  * }
  * ```
  * Gleichbedeutend mit `const x = (() => {…})()`, aber ohne Closure und Aufruf. Der Block hält `_listValues` und
- * die übrigen Hilfsnamen lokal. undefined, wenn der Wert kein inline erzeugter Listenaufruf ist.
+ * die übrigen Hilfsnamen lokal. undefined, wenn der Aufruf nicht inline erzeugt wird.
  */
-function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string | undefined {
-	if (expression.type !== 'definition'
-		|| expression.name.name === discardName
-		|| expression.value?.type !== 'functionCall'
-		|| expression.value === instrumentedAssertCall) {
-		return undefined;
-	}
-	const value = expression.value;
-	const nameJs = escapeReservedJsVariableName(expression.name.name);
-	// Ein Name wie _listResult würde im Block von der Hilfsvariable verdeckt
-	if (nameJs.startsWith('_list')) {
+function inlinedListAssignmentJs(checkResult: CheckResult, call: ParseFunctionCall, nameJs: string, indent: number): string | undefined {
+	if (call === instrumentedAssertCall) {
 		return undefined;
 	}
 	// Nummer vorab vergeben: Verschachtelte Definitionen in den Callbacks entstehen beim Erzeugen der Schleife und
@@ -2386,16 +2419,51 @@ function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseEx
 	const labelJs = `_list${blockLabelCount++}`;
 	const statements = inlinedListStatementsToJs(
 		checkResult,
-		value,
-		() => prefixArgumentToJs(checkResult, value, indent),
-		indent,
-		resultJs => `${nameJs} = ${resultJs};${getRowDelimiterJs(indent + 3)}break ${labelJs};`,
+		call,
+		() => prefixArgumentToJs(checkResult, call, indent),
+		indent + 1,
+		{ kind: 'assign', nameJs: nameJs, labelJs: labelJs, final: true },
 	);
 	if (statements === undefined) {
 		return undefined;
 	}
 	const delimiterJs = getRowDelimiterJs(indent + 1);
 	return `let ${nameJs};${getRowDelimiterJs(indent)}${labelJs}: {${delimiterJs}${statements.join(delimiterJs)}${getRowDelimiterJs(indent)}}`;
+}
+
+/**
+ * Eine Definition `x = liste.f((value) => …)` in einem Rumpf (nicht auf oberster Ebene, die wird exportiert),
+ * siehe inlinedListAssignmentJs.
+ */
+function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string | undefined {
+	if (expression.type !== 'definition'
+		|| expression.name.name === discardName
+		|| expression.value?.type !== 'functionCall') {
+		return undefined;
+	}
+	return inlinedListAssignmentJs(checkResult, expression.value, escapeReservedJsVariableName(expression.name.name), indent);
+}
+
+/**
+ * Eine Listenschleife als Ergebnis einer Anweisungsfolge, die es an `exit` gibt. Über return oder assign gibt die
+ * Schleife es direkt ab. Ein step-Ausgang gehört zu einer umschließenden Schleife: Sein continue ohne Label träfe
+ * die innere, und `_listResult` & Co. der inneren verdeckten die der äußeren. Die Schleife schreibt ihr Ergebnis
+ * dann in eine Hilfsvariable (inlinedListAssignmentJs), der step folgt nach ihrem Block.
+ * undefined, wenn der Aufruf nicht inline erzeugt wird.
+ */
+function inlinedListToExitJs(checkResult: CheckResult, call: ParseFunctionCall, indent: number, exit: Exit): string | undefined {
+	if (call === instrumentedAssertCall) {
+		return undefined;
+	}
+	if (exit.kind !== 'step') {
+		return inlinedListStatementsToJs(checkResult, call, () => prefixArgumentToJs(checkResult, call, indent), indent, exit)
+			?.join(getRowDelimiterJs(indent));
+	}
+	const resultNameJs = `_listOut${blockLabelCount}`;
+	const assignmentJs = inlinedListAssignmentJs(checkResult, call, resultNameJs, indent);
+	return assignmentJs === undefined
+		? undefined
+		: `${assignmentJs}${getRowDelimiterJs(indent)}${exitToJs(exit, resultNameJs, indent)}`;
 }
 
 /**
@@ -2413,9 +2481,8 @@ function inlinedListDefinitionToJs(checkResult: CheckResult, expression: ParseEx
  * }
  * ```
  * Gleichbedeutend mit der ?:-Kette aus branchDispatchToJs, aber ohne Closure und Aufruf je Arm. Der Block hält
- * das Hilfsargument und die Definitionen des Catch-all lokal. Ein JUL-Name beginnt mit einem Buchstaben, er
- * verdeckt also nie einen Hilfsnamen des Emitters (`_argN`, `_listResult` …), auch nicht in den Armen, die
- * jetzt im selben Scope stehen. undefined, wenn sich das branching nicht inline emittieren lässt.
+ * das Hilfsargument und die Definitionen des Catch-all lokal. undefined, wenn sich das branching nicht inline
+ * emittieren lässt.
  */
 function branchingDefinitionToJs(checkResult: CheckResult, expression: ParseExpression, indent: number): string | undefined {
 	if (expression.type !== 'definition'
@@ -2424,18 +2491,18 @@ function branchingDefinitionToJs(checkResult: CheckResult, expression: ParseExpr
 		return undefined;
 	}
 	const value = expression.value;
-	const nameJs = escapeReservedJsVariableName(expression.name.name);
 	const dispatch = getInlinableDispatch(checkResult, value);
 	if (!dispatch) {
 		return undefined;
 	}
-	// Nummer vorab vergeben, wie in inlinedListDefinitionToJs
+	const nameJs = escapeReservedJsVariableName(expression.name.name);
+	// Nummer vorab vergeben, wie in inlinedListAssignmentJs
 	const labelJs = `_branching${blockLabelCount++}`;
 	const statementsJs = branchingStatementsToJs(checkResult, value, dispatch, indent + 1, undefined, {
+		kind: 'assign',
+		nameJs: nameJs,
+		labelJs: labelJs,
 		final: true,
-		toJs: (resultJs, resultIndent, final) => final
-			? `${nameJs} = ${resultJs};`
-			: `${nameJs} = ${resultJs};${getRowDelimiterJs(resultIndent)}break ${labelJs};`,
 	});
 	return `let ${nameJs};${getRowDelimiterJs(indent)}${labelJs}: {${getRowDelimiterJs(indent + 1)}${statementsJs}${getRowDelimiterJs(indent)}}`;
 }
@@ -2458,10 +2525,12 @@ function bodyStatementToJs(checkResult: CheckResult, expression: ParseExpression
 }
 
 /**
- * Die Anweisungen der Schleife eines inline erzeugten Listenaufrufs, jeder Weg endet mit exitJs. undefined, wenn der
- * Aufruf nicht inline erzeugt wird. getPrefixArgJs wird erst gerufen, wenn das feststeht.
+ * Die Anweisungen der Schleife eines inline erzeugten Listenaufrufs ab der Einrückung indent, jeder Weg endet mit
+ * dem Ausgang exit. Der Rumpf des Callbacks ist ein Rumpf wie jeder andere (functionBodyToJs), sein Ergebnis geht
+ * an einen step-Ausgang. undefined, wenn der Aufruf nicht inline erzeugt wird. getPrefixArgJs wird erst gerufen,
+ * wenn das feststeht.
  */
-function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number, exitJs: ExitJs): string[] | undefined {
+function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number, exit: ListExit): string[] | undefined {
 	const functionExpression = expression.functionExpression;
 	const args = expression.arguments;
 	if (functionExpression?.type !== 'reference'
@@ -2484,52 +2553,39 @@ function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFu
 		|| callback.params.rest
 		|| callback.params.singleFields.length > inlined.parameters.length
 		|| callback.params.singleFields.some(field => field.typeGuard)
-		|| !callback.body.length
-		|| callback.body[callback.body.length - 1]!.type === 'definition') {
+		|| !callback.body.length) {
 		return undefined;
 	}
 	const listOffset = hasPrefix ? 0 : 1;
 	const valuesJs = hasPrefix
 		? getPrefixArgJs()
-		: expressionToJs(checkResult, values[0]!, indent + 1);
-	const delimiterJs = getRowDelimiterJs(indent + 2);
-	const bodyIndent = indent + 3;
+		: expressionToJs(checkResult, values[0]!, indent);
+	const delimiterJs = getRowDelimiterJs(indent);
+	const bodyIndent = indent + 1;
 	const bodyDelimiterJs = getRowDelimiterJs(bodyIndent);
 	const bindings = callback.params.singleFields
 		.map((field, index) => field.name.name === discardName
 			? undefined
 			: `const ${escapeReservedJsVariableName(field.name.name)} = ${inlinedListParameterJs[inlined.parameters[index]!]};`)
 		.filter(isDefined);
-	const body = callback.body;
-	const counterJs = coverageCounterJs(callback);
-	const statements = counterJs ? [counterJs] : [];
-	statements.push(...body.slice(0, -1).map(statement => sourcePositionMarkerJs(statement)
-		+ (definitionStatementsToJs(checkResult, statement, bodyIndent) ?? expressionToJs(checkResult, statement, bodyIndent))));
-	const last = body[body.length - 1]!;
-	// Ein branching als Ergebnis des Callbacks: die Arme als if-Blöcke, jeder mit step und continue
-	const lastDispatch = last.type === 'branching'
-		? getInlinableDispatch(checkResult, last)
-		: undefined;
-	statements.push(sourcePositionMarkerJs(last) + (lastDispatch
-		? branchingStatementsToJs(checkResult, last as ParseBranching, lastDispatch, bodyIndent, undefined, {
-			final: true,
-			toJs: (resultJs, resultIndent, final) => {
-				const resultDelimiterJs = getRowDelimiterJs(resultIndent);
-				const stepJs = inlined.step(resultJs, resultDelimiterJs, exitJs);
-				return final
-					? stepJs
-					: `${stepJs}${resultDelimiterJs}continue;`;
-			},
-		})
-		: inlined.step(expressionToJs(checkResult, last, bodyIndent), bodyDelimiterJs, exitJs)));
+	// Der step im Callback und die Prüfung auf eine leere Liste verlassen die Schleife vorzeitig, nie als letzte
+	// Anweisung. finish steht am Ende.
+	const loopExit = nonFinalExit(exit);
+	const bodyJs = functionBodyToJs(checkResult, callback.body, bodyIndent, undefined, coverageCounterJs(callback), {
+		kind: 'step',
+		loop: inlined,
+		loopExit: loopExit,
+		final: true,
+	});
 	const header = [`const _listValues = ${valuesJs};`];
 	if (inlined.initialValueArgument !== undefined) {
 		const initialValue = values[listOffset + inlined.initialValueArgument]!;
-		header.push(`let _listAccumulator = ${expressionToJs(checkResult, initialValue, indent + 1)};`);
+		header.push(`let _listAccumulator = ${expressionToJs(checkResult, initialValue, indent)};`);
 	}
-	header.push(`if (!_listValues) {${bodyDelimiterJs}${exitJs(inlined.emptyResult)}${delimiterJs}}`, ...inlined.init);
-	const loop = `for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {${bodyDelimiterJs}${[...bindings, ...statements].join(bodyDelimiterJs)}${delimiterJs}}`;
-	return [...header, loop, ...inlined.finish(exitJs)];
+	header.push(`if (!_listValues) {${bodyDelimiterJs}${exitToJs(loopExit, inlined.emptyResult, bodyIndent)}${delimiterJs}}`, ...inlined.init);
+	const bindingsJs = bindings.map(binding => bodyDelimiterJs + binding).join('');
+	const loop = `for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {${bindingsJs}${bodyJs}${delimiterJs}}`;
+	return [...header, loop, inlined.finish(exit, indent)];
 }
 
 //#endregion inlined list functions
