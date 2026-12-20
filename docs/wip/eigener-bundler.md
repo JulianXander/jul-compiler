@@ -255,7 +255,7 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
    `getSourceLocationFromStack` wertet die Map des Bundles aus statt der `mappings` je Datei.
 8. **`jul test`** (umgesetzt): bündelt die Testdateien im Testmodus für `node` und lädt das Bundle über einen
    Hook. Der Ausgabekonflikt (`util.jul` neben `util.ts`) fällt weg.
-9. **Ausgabe je Datei entfernen:** Der Emitter kennt nur noch den Bundle-Modus, `emitToJs` verliert
+9. **Ausgabe je Datei entfernen** (umgesetzt): Der Emitter kennt nur noch den Bundle-Modus, `emitToJs` verliert
    die Ausgabe für `.ts`/`.js` und die Importe der Runtime. Die Tests des Emitters prüfen die
    Ausgabe im Bundle-Modus.
 10. **Abhängigkeiten entfernen:** `webpack`, `source-map-loader` (Compiler), `es-module-lexer`
@@ -346,3 +346,12 @@ ihre Quellen relativ zum Arbeitsverzeichnis statt zum Ordner des Bundles, ein St
 erneute Werfen in `$$require`) erbte die letzte Zuordnung davor, Node zeigte ihn als letzte Zeile von
 `runtime.ts`; er beginnt jetzt mit einer Zuordnung ohne Quelle, die `getSourceMapEntries` als Grenze
 liest (aus Schritt 5).
+
+Schritt 9 umgesetzt: Der Emitter erzeugt nur noch den Block eines Moduls im Bundle, `BundleEmitOptions`
+ist Pflicht, `ImportedModule` sagt, ob fremder Code einen default-Export hat (statt
+`EmitOptions.hasDefaultExport`). `emitToJs` emittiert nur JUL-Module (`.jul`, `.json`, `.yaml`), ohne
+Ausgabepfad, Importe der Runtime und Map je Datei, `createSourceMap` und `getOutFilePath` sind weg. Die
+Tests des Emitters erwarten den Block (`var $$m0 = …` statt `export`), Tests, die das JS ausführen,
+liefern `$$m0` statt Importe und Exporte herauszuschneiden. `bench-runtime` importiert die Runtime
+vor den Block des Fixtures. yugioh: `bundle.js` und Map byteweise gleich wie vorher, 697 Tests und
+Coverage gleich, `bench-runtime` ohne Unterschied.

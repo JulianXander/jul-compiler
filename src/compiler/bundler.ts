@@ -252,13 +252,12 @@ export function bundle(options: BundleOptions): BundleResult {
 		const document = documents[module.filePath]!;
 		const sourceCode = readCode(host, module.filePath);
 		const isCovered = coveredFilePaths.has(module.filePath);
-		const emitted = emitToJs(document, sourceCode, '', '', '', documents, {
+		const emitted = emitToJs(document, sourceCode, documents, {
+			moduleJs: getModuleJs(module.filePath)!,
+			getModuleJs: getModuleJs,
+		}, {
 			checkAssertions: options.checkAssertions,
 			coverage: isCovered,
-			bundle: {
-				moduleJs: getModuleJs(module.filePath)!,
-				getModuleJs: getModuleJs,
-			},
 		});
 		emitted.runtimeNames.forEach(name => usedRuntimeNames.add(name));
 		if (emitted.testRuntimeNames.length && !test) {
@@ -276,13 +275,12 @@ export function bundle(options: BundleOptions): BundleResult {
 		if (moduleIds.has(filePath)) {
 			return;
 		}
-		const emitted = emitToJs(documents[filePath]!, readCode(host, filePath), '', '', '', documents, {
+		const emitted = emitToJs(documents[filePath]!, readCode(host, filePath), documents, {
+			moduleJs: `$$m${modules.length + unbundledCount++}`,
+			getModuleJs: getModuleJs,
+		}, {
 			checkAssertions: options.checkAssertions,
 			coverage: true,
-			bundle: {
-				moduleJs: `$$m${modules.length + unbundledCount++}`,
-				getModuleJs: getModuleJs,
-			},
 		});
 		coverageIdsByPath.set(filePath, emitted.coverageIds);
 	});

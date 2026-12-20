@@ -1,7 +1,17 @@
 import { CheckResult, getTypeInfo } from './checker/check-result.js';
 import type { ParsedDocuments } from './checker/checker.js';
 import { errorInfos } from './compiler-errors.js';
+import type { BundleEmitOptions } from './compiler/emitter.js';
 import { forEachChild, ParseExpressionBase, PositionedExpression } from './syntax-tree.js';
+
+/**
+ * Ein Modul ohne Importe, wie es im Bundle unter $$m0 stünde. Ein Test führt sein JS mit der
+ * Runtime als Parametern aus und liefert am Ende $$m0.
+ */
+export const standaloneModule: BundleEmitOptions = {
+	moduleJs: '$$m0',
+	getImportedModule: () => undefined,
+};
 
 /**
  * Macht aus einer Prüffunktion einen Test-Helfer, der Fehler an der Aufrufstelle meldet, wie

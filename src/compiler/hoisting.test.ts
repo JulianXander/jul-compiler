@@ -5,6 +5,7 @@ import { parseCode } from '../parser/parser.js';
 import { checkTypes } from '../checker/checker.js';
 import { syntaxTreeToJs } from './emitter.js';
 import * as runtime from '../runtime/runtime.js';
+import { standaloneModule } from '../test-util.js';
 
 /**
  * Vorziehen aus Ausdrücken (HoistContext im Emitter): Schleifen, branchings und Aufrufe werden vor die Anweisung
@@ -12,8 +13,6 @@ import * as runtime from '../runtime/runtime.js';
  * Argument und gibt es zurück) die Reihenfolge der Auswertung und dass bedingt ausgewertete Teile (zweiter
  * Operand von and/or, ein Arm eines branchings) nur bei Bedarf laufen.
  */
-
-const importLinesRegex = /^(import \{[^}]*\} from '[^']*';\n)*/;
 
 type Run = (...args: unknown[]) => { result: unknown; said: unknown[]; };
 
@@ -24,9 +23,8 @@ function compileF(code: string): { js: string; run: Run; } {
 	const parsed = parseCode(code, 'dummy.jul');
 	checkTypes(parsed, {});
 	expect(parsed.checked?.errors, 'Typfehler').to.deep.equal([]);
-	const js = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '');
-	const body = js.replace(importLinesRegex, '').replaceAll(/^export const /gm, 'const ')
-		+ '\nreturn f;';
+	const js = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule);
+	const body = js + '\nreturn $$m0.f;';
 	const runtimeNames = Object.keys(runtime);
 	const f = new Function(...runtimeNames, body)(...runtimeNames.map(name => (runtime as { [name: string]: unknown; })[name])) as (...args: unknown[]) => unknown;
 	return {

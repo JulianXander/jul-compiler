@@ -7,6 +7,7 @@ import { _coverageCounters, _takeCoverageCounters } from '../runtime/test-runtim
 import { ParsedFile } from '../syntax-tree.js';
 import { FileCoverage, getCoverageTotals, getFileCoverage } from './coverage.js';
 import { syntaxTreeToJsWithMappings } from './emitter.js';
+import { standaloneModule } from '../test-util.js';
 
 interface CoverageRun {
 	parsed: ParsedFile;
@@ -16,21 +17,17 @@ interface CoverageRun {
 
 /**
  * Emittiert mit Zählern und führt das Modul aus, wie jul test --coverage, aber über new Function
- * statt als Modul.
+ * statt im Bundle.
  */
 function runWithCoverage(code: string): CoverageRun {
 	const parsed = parseCode(code, 'dummy.jul');
 	checkTypes(parsed, {});
 	const errors = parsed.checked!.errors.filter(error => errorInfos[error.code].severity === 'error');
 	expect(errors.map(error => error.message)).to.deep.equal([]);
-	const { js, coverageIds } = syntaxTreeToJsWithMappings(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul', '', { coverage: true });
-	const body = js
-		.replace(/^(import \{[^}]*\} from '[^']*';\n)*/, '')
-		.replaceAll(/^export const /gm, 'const ')
-		.replace(/^export default /m, '');
+	const { js, coverageIds } = syntaxTreeToJsWithMappings(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul', { coverage: true });
 	const runtimeNames = Object.keys(runtime);
 	_takeCoverageCounters();
-	new Function(...runtimeNames, '_coverageCounters', body)(
+	new Function(...runtimeNames, '_coverageCounters', js)(
 		...runtimeNames.map(name => (runtime as { [name: string]: unknown; })[name]),
 		_coverageCounters);
 	return { parsed, coverageIds, counters: _takeCoverageCounters().get('dummy.jul') };

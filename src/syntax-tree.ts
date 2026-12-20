@@ -34,9 +34,10 @@ export interface ParsedFile {
 	 */
 	checkResult?: CheckResult;
 	/**
-	 * Ob das emittierte Modul einen default-Export hat. Dann liefert ein Import der Datei diesen
-	 * Wert (value import), sonst ein Dictionary aller Definitionen (definitions import). Statisch
-	 * bekannt, der Emitter des Importeurs wählt danach die Import-Form, der Checker den Typ.
+	 * Ob die Datei einen Wert hat: bei JUL ihr letzter Ausdruck, bei fremdem Code der default-Export.
+	 * Dann liefert ein Import der Datei diesen Wert (value import), sonst ein Dictionary aller
+	 * Definitionen (definitions import). Statisch bekannt, der Checker wählt danach den Typ, der
+	 * Emitter des Importeurs bindet bei fremdem Code den default-Export.
 	 */
 	hasDefaultExport: boolean;
 	/**

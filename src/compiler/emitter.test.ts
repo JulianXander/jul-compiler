@@ -3,9 +3,9 @@ import { parseCode } from '../parser/parser.js';
 import { checkTypes } from '../checker/checker.js';
 import { getFileCheckResult } from '../checker/check-result.js';
 import { ErrorCode, errorInfos } from '../compiler-errors.js';
-import { EmitOptions, functionLiteralToEvaluableJs, getUsedRuntimeNames, jsonValueToJs, SourceMapping, syntaxTreeToJs, syntaxTreeToJsWithMappings } from './emitter.js';
+import { EmitOptions, functionLiteralToEvaluableJs, getUsedRuntimeNames, ImportedModule, jsonValueToJs, SourceMapping, syntaxTreeToJs, syntaxTreeToJsWithMappings } from './emitter.js';
 import { forEachChild, ParseFunctionLiteral, ParseSingleDefinition, PositionedExpression } from '../syntax-tree.js';
-import { reportAtCaller } from '../test-util.js';
+import { reportAtCaller, standaloneModule } from '../test-util.js';
 import * as runtime from '../runtime/runtime.js';
 import { join, resolve } from 'path';
 import typescript from 'typescript';
@@ -13,104 +13,95 @@ import { ParsedDocuments } from '../checker/checker.js';
 import { emitToJs } from './emit-file.js';
 import { createInMemoryHost, loadFile } from './project-loader.js';
 
-/**
- * Die Import-Zeilen am Anfang, welche Namen sie enthalten, prüft der Abschnitt Runtime-Import.
- */
-const importLinesRegex = /^(import \{[^}]*\} from '[^']*';\n)*/;
-
-function withoutImports(js: string): string {
-	return js.replace(importLinesRegex, '');
-}
-
 const expectEmit = reportAtCaller((code: string, result: string) => {
 	const parsed = parseCode(code, 'dummy.jul');
 	const syntaxTree = parsed.syntax.expressions!;
-	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), syntaxTree, '');
-	expect(withoutImports(compiled)).to.equal(result);
+	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), syntaxTree, standaloneModule);
+	expect(compiled).to.equal(result);
 });
 
 describe('Emitter', () => {
 	it('true', () => {
-		expectEmit('true', 'export default true');
+		expectEmit('true', 'var $$m0 = true;');
 	});
 	it('Any', () => {
-		expectEmit('Any', 'export default Any');
+		expectEmit('Any', 'var $$m0 = Any;');
 	});
 	it('String', () => {
-		expectEmit('String', 'export default _String');
+		expectEmit('String', 'var $$m0 = _String;');
 	});
 	// TODO parse comments
 	// result: '// Destructuring import\n"a"'
 	it('# Destructuring import\n§a§', () => {
-		expectEmit('# Destructuring import\n§a§', 'export default `a`');
+		expectEmit('# Destructuring import\n§a§', 'var $$m0 = `a`;');
 	});
 	it('§12§', () => {
-		expectEmit('§12§', 'export default `12`');
+		expectEmit('§12§', 'var $$m0 = `12`;');
 	});
 	it('12', () => {
-		expectEmit('12', 'export default 12');
+		expectEmit('12', 'var $$m0 = 12;');
 	});
 	it('[1 2]', () => {
-		expectEmit('[1 2]', `export default [
+		expectEmit('[1 2]', `var $$m0 = [
 	1,
 	2,
-]`);
+];`);
 	});
 	it('someVar = 12', () => {
-		expectEmit('someVar = 12', 'export const someVar = 12;');
+		expectEmit('someVar = 12', 'const someVar = 12;\nvar $$m0 = { someVar };');
 	});
 	it('log()', () => {
-		expectEmit('log()', 'export default log()');
+		expectEmit('log()', 'var $$m0 = log();');
 	});
 	it('log-empty', () => {
-		expectEmit('log([])', `export default log(undefined)`);
+		expectEmit('log([])', `var $$m0 = log(undefined);`);
 	});
 	it('log(1)', () => {
-		expectEmit('log(1)', `export default log(1)`);
+		expectEmit('log(1)', 'var $$m0 = log(1);');
 	});
 	// Eine reine Spread-Argumentliste ist ein List-Spread (der Checker lässt nur eine List zu).
 	it('functionCall-spread-only', () => {
-		expectEmit('log(...[])', 'export default log(...undefined ?? [])');
+		expectEmit('log(...[])', 'var $$m0 = log(...undefined ?? []);');
 	});
 	it('1.log()', () => {
-		expectEmit('1.log()', 'export default log(1)');
+		expectEmit('1.log()', 'var $$m0 = log(1);');
 	});
 	it('1.log(1)', () => {
-		expectEmit('1.log(1)', `export default log(
+		expectEmit('1.log(1)', `var $$m0 = log(
 	1,
 	1,
-)`);
+);`);
 	});
 	// Ohne Check kennt der Emitter keine Parameterliste: Die Werte gehen der Reihe nach an die Funktion.
 	it('function-call-named-args', () => {
-		expectEmit('log(a = 1)', 'export default log(1)');
+		expectEmit('log(a = 1)', 'var $$m0 = log(1);');
 	});
 	it('text-argument', () => {
-		expectEmit('log(§hallo welt§)', 'export default log(`hallo welt`)');
+		expectEmit('log(§hallo welt§)', 'var $$m0 = log(`hallo welt`);');
 	});
 	it('someVar/1/test', () => {
-		expectEmit('someVar/1/test', 'export default someVar?.[1 - 1]?.[\'test\']');
+		expectEmit('someVar/1/test', 'var $$m0 = someVar?.[1 - 1]?.[\'test\'];');
 	});
 	it('functionLiteral', () => {
 		expectEmit('(a b) => log(a)', `let $fn1;
-export default ($fn1 = (a, b) => {
+var $$m0 = ($fn1 = (a, b) => {
 		return log(a)
-	})`);
+	});`);
 	});
 	it('function-return-type-check', () => {
 		expectEmit(`() =>
 	a: Integer = 1`, `let $fn1;
-export default ($fn1 = () => {
+var $$m0 = ($fn1 = () => {
 		const a = 1;
 		return a;
-	})`);
+	});`);
 	});
 	it('multiline-function-body', () => {
 		expectEmit('(a b) =>\n\tlog(a)\n\tlog(b)', `let $fn1;
-export default ($fn1 = (a, b) => {
+var $$m0 = ($fn1 = (a, b) => {
 		log(a);
 		return log(b)
-	})`);
+	});`);
 	});
 	it('branching', () => {
 		expectEmit('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', `let $branch1, $branch2;
@@ -128,16 +119,17 @@ _branch(
 		}),
 		{singleNames: [{name: 'b'}]},
 	),
-);`);
+);
+var $$m0 = {};`);
 	});
 	it('[a: String]', () => {
-		expectEmit('[a: String]', `export default {
+		expectEmit('[a: String]', `var $$m0 = {
 	[_julTypeSymbol]: 'dictionaryLiteral',
 	Fields: {'a': _String},
 }`);
 	});
 	it('[a: String b]', () => {
-		expectEmit('[a: String b]', `export default {
+		expectEmit('[a: String b]', `var $$m0 = {
 	[_julTypeSymbol]: 'dictionaryLiteral',
 	Fields: {
 		'a': _String,
@@ -147,7 +139,7 @@ _branch(
 	});
 	// Ein Feld, das fehlen darf, trägt das Kennzeichen am Typ des Felds.
 	it('[a: String b?: String]', () => {
-		expectEmit('[a: String b?: String]', `export default {
+		expectEmit('[a: String b?: String]', `var $$m0 = {
 	[_julTypeSymbol]: 'dictionaryLiteral',
 	Fields: {
 		'a': _String,
@@ -157,7 +149,7 @@ _branch(
 	});
 	// Der gespreadete Typ ist selbst ein Typobjekt, übernommen werden seine Fields.
 	it('dictionary-type-spread', () => {
-		expectEmit('[...a b: String]', `export default {
+		expectEmit('[...a b: String]', `var $$m0 = {
 	[_julTypeSymbol]: 'dictionaryLiteral',
 	Fields: {
 		...a.Fields,
@@ -166,34 +158,29 @@ _branch(
 }`);
 	});
 	it('[1 ...a ...b]', () => {
-		expectEmit('[1 ...a ...b]', `export default [
+		expectEmit('[1 ...a ...b]', `var $$m0 = [
 	1,
 	...a ?? [],
 	...b ?? [],
-]`);
-	});
-	// Ein Destructuring am Ende ist kein Wert der Datei, also kein export default davor.
-	it('(testVar) = import(§./some-file.jul§)', () => {
-		const parsed = parseCode('(testVar) = import(§./some-file.jul§)', 'dummy.jul');
-		expect(syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '')).to.equal('import {testVar} from \'./some-file.js\';\n');
+];`);
 	});
 	it('type-function', () => {
 		expectEmit('Any => []', `let $fn1;
-export default _createFunction(
+var $$m0 = _createFunction(
 	($fn1 = () => {
 		return undefined
 	}),
 	{type: Any},
-)`);
+);`);
 	});
 	it('empty-type-function', () => {
 		expectEmit('Empty => []', `let $fn1;
-export default _createFunction(
+var $$m0 = _createFunction(
 	($fn1 = () => {
 		return undefined
 	}),
 	{type: Empty},
-)`);
+);`);
 	});
 });
 
@@ -208,8 +195,8 @@ function emitCheckedFunctionBody(code: string, options: EmitOptions = {}): strin
 	const checked = parsed.checked!;
 	const errors = checked.errors.filter(error => errorInfos[error.code].severity === 'error');
 	expect(errors.map(error => error.message)).to.deep.equal([]);
-	const compiled = syntaxTreeToJs(parsed.checkResult!, checked.expressions!, '', 'dummy.jul', '', options);
-	const functionStart = compiled.indexOf('export const f = (');
+	const compiled = syntaxTreeToJs(parsed.checkResult!, checked.expressions!, standaloneModule, 'dummy.jul', options);
+	const functionStart = compiled.indexOf('const f = (');
 	const bodyStart = compiled.indexOf(' => {', functionStart) + ' => {'.length;
 	// Mit Parametertypen folgt ein _createFunction, sonst endet f nach dem Arrow.
 	const bodyEndWithParams = compiled.indexOf('\n\t}\n\t_createFunction(\n\tf,', bodyStart);
@@ -1284,11 +1271,11 @@ describe('Emitter assume', () => {
 		expectAssumeUnchecked('f = (values: List(Any)) => assume(1 TypeOf(values)/ElementType)', '1');
 	});
 	// Auch außerhalb von *.test.jul: geprüft wird jede Datei, die ein Test lädt.
-	it('der Helfer kommt in den Runtime-Import einer Nicht-Testdatei', () => {
+	it('der Helfer kommt in die Runtime-Namen einer Nicht-Testdatei', () => {
 		const parsed = parseCode('f = (a: Any) => assume(a Integer)', 'dummy.jul');
 		checkTypes(parsed, {});
-		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, './runtime.js', 'dummy.jul', '', { checkAssertions: true });
-		expect(compiled).to.match(/^import \{[^}]*\b_checkAssume\b[^}]*\} from '\.\/runtime\.js';/);
+		const { runtimeNames } = syntaxTreeToJsWithMappings(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul', { checkAssertions: true });
+		expect(runtimeNames).to.include('_checkAssume');
 	});
 });
 
@@ -1394,47 +1381,47 @@ describe('Emitter assert', () => {
 		return a`);
 	});
 	// Auch außerhalb von *.test.jul: geprüft wird jede Datei, die ein Test lädt.
-	it('die Helfer kommen in den Runtime-Import einer Nicht-Testdatei', () => {
+	it('die Helfer kommen in die Runtime-Namen einer Nicht-Testdatei', () => {
 		const parsed = parseCode('f = (a: Integer) =>\n\tassert(§m§ greaterInteger(a 0))\n\ta', 'dummy.jul');
 		checkTypes(parsed, {});
-		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, './runtime.js', 'dummy.jul', '', { checkAssertions: true });
-		expect(compiled).to.match(/^import \{[^}]*\b_assertCall, _assertFailed\b[^}]*\b_takeAssertCall\b[^}]*\} from '\.\/runtime\.js';/);
+		const { runtimeNames } = syntaxTreeToJsWithMappings(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul', { checkAssertions: true });
+		expect(runtimeNames).to.include.members(['_assertCall', '_assertFailed', '_takeAssertCall']);
 	});
 	it('ohne checkAssertions fällt es auf oberster Ebene weg', () => {
 		const parsed = parseCode('a = 1\nassert(§m§ greaterInteger(a 0))\nb = 2', 'dummy.jul');
 		checkTypes(parsed, {});
-		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul');
-		expect(withoutImports(compiled)).to.equal('export const a = 1;\nexport const b = 2;');
+		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul');
+		expect(compiled).to.equal('const a = 1;\nconst b = 2;\nvar $$m0 = { a, b };');
 	});
 });
 const expectTestEmit = reportAtCaller((code: string, result: string) => {
 	const parsed = parseCode(code, 'dummy.test.jul');
-	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '', 'dummy.test.jul');
-	expect(withoutImports(compiled)).to.equal(result);
+	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule, 'dummy.test.jul');
+	expect(compiled).to.equal(result);
 });
 
 describe('Emitter test', () => {
 	// Die Stelle geht als drittes Argument mit. Der Callback bleibt unverändert, geprüft wird nur mit assert.
 	it('location-is-third-argument', () => {
 		expectTestEmit('test(§a§ () => log(1))', `let $test1;
-export default test(
+var $$m0 = test(
 	\`a\`,
 	($test1 = () => {
 			return log(1)
 		}),
 	{ file: 'dummy.test.jul', row: 1, column: 1 },
-)`);
+);`);
 	});
 	// Benannte Argumente werden positionell emittiert, damit die Stelle mitgehen kann.
 	it('named-arguments-are-emitted-positionally', () => {
 		expectTestEmit('test(name = §a§ callback = () => [])', `let $test1;
-export default test(
+var $$m0 = test(
 	\`a\`,
 	($test1 = () => {
 			return undefined
 		}),
 	{ file: 'dummy.test.jul', row: 1, column: 1 },
-)`);
+);`);
 	});
 });
 
@@ -1449,7 +1436,7 @@ const expectMapping = reportAtCaller((
 	generatedJs: string,
 ) => {
 	const parsed = parseCode(code, 'dummy.jul');
-	const { js, mappings } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, '');
+	const { js, mappings } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule);
 	const mapping = mappings.find(candidate =>
 		candidate.sourceLine === sourceLine
 		&& candidate.sourceColumn === sourceColumn);
@@ -1462,10 +1449,10 @@ const expectMapping = reportAtCaller((
 
 describe('Emitter source map', () => {
 	it('top-level-definition', () => {
-		expectMapping('a = 1\n\nb = 2', 2, 0, 'export const b = 2;');
+		expectMapping('a = 1\n\nb = 2', 2, 0, 'const b = 2;');
 	});
-	it('default-export', () => {
-		expectMapping('§a§', 0, 0, 'export default `a`');
+	it('Wert der Datei', () => {
+		expectMapping('§a§', 0, 0, 'var $$m0 = `a`;');
 	});
 	it('expression-in-function-body-maps-to-own-line', () => {
 		expectMapping('f = (x: Integer) =>\n\ty = x\n\ty', 1, 1, 'const y = x;');
@@ -1486,8 +1473,8 @@ describe('Emitter source map', () => {
 	// Ein Markerzeichen aus dem Quelltext darf nicht als Marker gelesen werden.
 	it('marker-character-in-text-is-escaped', () => {
 		const parsed = parseCode('a = §x\u0001y\u0002z§', 'dummy.jul');
-		const { js, mappings } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, '');
-		expect(js).to.equal('export const a = `x\\u0001y\\u0002z`;');
+		const { js, mappings } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule);
+		expect(js).to.equal('const a = `x\\u0001y\\u0002z`;\nvar $$m0 = { a };');
 		expect(mappings).to.have.length(1);
 	});
 	it('constant-folding-emits-without-markers', () => {
@@ -1497,56 +1484,45 @@ describe('Emitter source map', () => {
 	});
 });
 
-/**
- * Die Namen der Import-Zeile aus dem Modulpfad `path`, undefined ohne solche Zeile.
- */
-function getImportedNames(js: string, path: string): string[] | undefined {
-	const line = js.split('\n').find(candidate => candidate.startsWith('import {') && candidate.endsWith(` from '${path}';`));
-	return line?.slice('import { '.length, line.indexOf(' }')).split(', ');
-}
-
-const expectRuntimeImport = reportAtCaller((code: string, names: string[] | undefined, filePath: string = 'dummy.jul') => {
+const expectRuntimeNames = reportAtCaller((code: string, names: string[], filePath: string = 'dummy.jul') => {
 	const parsed = parseCode(code, filePath);
-	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '', filePath);
-	expect(getImportedNames(compiled, '')).to.deep.equal(names);
+	const { runtimeNames } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule, filePath);
+	expect(runtimeNames).to.deep.equal(names);
 });
 
-const expectTestRuntimeImport = reportAtCaller((code: string, names: string[] | undefined) => {
+const expectTestRuntimeNames = reportAtCaller((code: string, names: string[]) => {
 	const parsed = parseCode(code, 'dummy.test.jul');
-	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '', 'dummy.test.jul', 'test-runtime.js');
-	expect(getImportedNames(compiled, 'test-runtime.js')).to.deep.equal(names);
+	const { testRuntimeNames } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule, 'dummy.test.jul');
+	expect(testRuntimeNames).to.deep.equal(names);
 });
 
-describe('Emitter Runtime-Import', () => {
-	it('Referenz auf ein Builtin importiert genau dieses', () => {
-		expectRuntimeImport('log(1)', ['log']);
+describe('Emitter Runtime-Namen', () => {
+	it('Referenz auf ein Builtin verwendet genau dieses', () => {
+		expectRuntimeNames('log(1)', ['log']);
 	});
-	it('ohne Runtime-Bezug keine Import-Zeile', () => {
-		expectRuntimeImport('x = 1\ny = [1 2]', undefined);
+	it('ohne Runtime-Bezug keine Namen', () => {
+		expectRuntimeNames('x = 1\ny = [1 2]', []);
 	});
-	it('Funktionsliteral ohne Typen importiert nichts', () => {
-		expectRuntimeImport('f = (a) => a', undefined);
+	it('Funktionsliteral ohne Typen verwendet nichts', () => {
+		expectRuntimeNames('f = (a) => a', []);
 	});
-	it('Funktionsliteral mit Typ importiert _createFunction', () => {
-		expectRuntimeImport('f = (a: Integer) => a', ['Integer', '_createFunction']);
+	it('Funktionsliteral mit Typ verwendet _createFunction', () => {
+		expectRuntimeNames('f = (a: Integer) => a', ['Integer', '_createFunction']);
 	});
-	it('Typ-Guard importiert den Builtin-Typ', () => {
-		expectRuntimeImport('f = (a: Integer) => a', ['Integer', '_createFunction']);
+	it('Branching verwendet _branch', () => {
+		expectRuntimeNames('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', ['_branch', '_createFunction', 'log']);
 	});
-	it('Branching importiert _branch', () => {
-		expectRuntimeImport('_ = 4 ?\n\t(a) => log(a)\n\t(b) => log(b)', ['_branch', '_createFunction', 'log']);
+	it('Builtin-Name in einem Textliteral zählt mit', () => {
+		expectRuntimeNames('a = §map§', ['map']);
 	});
-	it('Builtin-Name in einem Textliteral wird mit importiert', () => {
-		expectRuntimeImport('a = §map§', ['map']);
+	it('Testdatei verwendet aus der Runtime nur die benutzten Namen', () => {
+		expectRuntimeNames('test(§x§ () => log(1))', ['log'], 'dummy.test.jul');
 	});
-	it('Testdatei importiert aus der Runtime nur die benutzten Namen', () => {
-		expectRuntimeImport('test(§x§ () => log(1))', ['log'], 'dummy.test.jul');
+	it('Testdatei verwendet aus der Test-Runtime nur die benutzten Namen', () => {
+		expectTestRuntimeNames('test(§x§ () => log(1))', ['test']);
 	});
-	it('Testdatei importiert aus der Test-Runtime nur die benutzten Namen', () => {
-		expectTestRuntimeImport('test(§x§ () => log(1))', ['test']);
-	});
-	it('Testdatei ohne test-Aufruf importiert die Test-Runtime nicht', () => {
-		expectTestRuntimeImport('x = 1', undefined);
+	it('Testdatei ohne test-Aufruf verwendet die Test-Runtime nicht', () => {
+		expectTestRuntimeNames('x = 1', []);
 	});
 	it('Scan: Bezeichner hinter einem Punkt ist ein Feldzugriff', () => {
 		expect(getUsedRuntimeNames('values.map(f); x?.filter', ['map', 'filter'])).to.deep.equal([]);
@@ -1563,19 +1539,16 @@ describe('Emitter Runtime-Import', () => {
 });
 
 /**
- * Führt den emittierten Code einer Datei aus, ohne Dateizugriff: die Import-Zeile entfällt, die
- * Runtime-Exporte werden stattdessen als Parameter gebunden (wie beim constant folding).
- * Liefert die Definition resultName, ohne sie den export default.
+ * Führt den emittierten Code einer Datei aus, ohne Dateizugriff: Die Runtime-Exporte werden als
+ * Parameter gebunden (wie beim constant folding). Liefert die Definition resultName, ohne sie den
+ * Wert der Datei.
  */
 function runEmitted(code: string, resultName?: string): unknown {
 	const parsed = parseCode(code, 'dummy.jul');
 	checkTypes(parsed, {});
 	expect(parsed.checked?.errors).to.deep.equal([]);
-	const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '');
-	const body = withoutImports(compiled)
-		.replaceAll(/^export const /gm, 'const ')
-		.replace(/^export default /m, 'return ')
-		+ (resultName ? `\nreturn ${resultName};` : '');
+	const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule);
+	const body = compiled + (resultName ? `\nreturn $$m0.${resultName};` : '\nreturn $$m0;');
 	const runtimeNames = Object.keys(runtime);
 	return new Function(...runtimeNames, body)(...runtimeNames.map(name => (runtime as { [name: string]: unknown; })[name]));
 }
@@ -1584,7 +1557,7 @@ function emitChecked(code: string): string {
 	const parsed = parseCode(code, 'dummy.jul');
 	checkTypes(parsed, {});
 	expect(parsed.checked?.errors).to.deep.equal([]);
-	return withoutImports(syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, ''));
+	return syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule);
 }
 
 const expectEmitChecked = reportAtCaller((code: string, result: string) => {
@@ -1595,19 +1568,19 @@ describe('Emitter and/or kurzschließend', () => {
 	it('and mit mehreren Argumenten wird zu &&', () => {
 		expectEmitChecked(
 			'x = true\ny = false\nz = true\nresult = and(x y z)',
-			'export const x = true;\nexport const y = false;\nexport const z = true;\nexport const result = x && y && z;',
+			'const x = true;\nconst y = false;\nconst z = true;\nconst result = x && y && z;\nvar $$m0 = { x, y, z, result };',
 		);
 	});
 	it('or mit mehreren Argumenten wird zu ||', () => {
 		expectEmitChecked(
 			'x = true\ny = false\nresult = or(x y)',
-			'export const x = true;\nexport const y = false;\nexport const result = x || y;',
+			'const x = true;\nconst y = false;\nconst result = x || y;\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('verschachtelte Aufrufe werden geklammert', () => {
 		expectEmitChecked(
 			'x = true\ny = false\nresult = and(x or(y x))',
-			'export const x = true;\nexport const y = false;\nexport const result = x && (y || x);',
+			'const x = true;\nconst y = false;\nconst result = x && (y || x);\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('and mit Spread bleibt ein Funktionsaufruf', () => {
@@ -1623,49 +1596,49 @@ describe('Emitter equal und not als Operator', () => {
 	it('equal wird zu ===', () => {
 		expectEmitChecked(
 			'x = 1\ny = 2\nresult = equal(x y)',
-			'export const x = 1;\nexport const y = 2;\nexport const result = x === y;',
+			'const x = 1;\nconst y = 2;\nconst result = x === y;\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('not wird zu !', () => {
 		expectEmitChecked(
 			'x = true\nresult = not(x)',
-			'export const x = true;\nexport const result = !x;',
+			'const x = true;\nconst result = !x;\nvar $$m0 = { x, result };',
 		);
 	});
 	it('not über equal wird zu !==', () => {
 		expectEmitChecked(
 			'x = 1\ny = 2\nresult = not(equal(x y))',
-			'export const x = 1;\nexport const y = 2;\nexport const result = x !== y;',
+			'const x = 1;\nconst y = 2;\nconst result = x !== y;\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('Präfixschreibweise wird zu !==', () => {
 		expectEmitChecked(
 			'x = 1\ny = 2\nresult = x.equal(y).not()',
-			'export const x = 1;\nexport const y = 2;\nexport const result = x !== y;',
+			'const x = 1;\nconst y = 2;\nconst result = x !== y;\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('ein Literal als Operand bleibt ungeklammert', () => {
 		expectEmitChecked(
 			'x = 1\nresult = x.equal(50)',
-			'export const x = 1;\nexport const result = x === 50;',
+			'const x = 1;\nconst result = x === 50;\nvar $$m0 = { x, result };',
 		);
 	});
 	it('ein weggelassenes Argument von equal ist undefined', () => {
 		expectEmitChecked(
 			'x = 1\nresult = x.equal()',
-			'export const x = 1;\nexport const result = x === undefined;',
+			'const x = 1;\nconst result = x === undefined;\nvar $$m0 = { x, result };',
 		);
 	});
 	it('not über and klammert den Operanden', () => {
 		expectEmitChecked(
 			'x = true\ny = false\nresult = not(and(x y))',
-			'export const x = true;\nexport const y = false;\nexport const result = !(x && y);',
+			'const x = true;\nconst y = false;\nconst result = !(x && y);\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('equal als Operand von and wird geklammert', () => {
 		expectEmitChecked(
 			'x = 1\ny = 2\nresult = and(equal(x y) not(equal(y x)))',
-			'export const x = 1;\nexport const y = 2;\nexport const result = (x === y) && (y !== x);',
+			'const x = 1;\nconst y = 2;\nconst result = (x === y) && (y !== x);\nvar $$m0 = { x, y, result };',
 		);
 	});
 	it('equal mit Spread bleibt ein Funktionsaufruf', () => {
@@ -2011,7 +1984,7 @@ f = Pair => 1`);
 describe('Emitter: params nur, wo die Laufzeit sie liest', () => {
 	const emitUnchecked = (code: string): string => {
 		const parsed = parseCode(code, 'dummy.jul');
-		return withoutImports(syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, ''));
+		return syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule);
 	};
 
 	it('Funktionsliteral ohne Typen ist ein nacktes Arrow', () => {
@@ -2163,7 +2136,7 @@ describe('Emitter exists als Schleife', () => {
 		expect(js).to.not.match(/\(\(\) => \{\s*const _listValues/);
 		expect(runEmitted(code, 'result')).to.equal(110);
 	});
-	it('auf oberster Ebene bleibt die Definition eine IIFE (exportiert)', () => {
+	it('auf oberster Ebene bleibt die Definition eine IIFE', () => {
 		const code = `${listOf3}\nresult = values.exists((value) => equal(value 3))`;
 		expect(emitChecked(code)).to.contain('(result$exists1 = () =>');
 		expect(runEmitted(code, 'result')).to.equal(true);
@@ -2444,18 +2417,18 @@ describe('Emitter Ausgänge: Rumpf, branching und Listenschleife verschachtelt o
 });
 
 describe('Emitter untypisiertes JSON', () => {
-	function evaluateDefaultExport(js: string): unknown {
-		return new Function(`return ${js.replace(/^export default /, '')}`)();
+	function evaluateModule(js: string): unknown {
+		return new Function(`${js}\nreturn $$m0;`)();
 	}
 
 	// Der Baum ist die Referenz: die untypisierte Datei muss zur Laufzeit dieselben Werte liefern.
 	const expectSameValue = reportAtCaller((json: string) => {
 		const parsed = parseCode(json, 'data.json');
-		const fromTree = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '', 'data.json');
+		const fromTree = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule, 'data.json');
 		const untyped = parseCode(json, 'data.json', true);
 		expect(untyped.syntax.expressions).to.equal(undefined);
-		const direct = jsonValueToJs(untyped.jsonValue);
-		expect(evaluateDefaultExport(direct)).to.deep.equal(evaluateDefaultExport(fromTree));
+		const direct = jsonValueToJs(untyped.jsonValue, '$$m0');
+		expect(evaluateModule(direct)).to.deep.equal(evaluateModule(fromTree));
 	});
 
 	it('Integer', () => {
@@ -2473,7 +2446,7 @@ describe('Emitter untypisiertes JSON', () => {
 	it('Text mit Platzhalter-Syntax bleibt Text', () => {
 		const text = '$' + '{x}';
 		const untyped = parseCode(JSON.stringify([text]), 'data.json', true);
-		expect(evaluateDefaultExport(jsonValueToJs(untyped.jsonValue))).to.deep.equal([text]);
+		expect(evaluateModule(jsonValueToJs(untyped.jsonValue, '$$m0'))).to.deep.equal([text]);
 	});
 	it('true, false, null', () => {
 		expectSameValue('[true, false, null]');
@@ -2490,63 +2463,33 @@ describe('Emitter untypisiertes JSON', () => {
 	});
 });
 
-const expectImportEmit = reportAtCaller((code: string, hasDefaultExport: boolean, result: string) => {
-	const parsed = parseCode(code, 'dummy.jul');
-	const compiled = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '', 'dummy.jul', '', {
-		hasDefaultExport: () => hasDefaultExport,
-	});
-	expect(withoutImports(compiled)).to.equal(result);
-});
-
-describe('Emitter Import', () => {
-	// Statisch statt zur Laufzeit: Eine JSON-Datei mit {}, [] oder null exportiert undefined als
-	// default, das ist trotzdem ein default-Export.
-	it('value import bindet den default-Export', () => {
-		expectImportEmit('x = import(§./data.json§)', true, `import _x from './data.js';
-
-export const x = _x;`);
-	});
-	it('definitions import bindet das Modul', () => {
-		expectImportEmit('x = import(§./defs.jul§)', false, `import * as _x from './defs.js';
-
-export const x = _x;`);
-	});
-	it('yaml wird als JSON importiert', () => {
-		expectImportEmit('x = import(§./data.yaml§)', true, `import _x from './data.yaml.json' with { type: 'json' };
-
-export const x = _x;`);
-	});
-});
-
-//#region Bundle-Modus
+//#region Modul im Bundle
 
 /**
  * Im Bundle steht jedes JUL-Modul in einem eigenen Block und legt seinen Wert in einer Bindung ab
  * (hier $$m1). Importierte Module sind über ihre Bindung erreichbar: JUL-Module als $$m2, fremde als
  * $$require(3).
  */
-const testBundleModules: { [importedPath: string]: { js: string; foreign: boolean; }; } = {
-	'./b.jul': { js: '$$m2', foreign: false },
-	'./data.json': { js: '$$m2', foreign: false },
-	'./util.ts': { js: '$$require(3)', foreign: true },
+const testBundleModules: { [importedPath: string]: ImportedModule; } = {
+	'./b.jul': { js: '$$m2', foreign: false, hasDefaultExport: false },
+	'./data.json': { js: '$$m2', foreign: false, hasDefaultExport: true },
+	'./util.ts': { js: '$$require(3)', foreign: true, hasDefaultExport: false },
+	'./default.ts': { js: '$$require(3)', foreign: true, hasDefaultExport: true },
 };
 
-function emitBundled(code: string, hasDefaultExport = false): { js: string; runtimeNames: string[]; mappings: SourceMapping[]; } {
+function emitBundled(code: string): { js: string; runtimeNames: string[]; mappings: SourceMapping[]; } {
 	const parsed = parseCode(code, 'dummy.jul');
-	return syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, './runtime.js', 'dummy.jul', '', {
-		hasDefaultExport: () => hasDefaultExport,
-		bundle: {
-			moduleJs: '$$m1',
-			getImportedModule: importedPath => testBundleModules[importedPath],
-		},
-	});
+	return syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, {
+		moduleJs: '$$m1',
+		getImportedModule: importedPath => testBundleModules[importedPath],
+	}, 'dummy.jul');
 }
 
-const expectBundleEmit = reportAtCaller((code: string, result: string, hasDefaultExport?: boolean) => {
-	expect(emitBundled(code, hasDefaultExport).js).to.equal(result);
+const expectBundleEmit = reportAtCaller((code: string, result: string) => {
+	expect(emitBundled(code).js).to.equal(result);
 });
 
-describe('Emitter Bundle-Modus', () => {
+describe('Emitter Modul im Bundle', () => {
 	it('Definitionen gehen als Objekt in die Bindung des Moduls', () => {
 		expectBundleEmit('a = 1\nb = 2', 'const a = 1;\nconst b = 2;\nvar $$m1 = { a, b };');
 	});
@@ -2556,10 +2499,10 @@ describe('Emitter Bundle-Modus', () => {
 	it('leere Datei legt ein leeres Objekt ab', () => {
 		expectBundleEmit('', 'var $$m1 = {};');
 	});
-	it('_ wird nicht exportiert', () => {
+	it('_ kommt nicht in die Bindung', () => {
 		expectBundleEmit('a = 1\n_ = a', 'const a = 1;\na;\nvar $$m1 = { a };');
 	});
-	it('reservierter Name wird wie im Export maskiert', () => {
+	it('reservierter Name wird maskiert', () => {
 		expectBundleEmit('class = 1', 'const _class = 1;\nvar $$m1 = { _class };');
 	});
 	it('ohne Import der Runtime', () => {
@@ -2572,7 +2515,7 @@ describe('Emitter Bundle-Modus', () => {
 		expect(mappings[0]).to.deep.include({ generatedLine: 0, generatedColumn: 0, sourceLine: 0, sourceColumn: 0 });
 	});
 	it('Wertimport bindet das Modul', () => {
-		expectBundleEmit('x = import(§./data.json§)', 'const x = $$m2;\nvar $$m1 = { x };', true);
+		expectBundleEmit('x = import(§./data.json§)', 'const x = $$m2;\nvar $$m1 = { x };');
 	});
 	it('Definitionsimport bindet das Modul', () => {
 		expectBundleEmit('x = import(§./b.jul§)', 'const x = $$m2;\nvar $$m1 = { x };');
@@ -2584,7 +2527,7 @@ describe('Emitter Bundle-Modus', () => {
 		expectBundleEmit('(c = a) = import(§./b.jul§)\nd = c', 'const c = $$m2.a;\nconst d = c;\nvar $$m1 = { d };');
 	});
 	it('Wertimport aus fremdem Code bindet den default-Export', () => {
-		expectBundleEmit('x = import(§./util.ts§)', 'const x = $$require(3).default;\nvar $$m1 = { x };', true);
+		expectBundleEmit('x = import(§./default.ts§)', 'const x = $$require(3).default;\nvar $$m1 = { x };');
 	});
 	it('Definitionsimport aus fremdem Code bindet das Modul', () => {
 		expectBundleEmit('x = import(§./util.ts§)', 'const x = $$require(3);\nvar $$m1 = { x };');
@@ -2605,8 +2548,9 @@ describe('Emitter Bundle-Modus', () => {
 	// Anonyme Funktionen auf oberster Ebene heißen $<Art><n>, ein $m1 könnte darauf treffen.
 	it('Bindung ohne $$ am Anfang wird abgelehnt', () => {
 		const parsed = parseCode('a = 1', 'dummy.jul');
-		expect(() => syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, '', 'dummy.jul', '', {
-			bundle: { moduleJs: '$m1', getImportedModule: () => undefined },
+		expect(() => syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, {
+			moduleJs: '$m1',
+			getImportedModule: () => undefined,
 		})).to.throw('must start with $$');
 	});
 	it('untypisiertes JSON', () => {
@@ -2627,11 +2571,9 @@ describe('Emitter Bundle-Modus', () => {
 		};
 		const documents: ParsedDocuments = {};
 		loadFile(join(root, 'main.jul'), documents, createInMemoryHost(files));
-		const { compiled } = emitToJs(documents[join(root, 'main.jul')]!, files[join(root, 'main.jul')]!, '', './runtime.js', './test-runtime.js', documents, {
-			bundle: {
-				moduleJs: '$$m1',
-				getModuleJs: filePath => filePath === join(root, 'util.ts') ? '$$require(2)' : undefined,
-			},
+		const { compiled } = emitToJs(documents[join(root, 'main.jul')]!, files[join(root, 'main.jul')]!, documents, {
+			moduleJs: '$$m1',
+			getModuleJs: filePath => filePath === join(root, 'util.ts') ? '$$require(2)' : undefined,
 		});
 		expect(compiled.split('\n')[0]).to.equal('const count = _fromTs($$require(2).count, ["f",[],null,"i"]);');
 	});
@@ -2640,14 +2582,12 @@ describe('Emitter Bundle-Modus', () => {
 		const code = 'a: 1\nb: text';
 		const documents: ParsedDocuments = {};
 		loadFile(filePath, documents, createInMemoryHost({ [filePath]: code }));
-		const { compiled } = emitToJs(documents[filePath]!, code, '', './runtime.js', './test-runtime.js', documents, {
-			bundle: { moduleJs: '$$m1', getModuleJs: () => undefined },
-		});
+		const { compiled } = emitToJs(documents[filePath]!, code, documents, { moduleJs: '$$m1', getModuleJs: () => undefined });
 		expect(compiled).to.equal('var $$m1 = {"a":1,"b":"text"};');
 	});
 });
 
-//#endregion Bundle-Modus
+//#endregion Modul im Bundle
 
 //#region Fehler im Code
 
@@ -2663,11 +2603,7 @@ function emitWithErrors(code: string, otherFiles: { [fileName: string]: string; 
 	const documents: ParsedDocuments = {};
 	loadFile(filePath, documents, createInMemoryHost({ ...files, [filePath]: code }));
 	const document = documents[filePath]!;
-	// Nur die Runtime-Importe weglassen, ein Import der fehlenden Datei muss sichtbar bleiben.
-	return emitToJs(document, code, '', './runtime.js', './test-runtime.js', documents, { checkAssertions: true }).compiled
-		.split('\n')
-		.filter(line => !/^import \{[^}]*\} from '\.\/(test-)?runtime\.js';$/.test(line))
-		.join('\n');
+	return emitToJs(document, code, documents, { moduleJs: '$$m0', getModuleJs: () => undefined }, { checkAssertions: true }).compiled;
 }
 
 /**
@@ -2705,16 +2641,16 @@ describe('Emitter mit Fehlern im Code', () => {
 		expectValidJs('test(§a§)', 'main.test.jul');
 	});
 	it('Dictionary-Feld ohne Wert wird undefined', () => {
-		expect(emitWithErrors('d = [a = ]\nlog(d)')).to.equal('export const d = {\'a\': undefined};\nlog(d)');
+		expect(emitWithErrors('d = [a = ]\nlog(d)')).to.equal('const d = {\'a\': undefined};\nlog(d);\nvar $$m0 = { d };');
 	});
 	it('import ohne Pfad wird undefined', () => {
-		expect(emitWithErrors('a = import()\nlog(a)')).to.equal('export const a = undefined;\nlog(a)');
+		expect(emitWithErrors('a = import()\nlog(a)')).to.equal('const a = undefined;\nlog(a);\nvar $$m0 = { a };');
 	});
 	it('Wertimport einer fehlenden Datei wird undefined', () => {
-		expect(emitWithErrors('a = import(§./fehlt.jul§)\nlog(a)')).to.equal('export const a = undefined;\nlog(a)');
+		expect(emitWithErrors('a = import(§./fehlt.jul§)\nlog(a)')).to.equal('const a = undefined;\nlog(a);\nvar $$m0 = { a };');
 	});
 	it('Destructuring-Import einer fehlenden Datei wird undefined', () => {
-		expect(emitWithErrors('(a b) = import(§./fehlt.jul§)\nlog(a b)')).to.equal('export const a = undefined;\nexport const b = undefined;\nexport default log(\n\ta,\n\tb,\n)');
+		expect(emitWithErrors('(a b) = import(§./fehlt.jul§)\nlog(a b)')).to.equal('const a = undefined;\nconst b = undefined;\nvar $$m0 = log(\n\ta,\n\tb,\n);');
 	});
 });
 
@@ -2728,8 +2664,9 @@ describe('Emitter mit Fehlern im Code', () => {
 function emitLastDefinition(code: string): string {
 	const parsed = parseCode(code, 'dummy.jul');
 	checkTypes(parsed, {});
-	const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul', '');
-	return withoutImports(compiled).split('\n').at(-1)!;
+	const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul');
+	// Danach steht nur noch die Bindung des Moduls.
+	return compiled.split('\n').at(-2)!;
 }
 
 const expectRegexEmit = reportAtCaller((code: string, lastDefinitionJs: string) => {
@@ -2738,29 +2675,29 @@ const expectRegexEmit = reportAtCaller((code: string, lastDefinitionJs: string) 
 
 describe('Emitter regex', () => {
 	it('ohne Interpolation ein Regex-Literal', () => {
-		expectRegexEmit('p = regex§^(?<year>[0-9]{4})$§', 'export const p = /^(?<year>[0-9]{4})$/;');
+		expectRegexEmit('p = regex§^(?<year>[0-9]{4})$§', 'const p = /^(?<year>[0-9]{4})$/;');
 	});
 	it('ein Schrägstrich wird escaped', () => {
-		expectRegexEmit('p = regex§a/b[/]§', 'export const p = /a\\/b[\\/]/;');
+		expectRegexEmit('p = regex§a/b[/]§', 'const p = /a\\/b[\\/]/;');
 	});
 	it('ein escapter Schrägstrich bleibt', () => {
-		expectRegexEmit('p = regex§a\\/b§', 'export const p = /a\\/b/;');
+		expectRegexEmit('p = regex§a\\/b§', 'const p = /a\\/b/;');
 	});
 	it('ein leeres Pattern ist kein Kommentar', () => {
-		expectRegexEmit('p = regex§§', 'export const p = /(?:)/;');
+		expectRegexEmit('p = regex§§', 'const p = /(?:)/;');
 	});
 	it('ein ungültiges Pattern wird new RegExp', () => {
-		expectRegexEmit('p = regex§(a§', 'export const p = new RegExp(\'(a\');');
+		expectRegexEmit('p = regex§(a§', 'const p = new RegExp(\'(a\');');
 	});
 	it('mit Interpolation setzt die Runtime das Pattern zusammen', () => {
-		expectRegexEmit('inner = regex§x§\np = regex§^§(inner)+$§', 'export const p = _createRegex([\'^\', \'+$\'], [inner]);');
+		expectRegexEmit('inner = regex§x§\np = regex§^§(inner)+$§', 'const p = _createRegex([\'^\', \'+$\'], [inner]);');
 	});
 	it('mit unbekannten Gruppen ohne zu werfen', () => {
 		expect(emitCheckedFunctionBody('f = (inner: Regex) => regex§^§(inner)$§'))
 			.to.equal('\n\t\treturn _tryCreateRegex([\'^\', \'$\'], [inner])');
 	});
 	it('das erzeugte Literal matcht wie das Pattern', () => {
-		const js = emitLastDefinition('p = regex§^a/(?<rest>.*)$§').replace('export const p = ', 'return ').replace(/;$/, '');
+		const js = emitLastDefinition('p = regex§^a/(?<rest>.*)$§').replace('const p = ', 'return ').replace(/;$/, '');
 		const pattern = new Function(js)() as RegExp;
 		expect('a/bc'.match(pattern)?.groups).to.deep.equal({ rest: 'bc' });
 	});
@@ -2785,7 +2722,7 @@ function emitForCoverage(code: string, coverage: boolean): CoverageEmit {
 	const errors = parsed.checked!.errors.filter(error => errorInfos[error.code].severity === 'error');
 	expect(errors.map(error => error.message)).to.deep.equal([]);
 	const expressions = parsed.checked!.expressions!;
-	const { js, coverageIds } = syntaxTreeToJsWithMappings(parsed.checkResult!, expressions, './runtime.js', 'dummy.jul', './test-runtime.js', { coverage });
+	const { js, coverageIds } = syntaxTreeToJsWithMappings(parsed.checkResult!, expressions, standaloneModule, 'dummy.jul', { coverage });
 	const literalIds: number[] = [];
 	const collect = (expression: PositionedExpression): undefined => {
 		if (expression.type === 'functionLiteral') {
@@ -2803,8 +2740,7 @@ function emitForCoverage(code: string, coverage: boolean): CoverageEmit {
 function withoutCoverage(js: string): string {
 	return js
 		.replaceAll(/\n\t*_coverageCounts\[\d+\]\+\+;/g, '')
-		.replace(/^const _coverageCounts = .*\n/m, '')
-		.replace(/^import \{ _coverageCounters \} from '\.\/test-runtime\.js';\n/m, '');
+		.replace(/^const _coverageCounts = .*\n/m, '');
 }
 
 /**
@@ -2830,7 +2766,7 @@ describe('Emitter Coverage', () => {
 	});
 	it('das Zähler-Array kommt aus der Test-Runtime, unter dem Pfad der Datei', () => {
 		const { js, literalIds } = emitForCoverage('f = (x: Integer) => x', true);
-		expect(js).to.contain(`import { _coverageCounters } from './test-runtime.js';\nconst _coverageCounts = _coverageCounters('dummy.jul', ${literalIds[0]! + 1});\n`);
+		expect(js).to.contain(`const _coverageCounts = _coverageCounters('dummy.jul', ${literalIds[0]! + 1});\n`);
 	});
 	it('eine Datei ohne Funktionsliterale legt das Array trotzdem an', () => {
 		const { js } = emitForCoverage('x = 1', true);
@@ -2900,7 +2836,7 @@ describe('Emitter Coverage', () => {
 		const code = 'f = (a: Integer) =>\n\tb = \n\ta ?\n\t\t[1] => \n\ta\nlog(f(1))';
 		const documents: ParsedDocuments = {};
 		loadFile(filePath, documents, createInMemoryHost({ [filePath]: code }));
-		const js = emitToJs(documents[filePath]!, code, '', './runtime.js', './test-runtime.js', documents, { coverage: true }).compiled;
+		const js = emitToJs(documents[filePath]!, code, documents, { moduleJs: '$$m0', getModuleJs: () => undefined }, { coverage: true }).compiled;
 		const syntaxErrors = typescript.transpileModule(js, { reportDiagnostics: true }).diagnostics ?? [];
 		expect(syntaxErrors.map(error => typescript.flattenDiagnosticMessageText(error.messageText, '\n'))).to.deep.equal([]);
 		expect(js).to.contain('_coverageCounts[');
@@ -2955,8 +2891,8 @@ f = (x: Or([] Text)) =>
 		const parsed = parseCode(`xs = [1 2]
 r = log(xs.filter((value) => value.equal(1)).map((value) => [value]))`, 'dummy.jul');
 		checkTypes(parsed, {});
-		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul');
-		expect(withoutImports(compiled)).to.contain(`export const r = log((r$map1 = () => {
+		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul');
+		expect(compiled).to.contain(`const r = log((r$map1 = () => {
 			let r$filter1;
 			const _listValues = (r$filter1 = () => {
 			const _listValues = xs;`);
@@ -3000,11 +2936,12 @@ r = log(xs.filter((value) => value.equal(1)).map((value) => [value]))`, 'dummy.j
 	it('auf oberster Ebene steht die Deklaration am Anfang des Moduls', () => {
 		const parsed = parseCode('x = log((a) => a)', 'dummy.jul');
 		checkTypes(parsed, {});
-		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul');
-		expect(withoutImports(compiled)).to.equal(`let x$log1;
-export const x = log((x$log1 = (a) => {
+		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule, 'dummy.jul');
+		expect(compiled).to.equal(`let x$log1;
+const x = log((x$log1 = (a) => {
 			return a
-		}));`);
+		}));
+var $$m0 = { x };`);
 	});
 });
 

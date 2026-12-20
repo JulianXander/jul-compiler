@@ -6,6 +6,7 @@ import { checkTypes } from '../checker/checker.js';
 import { getFileCheckResult } from '../checker/check-result.js';
 import { syntaxTreeToJs } from './emitter.js';
 import * as runtime from '../runtime/runtime.js';
+import { standaloneModule } from '../test-util.js';
 
 /**
  * Differenzprüfung des Branch-Dispatch (getBranchDispatch): Für ein branching über einem typisierten
@@ -15,16 +16,13 @@ import * as runtime from '../runtime/runtime.js';
  * die Ergebnisse für alle Werte eines Werteraums, die den Argumenttyp erfüllen.
  */
 
-/**
- * Die Import-Zeilen am Anfang, der Code bekommt die Runtime-Exporte als Parameter
- */
-const importLinesRegex = /^(import \{[^}]*\} from '[^']*';\n)*/;
-
 type Emitted = { T: runtime.RuntimeType; f: (...args: unknown[]) => unknown; };
 
+/**
+ * Führt das Modul aus, die Runtime-Exporte bekommt es als Parameter.
+ */
 function runModule(js: string): Emitted {
-	const body = js.replace(importLinesRegex, '').replaceAll(/^export const /gm, 'const ')
-		+ '\nreturn { T: T, f: f };';
+	const body = js + '\nreturn $$m0;';
 	const runtimeNames = Object.keys(runtime);
 	return new Function(...runtimeNames, body)(...runtimeNames.map(name => (runtime as { [name: string]: unknown; })[name]));
 }
@@ -197,10 +195,10 @@ function getDispatchDifferences(type: string, branches: string, form: EmitForm =
 		callback: getCallbackCode,
 	}[form](type, branches);
 	const parsed = parseCode(code, 'dummy.jul');
-	const referenceJs = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, '');
+	const referenceJs = syntaxTreeToJs(getFileCheckResult(parsed), parsed.syntax.expressions!, standaloneModule);
 	checkTypes(parsed, {});
 	expect(parsed.checked?.errors, 'Typfehler').to.deep.equal([]);
-	const dispatchJs = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '');
+	const dispatchJs = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, standaloneModule);
 	expect(dispatchJs, 'kein Dispatch emittiert').not.to.contain('_branch(');
 	switch (form) {
 		case 'statement':

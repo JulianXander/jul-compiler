@@ -5,7 +5,7 @@ import { basename, join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 
 import { errorInfos } from '../src/compiler-errors.js';
-import { syntaxTreeToJs } from '../src/compiler/emitter.js';
+import { syntaxTreeToJsWithMappings } from '../src/compiler/emitter.js';
 import { loadFile } from '../src/compiler/project-loader.js';
 import { createFileSystemHost } from '../src/compiler/node-host.js';
 import { ParsedDocuments } from '../src/checker/checker.js';
@@ -23,9 +23,9 @@ import {
 /**
  * Wall-Clock Messung des erzeugten Codes, nicht des Compilers: die Fixtures unter
  * scripts/bench-runtime werden geparst, gecheckt und emittiert, danach ruft der Bench ihre
- * exportierten Funktionen in einer heißen Schleife auf. Kein Test-Gate, nur Beleg für Umbauten
+ * Funktionen auf oberster Ebene in einer heißen Schleife auf. Kein Test-Gate, nur Beleg für Umbauten
  * am Emitter und an der Runtime.
- * Emittiert wird gegen src/runtime/runtime.ts (über tsx), also ohne Build und ohne webpack.
+ * Emittiert wird gegen src/runtime/runtime.ts (über tsx), also ohne Build und ohne Bundler.
  * Aufruf: npm run bench-runtime [--save] [--note "grund"] [fixture ...]
  * Mit --save wird die Messung an scripts/bench-log-runtime.tsv angehängt, sonst nur verglichen.
  * Protokolliert werden ms je normCalls Aufrufe, unabhängig davon, wie viele ein Durchlauf macht:
@@ -526,9 +526,17 @@ async function compileFixture(file: string, outFolder: string): Promise<{ [name:
 	if (errors.length) {
 		throw new Error(`${file}: ${errors.map(error => `${error.startRowIndex + 1}: ${error.message}`).join('\n')}`);
 	}
+	// Der Block des Moduls wie im Bundle, die Runtime kommt statt aus dem Bundle über einen Import.
+	// Die Fixtures importieren nichts.
+	const { js, runtimeNames } = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), expressions.expressions ?? [], {
+		moduleJs: '$$m0',
+		getImportedModule: () => undefined,
+	});
 	const outPath = join(outFolder, basename(file, '.jul') + '.mjs');
-	writeFileSync(outPath, syntaxTreeToJs(getFileCheckResult(parsed), expressions.expressions ?? [], runtimeUrl));
-	return import(pathToFileURL(outPath).href);
+	writeFileSync(outPath, `import { ${runtimeNames.join(', ')} } from '${runtimeUrl}';
+${js}
+export default $$m0;`);
+	return (await import(pathToFileURL(outPath).href)).default;
 }
 
 function verify(benchCase: BenchCase, fn: Function): void {

@@ -2382,3 +2382,89 @@
 2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	25.20	27.28	27.28	-
 2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	114.86	123.25	123.25	-
 2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	62.35	65.37	65.37	-
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	62.73	73.21	73.21	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	94.50	131.89	131.89	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	343.08	362.02	362.02	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5571.45	6433.35	6433.35	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.23	5.46	5.46	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.70	7.90	7.90	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	5.72	6.38	6.38	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	5.86	7.01	7.01	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.92	10.95	10.95	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.45	11.90	11.90	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.21	5.61	5.61	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.34	12.52	12.52	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.12	5.25	5.25	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.32	5.57	5.57	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.10	10.50	10.50	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.63	7.65	7.65	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.61	11.02	11.02	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	4.89	6.59	6.59	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	4.93	5.69	5.69	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	269.52	291.09	291.09	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	83.32	95.84	95.84	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	244.22	270.85	270.85	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	28.53	31.70	31.70	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	138.45	150.62	150.62	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	106.37	120.74	120.74	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	11.69	13.88	13.88	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	list-search/hasAnyOf	15	216.50	220.73	220.73	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	board-update/removeCards	15	245.17	254.72	254.72	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	list-search/removeIfPresent	15	177.64	183.20	183.20	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	25.25	26.99	26.99	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	22.73	27.28	27.28	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	35.65	38.37	38.37	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	22.19	24.00	24.00	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	37.12	39.43	39.43	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	7.39	9.84	9.84	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	72.69	79.85	79.85	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1211.36	1233.01	1233.01	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	json/small	15	4220.81	4330.87	4330.87	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	json/large	15	3693120.00	4389432.00	4389432.00	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	json/texts	15	432227.50	449188.50	449188.50	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	22.64	25.22	25.22	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	106.24	107.62	107.62	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:29	9afc838+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	58.38	60.26	60.26	vor Schritt 9 eigener Bundler (Emitter nur Bundle-Modus)
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	61.32	71.77	71.77	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	89.16	91.79	91.79	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	300.02	321.99	321.99	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	5724.75	6893.60	6893.60	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	5.24	5.52	5.52	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	5.59	6.24	6.24	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	5.66	6.49	6.49	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	5.91	11.54	11.54	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	5.89	6.25	6.25	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	5.64	5.89	5.89	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	5.26	12.28	12.28	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	5.38	5.81	5.81	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	5.36	5.83	5.83	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	5.36	5.83	5.83	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	5.25	8.91	8.91	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	5.72	5.98	5.98	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	5.59	12.32	12.32	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	4.76	7.27	7.27	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	4.89	6.09	6.09	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	237.78	284.48	284.48	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	78.58	94.36	94.36	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	232.12	274.54	274.54	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	24.57	27.72	27.72	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	116.74	151.49	151.49	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	92.65	121.26	121.26	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	9.81	13.47	13.47	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	list-search/hasAnyOf	15	175.89	189.19	189.19	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	board-update/removeCards	15	212.93	232.31	232.31	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	list-search/removeIfPresent	15	152.97	161.38	161.38	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	22.92	25.78	25.78	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	19.05	21.42	21.42	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	31.64	35.37	35.37	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	19.52	24.27	24.27	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	33.38	41.37	41.37	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.69	8.32	8.32	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	71.74	81.33	81.33	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1082.86	1108.99	1108.99	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	json/small	15	3824.47	4012.61	4012.61	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	json/large	15	3756844.00	3969988.00	3969988.00	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	json/texts	15	439528.50	473463.50	473463.50	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	23.67	26.20	26.20	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	102.72	109.12	109.12	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
+2026-12-20 15:40:51	9afc838+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	57.35	63.37	63.37	Schritt 9 eigener Bundler: Emitter nur Bundle-Modus
