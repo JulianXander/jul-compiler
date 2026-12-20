@@ -9,15 +9,48 @@
 			"type": "string",
 			"pattern": "\\.jul$"
 		},
-		"outputFolder": {
-			"description": "Relative to config directory",
-			"type": "string",
-			"default": "out"
-		},
-		"cli": {
-			"description": "Add shebang #!/usr/bin/env -S node --enable-source-maps and make the bundle executable",
-			"type": "boolean",
-			"default": false
+		"targets": {
+			"description": "Platforms to build for, each into its own output folder. jul builds all of them.",
+			"type": "array",
+			"minItems": 1,
+			"items": {
+				"type": "object",
+				"properties": {
+					"platform": {
+						"description": "node: runs with Node.js. browser: runs in a web page.",
+						"enum": [
+							"node",
+							"browser"
+						]
+					},
+					"outputFolder": {
+						"description": "Relative to config directory. Must neither equal nor contain the output folder of another target.",
+						"type": "string"
+					},
+					"cli": {
+						"description": "Only for platform node. Add shebang #!/usr/bin/env -S node --enable-source-maps and make the bundle executable",
+						"type": "boolean",
+						"default": false
+					}
+				},
+				"required": [
+					"platform",
+					"outputFolder"
+				],
+				"additionalProperties": false,
+				"if": {
+					"properties": {
+						"platform": {
+							"const": "browser"
+						}
+					}
+				},
+				"then": {
+					"properties": {
+						"cli": false
+					}
+				}
+			}
 		},
 		"warnUnknown": {
 			"description": "Warn where the checker can neither prove nor refute that a value fits its target (definition with type, argument, return value). Set to false if the warnings are too noisy.",
@@ -31,7 +64,8 @@
 		}
 	},
 	"required": [
-		"entryFilePath"
+		"entryFilePath",
+		"targets"
 	],
 	"additionalProperties": false
 }

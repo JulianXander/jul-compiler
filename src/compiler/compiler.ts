@@ -13,6 +13,7 @@ import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, CompilerErrorSeverity, CompilerErrorType, ErrorCode, errorInfos, Positioned } from '../compiler-errors.js';
 import { hasBuildBlockingError, loadFile, ProjectHost } from './project-loader.js';
 import { createFileSystemHost } from './node-host.js';
+import type { Platform } from './config.js';
 import { parseTodoComments, TodoComment } from '../parser/comment-directives.js';
 import { ParsedFile } from '../syntax-tree.js';
 import { changeExtension, Extension, isTestFilePath } from '../util.js';
@@ -24,23 +25,36 @@ const testRuntimeFileName = 'test-runtime.js';
 const runtimeSourcePath = join(executingDirectory, 'runtime', runtimeFileName);
 const testRuntimeSourcePath = join(executingDirectory, 'runtime', testRuntimeFileName);
 
-export function compileProject(
+/**
+ * Ein Ziel des Builds mit Ausgabeordner, relativ zum Arbeitsverzeichnis aufgelöst.
+ */
+export interface BuildTarget {
+	platform: Platform;
+	outputFolderPath: string;
+	cli: boolean;
+}
+
+/**
+ * Prüft das Projekt einmal und baut dann jedes Ziel in seinen Ausgabeordner.
+ */
+export async function compileProject(
 	entryFilePath: string,
-	outputFolderPath: string,
-	cli: boolean = false,
+	targets: BuildTarget[],
 	checkOnly: boolean = false,
 	warnUnknown: boolean = false,
 	checkAssertions: boolean = false,
 	// Hinweise mit ausgeben (--hints), sonst sieht sie nur der Editor.
 	hints: boolean = false,
-): void {
+): Promise<void> {
 	const startTime = performance.now();
 	const renderer = new LiveRenderer();
 	renderer.start(entryFilePath);
 	//#region 1. cleanup out
 	// Bei checkOnly entsteht kein Output, also auch nichts aufzuräumen.
 	if (!checkOnly) {
-		rmSync(outputFolderPath, { recursive: true, force: true });
+		targets.forEach(target => {
+			rmSync(target.outputFolderPath, { recursive: true, force: true });
+		});
 	}
 	//#endregion 1. cleanup out
 
@@ -80,8 +94,49 @@ export function compileProject(
 	}
 	//#endregion 3. report errors
 
-	//#region 4. emit
-	renderer.startStep('emitting');
+	//#region 4. build targets
+	// Pfad und Größe je Bundle, damit ein unerwartet großes Bundle (z.B. ein versehentlich
+	// mitgebündelter Import) sofort auffällt.
+	const bundleLines: string[] = [];
+	for (const target of targets) {
+		const bundlePath = await buildTarget(target, entryFilePath, documents, host, checkAssertions, renderer);
+		if (!bundlePath) {
+			renderer.finish([`${colorize('bundling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
+			process.exitCode = 1;
+			return;
+		}
+		bundleLines.push(`${relative(process.cwd(), bundlePath)}  ${colorize(formatBytes(statSync(bundlePath).size), ConsoleColor.cyan)}`);
+	}
+	if (hasError) {
+		process.exitCode = 1;
+	}
+	renderer.finish([
+		`${hasError
+			? colorize('build finished with errors', ConsoleColor.lightRed)
+			: colorize('build finished successfully', ConsoleColor.green)} ${summary} ${durationSuffix(startTime)}`,
+		...bundleLines,
+	]);
+	//#endregion 4. build targets
+}
+
+/**
+ * Emittiert alle geladenen Dateien in den Ausgabeordner des Ziels, legt die zugeschnittene Runtime
+ * dazu und bündelt. Emittiert wird je Ziel, weil die emittierten Dateien den Pfad der Runtime im
+ * eigenen Ausgabeordner enthalten. Liefert den Pfad des Bundles, undefined, wenn das Bündeln
+ * scheitert (die Fehler sind dann ausgegeben).
+ */
+async function buildTarget(
+	target: BuildTarget,
+	entryFilePath: string,
+	documents: ParsedDocuments,
+	host: ProjectHost,
+	checkAssertions: boolean,
+	renderer: LiveRenderer,
+): Promise<string | undefined> {
+	const { outputFolderPath, platform, cli } = target;
+	const folderLabel = relative(process.cwd(), outputFolderPath);
+	//#region emit
+	renderer.startStep(`emitting ${folderLabel}`);
 	const runtimeImportPath = resolve(join(outputFolderPath, runtimeFileName));
 	const testRuntimeImportPath = resolve(join(outputFolderPath, testRuntimeFileName));
 	let outFilePath: string | undefined;
@@ -95,21 +150,20 @@ export function compileProject(
 		}
 	});
 	renderer.finishStep('done');
-	//#endregion 4. emit
+	//#endregion emit
 
-	//#region 5. copy runtime
+	//#region copy runtime
 	// Nur was die emittierten Dateien erreichen. Damit fällt der Rest auch im Bundle weg, ohne dass
 	// webpack minimieren muss: Ein Minimizer arbeitete das ganze Bundle durch, samt großer
 	// JSON-Importe.
 	writeFileSync(runtimeImportPath, shakeRuntime(readFileSync(runtimeSourcePath, 'utf8'), usedRuntimeNames));
-	//#endregion 5. copy runtime
+	//#endregion copy runtime
 
-	//#region 6. bundle
-	renderer.startStep('bundling');
+	//#region bundle
+	renderer.startStep(`bundling ${folderLabel}`);
 	const absoluteOutFilePath = resolve(outFilePath!);
 	const absoluteFolderPath = resolve(outputFolderPath);
-	const bundler = webpack({
-		// mode: 'none',
+	const { error, stats } = await runWebpack({
 		entry: absoluteOutFilePath,
 		optimization: {
 			minimize: false
@@ -146,40 +200,36 @@ export function compileProject(
 			// Wie onProgress beim Checken: webpack arbeitet großteils synchron.
 			new webpack.ProgressPlugin(() => renderer.tick()),
 		],
-		target: 'node',
-		// resolve: {
-		// 	modules: ['node_modules']
-		// }
+		target: platform === 'node' ? 'node' : 'web',
 	});
-	bundler.run((error, stats) => {
-		// console.log(error, stats);
-		const hasErrors = stats?.hasErrors();
-		renderer.finishStep(hasErrors ? 'failed' : 'done');
-		if (hasErrors) {
-			renderer.finish([`${colorize('bundling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
-			console.error(stats?.compilation.errors);
-			process.exitCode = 1;
-		}
-		else {
-			// Pfad und Größe des Ergebnisses, damit ein unerwartet großes Bundle (z.B. ein
-			// versehentlich mitgebündelter Import) sofort auffällt.
-			const bundlePath = join(absoluteFolderPath, 'bundle.js');
-			if (cli) {
-				chmodSync(bundlePath, 0o755);
-			}
-			const bundleSize = formatBytes(statSync(bundlePath).size);
-			if (hasError) {
-				process.exitCode = 1;
-			}
-			renderer.finish([
-				`${hasError
-					? colorize('build finished with errors', ConsoleColor.lightRed)
-					: colorize('build finished successfully', ConsoleColor.green)} ${summary} ${durationSuffix(startTime)}`,
-				`${relative(process.cwd(), bundlePath)}  ${colorize(bundleSize, ConsoleColor.cyan)}`,
-			]);
-		}
+	const failed = !!error || !!stats?.hasErrors();
+	renderer.finishStep(failed ? 'failed' : 'done');
+	if (failed) {
+		console.error(error ?? stats?.compilation.errors);
+		return undefined;
+	}
+	const bundlePath = join(absoluteFolderPath, 'bundle.js');
+	if (cli) {
+		chmodSync(bundlePath, 0o755);
+	}
+	return bundlePath;
+	//#endregion bundle
+}
+
+/**
+ * Ein Lauf von webpack als Promise. error ist ein Fehler von webpack selbst (etwa eine ungültige
+ * Konfiguration), Fehler im gebündelten Code stehen in stats.
+ */
+function runWebpack(configuration: webpack.Configuration): Promise<{ error: Error | null; stats: webpack.Stats | undefined; }> {
+	return new Promise(resolvePromise => {
+		const bundler = webpack(configuration);
+		bundler.run((error, stats) => {
+			// Laut Doku nach jedem run, damit webpack Arbeit mit niedriger Priorität abschließt.
+			bundler.close(() => {
+				resolvePromise({ error: error, stats: stats });
+			});
+		});
 	});
-	//#endregion 6. bundle
 }
 
 /**
@@ -332,7 +382,7 @@ export interface TestProjectOptions {
  */
 export async function testProject(
 	rootFolder: string,
-	outputFolderPath: string,
+	outputFolderPaths: string[],
 	{ files, names, reportPath, warnUnknown = false, coverage = false, hints = false }: TestProjectOptions = {},
 ): Promise<void> {
 	const startTime = performance.now();
@@ -340,7 +390,7 @@ export async function testProject(
 	const writeReport = reportPath
 		? createTestReport(reportPath)
 		: () => { };
-	const allTestFilePaths = findTestFiles(rootFolder, outputFolderPath);
+	const allTestFilePaths = findTestFiles(rootFolder, outputFolderPaths);
 	let testFilePaths = allTestFilePaths;
 	if (files) {
 		const resolvedFiles = files.map(file => resolve(file));
@@ -395,7 +445,7 @@ export async function testProject(
 		&& !isTestFilePath(filePath)
 		&& !relative(rootFolder, filePath).split(/[\\/]/).some(segment => segment === '..' || segment === 'node_modules');
 	if (coverage) {
-		findJulFiles(rootFolder, outputFolderPath)
+		findJulFiles(rootFolder, outputFolderPaths)
 			.filter(isCoveredFile)
 			.forEach(filePath => {
 				loadFile(filePath, documents, host);
@@ -772,18 +822,12 @@ function getCompileErrors(
 //#region todo
 
 /**
- * Listet die #TODO-Kommentare aller *.jul unterhalb von rootFolder, ohne node_modules und den
- * Out-Ordner. Die Positionen stehen im Format der Fehlerausgabe, das Terminals wie das von VS Code
+ * Listet die #TODO-Kommentare aller *.jul unterhalb von rootFolder, mit denselben Ausnahmen wie
+ * findTestFiles. Die Positionen stehen im Format der Fehlerausgabe, das Terminals wie das von VS Code
  * als Link erkennen.
  */
-export function listTodos(rootFolder: string, outputFolderPath: string): void {
-	const files = globSync('**/*.jul', {
-		cwd: rootFolder,
-		exclude: ['node_modules', relative(rootFolder, outputFolderPath)],
-	})
-		.map(relativePath => join(rootFolder, relativePath))
-		.sort();
-	const todos = files.flatMap(filePath => {
+export function listTodos(rootFolder: string, outputFolderPaths: string[]): void {
+	const todos = findJulFiles(rootFolder, outputFolderPaths).flatMap(filePath => {
 		const rows = readFileSync(filePath, 'utf8').split('\n');
 		return parseTodoComments(rows).map(todo => ({
 			filePath: relative(process.cwd(), filePath),
@@ -813,25 +857,25 @@ export function formatTodoList(todos: readonly { filePath: string; todo: TodoCom
 /**
  * Relativ zum Arbeitsverzeichnis wie rootFolder selbst, damit die Pfade zu denen passen, die der
  * Loader für Importe bildet (join(sourceFolder, importedPath)). Ausgelassen werden node_modules,
- * der Out-Ordner und Ordner mit . am Anfang (.git, .vscode), dort liegen keine eigenen Quellen.
+ * die Ausgabeordner aller Ziele und Ordner mit . am Anfang (.git, .vscode), dort liegen keine eigenen Quellen.
  * Ordner mit . am Anfang lässt globSync von selbst aus. Ausgelassene Ordner betritt globSync gar
  * nicht erst - bei node_modules oder .git ist das der Großteil der Laufzeit.
  */
-function findTestFiles(rootFolder: string, outputFolderPath: string): string[] {
-	return findFiles('**/*.test.jul', rootFolder, outputFolderPath);
+function findTestFiles(rootFolder: string, outputFolderPaths: string[]): string[] {
+	return findFiles('**/*.test.jul', rootFolder, outputFolderPaths);
 }
 
 /**
  * Alle .jul-Dateien, mit denselben Ausnahmen wie findTestFiles.
  */
-function findJulFiles(rootFolder: string, outputFolderPath: string): string[] {
-	return findFiles('**/*.jul', rootFolder, outputFolderPath);
+function findJulFiles(rootFolder: string, outputFolderPaths: string[]): string[] {
+	return findFiles('**/*.jul', rootFolder, outputFolderPaths);
 }
 
-function findFiles(pattern: string, rootFolder: string, outputFolderPath: string): string[] {
+function findFiles(pattern: string, rootFolder: string, outputFolderPaths: string[]): string[] {
 	return globSync(pattern, {
 		cwd: rootFolder,
-		exclude: ['node_modules', relative(rootFolder, outputFolderPath)],
+		exclude: ['node_modules', ...outputFolderPaths.map(outputFolderPath => relative(rootFolder, outputFolderPath))],
 	})
 		.map(relativePath => join(rootFolder, relativePath))
 		.sort();

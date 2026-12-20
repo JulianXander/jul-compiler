@@ -22,9 +22,7 @@
 	-optional jul format [--write] in der cli
 	-nach demselben muster: JUL1104 windows-zeilenende (\r entfernen), JUL1103 leerzeichen-einrückung (fehler trägt expectedIndent, durch tabs ersetzen), imports sortieren (docs/backlog/imports-sortieren.md)
 	-kommentar- und leerzeilen zwischen den folgezeilen einer einzeiligen klammerliste parst der parser nicht wieder her, dort bleibt es bei JUL1110
--multi target compilation paradigm
-	-config: targets: ["browser", "node", "exe", "etc"]
-	?default target: ["browser"]? oder immer explizit in jul config? explizit ist besser als implizit
+-multi target compilation paradigm: die Ziele stehen in der Config (targets, Pflicht, platform node/browser), der Sprachteil fehlt noch. Bundling je Plattform: docs/wip/eigener-bundler.md
 	-branching über target im jul code, exhaustiveness checks
 	-target spezifische libs, dürfen nur in branches des richtigen targets importiert/benutzt? werden
 	-solange nur ein target, darf die target lib überall importiert und benutzt werden

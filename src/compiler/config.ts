@@ -1,22 +1,32 @@
-import { Ajv } from 'ajv';
+import { Ajv, ErrorObject } from 'ajv';
 import { existsSync } from 'fs';
 import { load } from 'js-yaml';
-import { dirname, join } from 'path';
+import { dirname, join, resolve, sep } from 'path';
 import configSchema from './jul-config-schema.json' with { type: 'json' };
 import { readTextFile } from '../node-util.js';
 
 export const configFileName = 'jul-config.yaml';
 
-export interface JulCompilerConfiguration {
-	entryFilePath: string;
+export type Platform = 'node' | 'browser';
+
+/**
+ * Eine Plattform samt Ausgabe. jul baut alle Ziele einer Config.
+ */
+export interface TargetConfiguration {
+	platform: Platform;
 	/**
-	 * Default: out
+	 * Relativ zum Config-Ordner.
 	 */
-	outputFolder?: string;
+	outputFolder: string;
 	/**
-	 * Default: false
+	 * Nur bei node. Default: false
 	 */
 	cli?: boolean;
+}
+
+export interface JulCompilerConfiguration {
+	entryFilePath: string;
+	targets: TargetConfiguration[];
 	/**
 	 * Default: true
 	 */
@@ -37,9 +47,57 @@ const validateConfig = new Ajv().compile(configSchema);
 export function parseConfig(configYaml: string): JulCompilerConfiguration {
 	const config = load(configYaml) as JulCompilerConfiguration;
 	if (!validateConfig(config)) {
-		throw new Error('Configuration file does not match schema');
+		throw new Error(`Configuration file does not match schema: ${validateConfig.errors!.map(formatSchemaError).join(', ')}`);
+	}
+	const conflict = findOutputFolderConflict(config.targets.map(target => target.outputFolder));
+	if (conflict) {
+		throw new Error(`Output folders ${conflict[0]} and ${conflict[1]} of two targets must neither be the same nor contain each other. Building one target would delete the output of the other.`);
 	}
 	return config;
+}
+
+/**
+ * Die Meldung von ajv, bei einem unbekannten Feld mit dessen Namen, den ajv nur in params nennt. Ein
+ * Feld, das nur unter einer Bedingung verboten ist (cli bei browser), hat im Schema den Typ false,
+ * ajv meldet dafür nur „boolean schema is false“.
+ */
+function formatSchemaError(error: ErrorObject): string {
+	const location = error.instancePath || '/';
+	switch (error.keyword) {
+		case 'additionalProperties':
+			return `${location} ${error.message}: ${error.params.additionalProperty}`;
+		case 'false schema':
+			return `${location} is not allowed here`;
+		default:
+			return `${location} ${error.message}`;
+	}
+}
+
+/**
+ * Das erste Paar von Ausgabeordnern, die gleich sind oder von denen einer den anderen enthält, so
+ * geschrieben wie in der Config. Verglichen wird ohne Unterscheidung von Groß- und Kleinschreibung,
+ * weil die Dateisysteme unter Windows und macOS meist nicht unterscheiden. Alle Ordner sind relativ
+ * zum selben Config-Ordner, deshalb genügt resolve gegen einen beliebigen Ordner.
+ */
+function findOutputFolderConflict(outputFolders: string[]): [string, string] | undefined {
+	const resolvedFolders = outputFolders.map(folder => resolve(folder).toLowerCase());
+	for (let index = 0; index < outputFolders.length; index++) {
+		for (let otherIndex = index + 1; otherIndex < outputFolders.length; otherIndex++) {
+			if (containsFolder(resolvedFolders[index]!, resolvedFolders[otherIndex]!)
+				|| containsFolder(resolvedFolders[otherIndex]!, resolvedFolders[index]!)) {
+				return [outputFolders[index]!, outputFolders[otherIndex]!];
+			}
+		}
+	}
+	return undefined;
+}
+
+/**
+ * Ob inner gleich outer ist oder darin liegt. outer endet nur als Wurzel (C:\ oder /) auf sep.
+ */
+function containsFolder(outer: string, inner: string): boolean {
+	return inner === outer
+		|| inner.startsWith(outer.endsWith(sep) ? outer : outer + sep);
 }
 
 /**

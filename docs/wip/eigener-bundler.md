@@ -73,9 +73,11 @@ läuft nicht durch `node_modules`. Der Preis: Das Bundle läuft nur, wo die Pake
 Bei `out` im Projekt findet Node sie über die Suche nach oben, bei `npm i -g` installiert npm sie
 mit.
 
-`jul` baut alle Ziele. Geprüft wird einmal, emittiert und gebündelt je Ziel. `jul --target <index
-oder outputFolder>` baut nur eines. Ausgabeordner zweier Ziele dürfen nicht gleich sein
-(Projektfehler, wie gleiche Ausgabepfade heute).
+`jul` baut immer alle Ziele, eine Option für ein einzelnes Ziel gibt es nicht. Wer ein Ziel allein
+bauen will, legt dafür eine eigene Config an (`--config`). Die Ziele tragen deshalb keine Namen.
+Geprüft wird einmal, emittiert und gebündelt je Ziel. Ausgabeordner zweier Ziele dürfen weder gleich
+sein noch einander enthalten (Fehler in der Config), sonst räumte ein Ziel die Ausgabe des anderen
+weg.
 
 `jul test` und `jul todo` lassen beim Suchen alle Ausgabeordner aus. `jul test` läuft weiter unter
 Node, unabhängig von den Zielen.
@@ -164,8 +166,8 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
    - `jul-config-schema.json`: `targets` Pflicht, Einträge mit `platform`, `outputFolder`, `cli`.
      `outputFolder` und `cli` oben fallen weg.
    - `config.ts`: Validierung (mindestens ein Ziel, `cli` nur bei `node`, verschiedene
-     Ausgabeordner), Tests.
-   - `compileProject` einmal prüfen, je Ziel emittieren und bündeln. CLI-Option `--target`.
+     Ausgabeordner, die einander nicht enthalten), Tests.
+   - `compileProject` einmal prüfen, je Ziel emittieren und bündeln.
    - `jul test`/`jul todo` lassen alle Ausgabeordner aus.
    - Migration aller Configs: 17 in `jul-examples` (`cli` steht in `jul-examples/cli`), 6 in yugioh
      (`jul-config.yaml` wird `browser`, die übrigen `node`), dazu die Beispiele in `handbook.md` und
@@ -205,9 +207,8 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 
 - Bundler-Eigenheiten, die Pakete erwarten (`process.env.NODE_ENV`, `__dirname`, Importe von CSS
   oder Bildern): erst, wenn ein echtes Paket es braucht.
-- Wie `--target` ein Ziel benennt: Index, `outputFolder` oder ein eigenes Feld `name` im Ziel.
 - Native Binaries: eigenes Vorhaben, siehe „Ziele in der Config“.
 
 ## Stand
 
-Nichts umgesetzt.
+Schritt 1 umgesetzt: `targets` in der Config, `compileProject` baut je Ziel mit webpack (`target: 'web'` bzw. `'node'`), Configs in `jul-examples` und yugioh migriert, Abschnitt „Build“ im Handbuch.

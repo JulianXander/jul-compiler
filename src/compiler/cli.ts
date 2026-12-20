@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { dirname, join } from 'path';
-import { compileProject, listTodos, testProject } from './compiler.js';
+import { BuildTarget, compileProject, listTodos, testProject } from './compiler.js';
 import { defaultWarnUnknown, JulCompilerConfiguration, parseConfig } from './config.js';
 import { executingDirectory, readTextFile } from '../node-util.js';
 
@@ -13,7 +13,7 @@ interface PackageJson {
  */
 function loadConfig(configPathOption: string | undefined): {
 	rootFolder: string;
-	outputFolder: string;
+	targets: BuildTarget[];
 	config: JulCompilerConfiguration;
 } {
 	const configFilePath = configPathOption ?? 'jul-config.yaml';
@@ -31,7 +31,11 @@ function loadConfig(configPathOption: string | undefined): {
 	const rootFolder = dirname(configFilePath);
 	return {
 		rootFolder: rootFolder,
-		outputFolder: join(rootFolder, config.outputFolder ?? 'out'),
+		targets: config.targets.map(target => ({
+			platform: target.platform,
+			outputFolderPath: join(rootFolder, target.outputFolder),
+			cli: target.cli ?? false,
+		})),
 		config: config,
 	};
 }
@@ -167,11 +171,10 @@ try {
 		case undefined:
 		// Nur parsen und checken, kein Emit/Bundle - siehe checkOnly in compiler.ts.
 		case 'check': {
-			const { rootFolder, outputFolder, config } = loadConfig(optionValues['--config']?.[0]);
-			compileProject(
+			const { rootFolder, targets, config } = loadConfig(optionValues['--config']?.[0]);
+			await compileProject(
 				join(rootFolder, config.entryFilePath),
-				outputFolder,
-				config.cli,
+				targets,
 				command === 'check',
 				config.warnUnknown ?? defaultWarnUnknown,
 				config.checkAssertions ?? false,
@@ -180,8 +183,8 @@ try {
 			break;
 		}
 		case 'test': {
-			const { rootFolder, outputFolder, config } = loadConfig(optionValues['--config']?.[0]);
-			await testProject(rootFolder, outputFolder, {
+			const { rootFolder, targets, config } = loadConfig(optionValues['--config']?.[0]);
+			await testProject(rootFolder, targets.map(target => target.outputFolderPath), {
 				warnUnknown: config.warnUnknown ?? defaultWarnUnknown,
 				files: optionValues['--file'],
 				names: optionValues['--name'],
@@ -192,8 +195,8 @@ try {
 			break;
 		}
 		case 'todo': {
-			const { rootFolder, outputFolder } = loadConfig(optionValues['--config']?.[0]);
-			listTodos(rootFolder, outputFolder);
+			const { rootFolder, targets } = loadConfig(optionValues['--config']?.[0]);
+			listTodos(rootFolder, targets.map(target => target.outputFolderPath));
 			break;
 		}
 		case 'help': {
@@ -207,7 +210,7 @@ try {
 				? `${description} Options: ${options.join(', ')}`
 				: description;
 			console.log('\nUsage: jul [command] [options]');
-			console.log(`\n${withOptions('Without command, the project is checked, emitted and bundled into the output folder.', buildOptions)}`);
+			console.log(`\n${withOptions('Without command, the project is checked once, then emitted and bundled for each target into its output folder.', buildOptions)}`);
 			console.log('\nCommands:');
 			printEntries(Object.entries(knownCommands).map(([name, knownCommand]) =>
 				[name, withOptions(knownCommand.description, knownCommand.options)]));
