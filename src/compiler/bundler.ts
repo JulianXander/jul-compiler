@@ -1,7 +1,7 @@
 import type typescript from 'typescript';
 import { RawSourceMap, SourceMapConsumer, SourceMapGenerator } from 'source-map';
 import { ParsedDocuments } from '../checker/checker.js';
-import { Positioned } from '../compiler-errors.js';
+import { CompilerError, ErrorCode } from '../compiler-errors.js';
 import { getForeignImports, getPositionFromTsNode } from '../parser/typescript-parser.js';
 import { basename, dirname, extname, join } from '../path-util.js';
 import { removeRuntimeExports, shakeRuntime } from '../runtime/runtime-shaking.js';
@@ -63,11 +63,10 @@ export type BundleResult =
 /**
  * Ein Fehler, den erst das Bündeln findet: in einem npm-Paket (das der Loader nicht lädt) oder
  * etwas, das sich in einer Modulfunktion nicht abbilden lässt. Imports aus lokalem Code, die sich
- * nicht auflösen lassen, meldet schon der Loader.
+ * nicht auflösen lassen, meldet schon der Loader, mit denselben Codes.
  */
-export interface BundleError extends Positioned {
+export interface BundleError extends CompilerError {
 	filePath: string;
-	message: string;
 }
 
 /**
@@ -131,8 +130,8 @@ export function bundle(options: BundleOptions): BundleResult {
 				if (imports.has(specifier)) {
 					return;
 				}
-				const target = resolveImport(specifier, kind, filePath, platform, resolver, documents, message => {
-					errors.push({ filePath: filePath, message: message, ...source });
+				const target = resolveImport(specifier, kind, filePath, platform, resolver, documents, (code, message) => {
+					errors.push({ filePath: filePath, code: code, message: message, ...source });
 				});
 				if (!target) {
 					return;
@@ -318,7 +317,7 @@ function readCode(host: ResolverHost, filePath: string): string {
  * Endungen, die in einem npm-Paket vorkommen und sich bündeln lassen. Lokal gelten die Endungen des
  * Loaders, der .mjs und .cjs ablehnt.
  */
-const scriptExtensions = new Set<string>([Extension.js, Extension.ts, '.mjs', '.cjs']);
+const packageExtensions = new Set<string>([Extension.js, Extension.ts, Extension.json, '.mjs', '.cjs']);
 
 /**
  * Übersetzt ein fremdes Modul nach CommonJS und liefert seine Importe. Top-level await und
@@ -333,10 +332,6 @@ function transpileForeignModule(
 	if (extension === Extension.json) {
 		// JSON ist ein gültiger JS-Ausdruck.
 		return { js: `module.exports = ${sourceCode};`, sourceCode: sourceCode, foreignImports: [] };
-	}
-	if (!scriptExtensions.has(extension)) {
-		errors.push({ filePath: filePath, message: `Unexpected extension for bundling: ${extension}`, ...emptyPosition });
-		return { js: '', sourceCode: sourceCode, foreignImports: [] };
 	}
 	const ts = getTypeScript();
 	let foreignImports: ReturnType<typeof getForeignImports>['foreignImports'] = [];
@@ -363,8 +358,8 @@ function transpileForeignModule(
 				collected.errors.forEach(error => {
 					errors.push({ filePath: filePath, ...error });
 				});
-				findUnbundleableSyntax(ts, sourceFile).forEach(({ message, node }) => {
-					errors.push({ filePath: filePath, message: message, ...getPositionFromTsNode(node, sourceFile) });
+				findUnbundleableSyntax(ts, sourceFile).forEach(({ code, message, node }) => {
+					errors.push({ filePath: filePath, code: code, message: message, ...getPositionFromTsNode(node, sourceFile) });
 				});
 				return sourceFile;
 			}],
@@ -379,17 +374,15 @@ function transpileForeignModule(
 	};
 }
 
-const emptyPosition: Positioned = { startRowIndex: 0, startColumnIndex: 0, endRowIndex: 0, endColumnIndex: 0 };
-
-function findUnbundleableSyntax(ts: typeof typescript, sourceFile: typescript.SourceFile): { message: string; node: typescript.Node; }[] {
-	const found: { message: string; node: typescript.Node; }[] = [];
+function findUnbundleableSyntax(ts: typeof typescript, sourceFile: typescript.SourceFile): { code: ErrorCode; message: string; node: typescript.Node; }[] {
+	const found: { code: ErrorCode; message: string; node: typescript.Node; }[] = [];
 	const visit = (node: typescript.Node, topLevel: boolean): void => {
 		if (topLevel
 			&& (ts.isAwaitExpression(node) || (ts.isForOfStatement(node) && node.awaitModifier))) {
-			found.push({ message: 'Top-level await is not supported in bundled .ts/.js modules', node: node });
+			found.push({ code: ErrorCode.topLevelAwaitInBundle, message: 'Top-level await is not supported in bundled .ts/.js modules', node: node });
 		}
 		if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) {
-			found.push({ message: 'import.meta is not supported in bundled .ts/.js modules', node: node });
+			found.push({ code: ErrorCode.importMetaInBundle, message: 'import.meta is not supported in bundled .ts/.js modules', node: node });
 		}
 		const childTopLevel = topLevel && !ts.isFunctionLike(node) && !ts.isClassStaticBlockDeclaration(node);
 		ts.forEachChild(node, child => visit(child, childTopLevel));
@@ -409,21 +402,21 @@ function resolveImport(
 	platform: Platform,
 	resolver: ModuleResolver,
 	documents: ParsedDocuments,
-	report: (message: string) => void,
+	report: (code: ErrorCode, message: string) => void,
 ): ImportTarget | undefined {
 	const resolution = resolver.resolve(specifier, importer, platform, kind);
 	switch (resolution.type) {
 		case 'notFound':
-			report(`Module not found: ${specifier}`);
+			report(ErrorCode.moduleNotFound, `Module not found: ${specifier}`);
 			return undefined;
 		case 'invalidPackage':
-			report(`Invalid package.json: ${resolution.packageJsonPath}`);
+			report(ErrorCode.invalidPackageJson, `Invalid package.json: ${resolution.packageJsonPath}`);
 			return undefined;
 		case 'empty':
 			return { type: 'empty' };
 		case 'builtin':
 			if (platform === 'browser') {
-				report(`Node module ${resolution.name} is not available for platform browser`);
+				report(ErrorCode.nodeModuleInBrowser, `Node module ${resolution.name} is not available for platform browser`);
 				return undefined;
 			}
 			return { type: 'external', specifier: specifier };
@@ -431,8 +424,14 @@ function resolveImport(
 			if (platform === 'node' && resolution.packageName) {
 				return { type: 'external', specifier: specifier };
 			}
-			if (extname(resolution.filePath) === Extension.jul) {
-				report(`A .ts or .js file cannot import a .jul file: ${specifier}`);
+			const extension = extname(resolution.filePath);
+			if (extension === Extension.jul) {
+				report(ErrorCode.julImportFromForeignCode, `A .ts or .js file cannot import a .jul file: ${specifier}`);
+				return undefined;
+			}
+			if (!documents[resolution.filePath]
+				&& !packageExtensions.has(extension)) {
+				report(ErrorCode.invalidImportExtension, `Unexpected extension for import: ${extension}`);
 				return undefined;
 			}
 			// Lokale Dateien hat der Loader geladen, ein npm-Paket liest der Bundler selbst.

@@ -1,12 +1,11 @@
 import { appendFileSync, chmodSync, writeFileSync, globSync, readFileSync, rmSync, statSync } from 'fs';
 import { registerHooks } from 'module';
-import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'path';
+import { extname, isAbsolute, join, relative, resolve } from 'path';
 import { RawSourceMap } from 'source-map';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { format } from 'util';
-import webpack from 'webpack';
 import { emitToJs, getOutFilePath } from './emit-file.js';
-import { shakeRuntime } from '../runtime/runtime-shaking.js';
+import { bundle, BundleError, BundleOptions } from './bundler.js';
 import { _getLoadFailure, _runTests, _takeCoverageCounters, TestLocation, TestResult } from '../runtime/test-runtime.js';
 import { CoverageTotals, FileCoverage, getCoverageTotals, getFileCoverage } from './coverage.js';
 import { ParsedDocuments } from '../checker/checker.js';
@@ -15,15 +14,13 @@ import { hasBuildBlockingError, loadFile, ProjectHost } from './project-loader.j
 import { createFileSystemHost } from './node-host.js';
 import type { Platform } from './module-resolver.js';
 import { parseTodoComments, TodoComment } from '../parser/comment-directives.js';
-import { ParsedFile } from '../syntax-tree.js';
 import { changeExtension, Extension, isTestFilePath } from '../util.js';
 import { executingDirectory, tryCreateDirectory } from '../node-util.js';
 
-const runtimeFileName = 'runtime.js';
-const testRuntimeFileName = 'test-runtime.js';
-// Die Runtime des Compilers. Der Testlauf importiert sie direkt, der Build kopiert sie in den Out-Ordner.
-const runtimeSourcePath = join(executingDirectory, 'runtime', runtimeFileName);
-const testRuntimeSourcePath = join(executingDirectory, 'runtime', testRuntimeFileName);
+// Die Runtime des Compilers. Der Testlauf importiert sie direkt, der Build bündelt sie mit.
+const runtimeSourcePath = join(executingDirectory, 'runtime', 'runtime.js');
+const testRuntimeSourcePath = join(executingDirectory, 'runtime', 'test-runtime.js');
+const bundleFileName = 'bundle.js';
 
 /**
  * Ein Ziel des Builds mit Ausgabeordner, relativ zum Arbeitsverzeichnis aufgelöst.
@@ -37,7 +34,7 @@ export interface BuildTarget {
 /**
  * Prüft das Projekt einmal und baut dann jedes Ziel in seinen Ausgabeordner.
  */
-export async function compileProject(
+export function compileProject(
 	entryFilePath: string,
 	targets: BuildTarget[],
 	checkOnly: boolean = false,
@@ -45,7 +42,7 @@ export async function compileProject(
 	checkAssertions: boolean = false,
 	// Hinweise mit ausgeben (--hints), sonst sieht sie nur der Editor.
 	hints: boolean = false,
-): Promise<void> {
+): void {
 	const startTime = performance.now();
 	const renderer = new LiveRenderer();
 	renderer.start(entryFilePath);
@@ -77,11 +74,11 @@ export async function compileProject(
 	//#endregion 2. load
 
 	//#region 3. report errors
-	const projectErrors = getProjectErrors(documents, entry === 'notFound' ? [entryFilePath] : []);
+	const projectErrors = getNotFoundErrors(entry === 'notFound' ? [entryFilePath] : []);
 	const { hasError, summary } = reportErrors(documents, projectErrors, host, renderer, [], hints);
 	// Fehler im Code halten den Build nicht auf, das Ergebnis tut an der Fehlerstelle irgendetwas.
-	// Projektfehler schon: Ohne Einstieg gibt es nichts zu bauen, und bei gleichen Ausgabepfaden
-	// überschriebe eine Datei die andere. Ebenso Fehler mit blocksBuild (zyklischer Import).
+	// Projektfehler schon: Ohne Einstieg gibt es nichts zu bauen. Ebenso Fehler mit blocksBuild
+	// (zyklischer Import, nicht auflösbarer Import in fremdem Code).
 	if (hasError
 		&& (checkOnly || projectErrors.length || hasBuildBlockingError(documents))) {
 		renderer.finish([`${colorize('compiling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
@@ -98,8 +95,13 @@ export async function compileProject(
 	// Pfad und Größe je Bundle, damit ein unerwartet großes Bundle (z.B. ein versehentlich
 	// mitgebündelter Import) sofort auffällt.
 	const bundleLines: string[] = [];
+	const runtime = {
+		js: readFileSync(runtimeSourcePath, 'utf8'),
+		filePath: runtimeSourcePath,
+		sourceMap: JSON.parse(readFileSync(runtimeSourcePath + '.map', 'utf8')),
+	};
 	for (const target of targets) {
-		const bundlePath = await buildTarget(target, entryFilePath, documents, host, checkAssertions, renderer);
+		const bundlePath = buildTarget(target, entryFilePath, documents, host, checkAssertions, runtime, renderer);
 		if (!bundlePath) {
 			renderer.finish([`${colorize('bundling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
 			process.exitCode = 1;
@@ -127,116 +129,54 @@ function getPlatforms(targets: BuildTarget[]): Platform[] {
 }
 
 /**
- * Emittiert alle geladenen Dateien in den Ausgabeordner des Ziels, legt die zugeschnittene Runtime
- * dazu und bündelt. Emittiert wird je Ziel, weil die emittierten Dateien den Pfad der Runtime im
- * eigenen Ausgabeordner enthalten. Liefert den Pfad des Bundles, undefined, wenn das Bündeln
- * scheitert (die Fehler sind dann ausgegeben).
+ * Bündelt das Projekt für ein Ziel und schreibt Bundle und Map in dessen Ausgabeordner. Liefert den
+ * Pfad des Bundles, undefined, wenn das Bündeln scheitert (die Fehler sind dann ausgegeben).
  */
-async function buildTarget(
+function buildTarget(
 	target: BuildTarget,
 	entryFilePath: string,
 	documents: ParsedDocuments,
 	host: ProjectHost,
 	checkAssertions: boolean,
+	runtime: BundleOptions['runtime'],
 	renderer: LiveRenderer,
-): Promise<string | undefined> {
+): string | undefined {
 	const { outputFolderPath, platform, cli } = target;
-	const folderLabel = relative(process.cwd(), outputFolderPath);
-	//#region emit
-	renderer.startStep(`emitting ${folderLabel}`);
-	const runtimeImportPath = resolve(join(outputFolderPath, runtimeFileName));
-	const testRuntimeImportPath = resolve(join(outputFolderPath, testRuntimeFileName));
-	let outFilePath: string | undefined;
-	const usedRuntimeNames = new Set<string>();
-	Object.values(documents).forEach(document => {
-		const isEntry = document.filePath === entryFilePath;
-		const emitted = emitFile(document, getSourceCode(host, document.filePath)!, outputFolderPath, runtimeImportPath, testRuntimeImportPath, documents, checkAssertions);
-		emitted.runtimeNames.forEach(name => usedRuntimeNames.add(name));
-		if (isEntry) {
-			outFilePath = emitted.outFilePath;
-		}
+	renderer.startStep(`bundling ${relative(process.cwd(), outputFolderPath)}`);
+	const bundlePath = join(resolve(outputFolderPath), bundleFileName);
+	const result = bundle({
+		entryFilePath: entryFilePath,
+		documents: documents,
+		host: host,
+		platform: platform,
+		cli: cli,
+		checkAssertions: checkAssertions,
+		runtime: runtime,
+		bundleFilePath: bundlePath,
 	});
-	renderer.finishStep('done');
-	//#endregion emit
-
-	//#region copy runtime
-	// Nur was die emittierten Dateien erreichen. Damit fällt der Rest auch im Bundle weg, ohne dass
-	// webpack minimieren muss: Ein Minimizer arbeitete das ganze Bundle durch, samt großer
-	// JSON-Importe.
-	writeFileSync(runtimeImportPath, shakeRuntime(readFileSync(runtimeSourcePath, 'utf8'), usedRuntimeNames));
-	//#endregion copy runtime
-
-	//#region bundle
-	renderer.startStep(`bundling ${folderLabel}`);
-	const absoluteOutFilePath = resolve(outFilePath!);
-	const absoluteFolderPath = resolve(outputFolderPath);
-	const { error, stats } = await runWebpack({
-		entry: absoluteOutFilePath,
-		optimization: {
-			minimize: false
-		},
-		devtool: 'source-map',
-		module: {
-			rules: [
-				{
-					// Übernimmt die Maps der emittierten Dateien in die des Bundles, sonst zeigte
-					// bundle.js.map nur auf die Zwischendateien in out. Der Loader liegt beim Compiler,
-					// nicht im Projekt, deshalb mit absolutem Pfad.
-					test: /\.js$/,
-					enforce: 'pre',
-					loader: fileURLToPath(import.meta.resolve('source-map-loader')),
-				},
-			],
-		},
-		output: {
-			path: absoluteFolderPath,
-			filename: 'bundle.js',
-			// Statt webpack:///src/x.jul: im Terminal klickbar, und der Debugger findet die Datei
-			// ohne sourceMapPathOverrides.
-			devtoolModuleFilenameTemplate: '[absolute-resource-path]',
-		},
-		plugins: [
-			// Über webpack statt in der emittierten Einstiegsdatei: Ein Shebang dort müsste vor dem
-			// Parsen wieder heraus, und das verschöbe deren Source Map um eine Zeile. BannerPlugin
-			// läuft vor dem Erzeugen der Map des Bundles.
-			// --enable-source-maps, weil setSourceMapsEnabled im Bundle selbst zu spät käme: Node
-			// wendet Source Maps nur auf Module an, die danach geladen werden.
-			...cli
-				? [new webpack.BannerPlugin({ banner: '#!/usr/bin/env -S node --enable-source-maps', raw: true, entryOnly: true })]
-				: [],
-			// Wie onProgress beim Checken: webpack arbeitet großteils synchron.
-			new webpack.ProgressPlugin(() => renderer.tick()),
-		],
-		target: platform === 'node' ? 'node' : 'web',
-	});
-	const failed = !!error || !!stats?.hasErrors();
-	renderer.finishStep(failed ? 'failed' : 'done');
-	if (failed) {
-		console.error(error ?? stats?.compilation.errors);
+	if (result.type === 'errors') {
+		renderer.finishStep('failed');
+		renderer.log(formatBundleErrors(result.errors, host));
 		return undefined;
 	}
-	const bundlePath = join(absoluteFolderPath, 'bundle.js');
+	tryCreateDirectory(outputFolderPath);
+	const mapFileName = bundleFileName + '.map';
+	writeFileSync(bundlePath, `${result.js}//# sourceMappingURL=${mapFileName}\n`);
+	writeFileSync(join(resolve(outputFolderPath), mapFileName), JSON.stringify(result.sourceMap));
 	if (cli) {
 		chmodSync(bundlePath, 0o755);
 	}
+	renderer.finishStep('done');
 	return bundlePath;
-	//#endregion bundle
 }
 
 /**
- * Ein Lauf von webpack als Promise. error ist ein Fehler von webpack selbst (etwa eine ungültige
- * Konfiguration), Fehler im gebündelten Code stehen in stats.
+ * Wie die Fehler der geladenen Dateien, je Datei gruppiert. Die Dateien eines npm-Pakets liest der
+ * Host für den Ausschnitt nach.
  */
-function runWebpack(configuration: webpack.Configuration): Promise<{ error: Error | null; stats: webpack.Stats | undefined; }> {
-	return new Promise(resolvePromise => {
-		const bundler = webpack(configuration);
-		bundler.run((error, stats) => {
-			// Laut Doku nach jedem run, damit webpack Arbeit mit niedriger Priorität abschließt.
-			bundler.close(() => {
-				resolvePromise({ error: error, stats: stats });
-			});
-		});
-	});
+function formatBundleErrors(errors: BundleError[], host: ProjectHost): string {
+	const errorsByFile = Map.groupBy(errors, error => error.filePath);
+	return [...errorsByFile].map(([filePath, fileErrors]) => formatErrors(filePath, fileErrors, host)).join('\n');
 }
 
 /**
@@ -252,14 +192,19 @@ interface ProjectError {
 	message: string;
 }
 
-function getProjectErrors(documents: ParsedDocuments, notFoundPaths: string[]): ProjectError[] {
-	return [
-		...notFoundPaths.map(path => ({ file: path, message: `File not found: ${path}` })),
-		...findOutputPathConflicts(Object.keys(documents)).map(conflict => ({
-			file: conflict.sourceFilePaths[0]!,
-			message: `Output file conflict: ${formatList(conflict.sourceFilePaths)} ${conflict.sourceFilePaths.length === 2 ? 'both' : 'all'} compile to ${conflict.outFilePath}. Rename one of them.`,
-		})),
-	];
+function getNotFoundErrors(notFoundPaths: string[]): ProjectError[] {
+	return notFoundPaths.map(path => ({ file: path, message: `File not found: ${path}` }));
+}
+
+/**
+ * Nur im Testlauf: Er lädt jede Datei einzeln unter ihrem Ausgabepfad, zwei Quellen mit demselben
+ * Pfad verdrängten einander. Im Bundle sind Module über ihren Quellpfad bekannt.
+ */
+function getOutputConflictErrors(documents: ParsedDocuments): ProjectError[] {
+	return findOutputPathConflicts(Object.keys(documents)).map(conflict => ({
+		file: conflict.sourceFilePaths[0]!,
+		message: `Output file conflict: ${formatList(conflict.sourceFilePaths)} ${conflict.sourceFilePaths.length === 2 ? 'both' : 'all'} compile to ${conflict.outFilePath}. Rename one of them.`,
+	}));
 }
 
 function formatList(items: string[]): string {
@@ -429,7 +374,7 @@ export async function testProject(
 	// Build). Ein statisch
 	// fehlschlagender Test (JUL5200) bleibt ungemeldet: Der Lauf führt ihn als fehlgeschlagen, samt
 	// Argumentwerten, die statische Meldung wäre daneben doppelt.
-	const projectErrors = getProjectErrors(documents, notFoundPaths);
+	const projectErrors = [...getNotFoundErrors(notFoundPaths), ...getOutputConflictErrors(documents)];
 	const { hasError, errorCount, summary } = reportErrors(documents, projectErrors, host, renderer, [ErrorCode.testFails], hints);
 	if (projectErrors.length
 		|| hasBuildBlockingError(documents)) {
@@ -889,31 +834,6 @@ function findFiles(pattern: string, rootFolder: string, outputFolderPaths: strin
 	})
 		.map(relativePath => join(rootFolder, relativePath))
 		.sort();
-}
-
-/**
- * Schreibt die Ausgabe einer geladenen, fehlerfreien Datei und liefert deren Pfad.
- */
-function emitFile(
-	parsed: ParsedFile,
-	sourceCode: string,
-	outputFolderPath: string,
-	runtimeImportPath: string,
-	testRuntimeImportPath: string,
-	documents: ParsedDocuments,
-	checkAssertions: boolean,
-): { outFilePath: string; runtimeNames: string[]; } {
-	const { outFilePath, compiled, sourceMap, runtimeNames } = emitToJs(parsed, sourceCode, outputFolderPath, runtimeImportPath, testRuntimeImportPath, documents, { checkAssertions: checkAssertions });
-	const outDir = dirname(outFilePath);
-	tryCreateDirectory(outDir);
-	let js = compiled;
-	if (sourceMap) {
-		const mapFileName = basename(outFilePath) + '.map';
-		writeFileSync(join(outDir, mapFileName), JSON.stringify(sourceMap));
-		js = appendSourceMapUrl(js, mapFileName);
-	}
-	writeFileSync(outFilePath, js);
-	return { outFilePath: outFilePath, runtimeNames: runtimeNames };
 }
 
 function appendSourceMapUrl(js: string, url: string): string {

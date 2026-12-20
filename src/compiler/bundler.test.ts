@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { join, resolve } from 'path';
 import { SourceMapConsumer, SourceMapGenerator } from 'source-map';
 import { ParsedDocuments } from '../checker/checker.js';
+import { ErrorCode } from '../compiler-errors.js';
 import { reportAtCaller } from '../test-util.js';
 import { bundle, BundleError, BundleOptions, BundleResult, shebang } from './bundler.js';
 import { Platform } from './module-resolver.js';
@@ -81,13 +82,13 @@ function runWithResult(js: string): unknown[] {
 const expectBundleErrors = reportAtCaller((
 	files: { [fileName: string]: string | object; },
 	platform: Platform,
-	expected: Pick<BundleError, 'filePath' | 'message'>[],
+	expected: Pick<BundleError, 'filePath' | 'code' | 'message'>[],
 	options?: { entry?: string; },
 ) => {
 	const result = bundleFiles(files, platform, options);
 	expect(result.type).to.equal('errors');
 	const errors = result.type === 'errors' ? result.errors : [];
-	expect(errors.map(({ filePath, message }) => ({ filePath, message }))).to.deep.equal(expected);
+	expect(errors.map(({ filePath, code, message }) => ({ filePath, code, message }))).to.deep.equal(expected);
 });
 
 function originalPosition(result: BundleResult, searchText: string): { source: string | null; line: number | null; column: number | null; } {
@@ -248,12 +249,12 @@ describe('Bundler', () => {
 		});
 		it('top-level await ist ein Fehler', () => {
 			expectBundleErrors({ 'main.ts': 'await 1;\nexport {};' }, 'node', [
-				{ filePath: path('main.ts'), message: 'Top-level await is not supported in bundled .ts/.js modules' },
+				{ filePath: path('main.ts'), code: ErrorCode.topLevelAwaitInBundle, message: 'Top-level await is not supported in bundled .ts/.js modules' },
 			], { entry: 'main.ts' });
 		});
 		it('import.meta ist ein Fehler', () => {
 			expectBundleErrors({ 'main.ts': 'export const url = import.meta.url;' }, 'node', [
-				{ filePath: path('main.ts'), message: 'import.meta is not supported in bundled .ts/.js modules' },
+				{ filePath: path('main.ts'), code: ErrorCode.importMetaInBundle, message: 'import.meta is not supported in bundled .ts/.js modules' },
 			], { entry: 'main.ts' });
 		});
 	});
@@ -334,7 +335,7 @@ describe('Bundler', () => {
 				'node_modules/pkg/package.json': { main: 'index.js' },
 				'node_modules/pkg/index.js': 'require(\'fs\');',
 			}, 'browser', [
-				{ filePath: path('node_modules/pkg/index.js'), message: 'Node module fs is not available for platform browser' },
+				{ filePath: path('node_modules/pkg/index.js'), code: ErrorCode.nodeModuleInBrowser, message: 'Node module fs is not available for platform browser' },
 			], { entry: 'main.ts' });
 		});
 		it('nicht gefundener Import in einem Paket ist ein Fehler', () => {
@@ -343,7 +344,7 @@ describe('Bundler', () => {
 				'node_modules/pkg/package.json': { main: 'index.js' },
 				'node_modules/pkg/index.js': 'require(\'./fehlt\');',
 			}, 'browser', [
-				{ filePath: path('node_modules/pkg/index.js'), message: 'Module not found: ./fehlt' },
+				{ filePath: path('node_modules/pkg/index.js'), code: ErrorCode.moduleNotFound, message: 'Module not found: ./fehlt' },
 			], { entry: 'main.ts' });
 		});
 		it('berechneter Pfad in einem Paket ist ein Fehler', () => {
@@ -352,7 +353,7 @@ describe('Bundler', () => {
 				'node_modules/pkg/package.json': { main: 'index.js' },
 				'node_modules/pkg/index.js': 'const name = \'x\';\nrequire(name);',
 			}, 'browser', [
-				{ filePath: path('node_modules/pkg/index.js'), message: 'dynamic import not allowed' },
+				{ filePath: path('node_modules/pkg/index.js'), code: ErrorCode.dynamicImportNotAllowed, message: 'dynamic import not allowed' },
 			], { entry: 'main.ts' });
 		});
 		it('unbekannte Endung in einem Paket ist ein Fehler', () => {
@@ -361,7 +362,7 @@ describe('Bundler', () => {
 				'node_modules/pkg/package.json': {},
 				'node_modules/pkg/style.css': '',
 			}, 'browser', [
-				{ filePath: path('node_modules/pkg/style.css'), message: 'Unexpected extension for bundling: .css' },
+				{ filePath: path('main.ts'), code: ErrorCode.invalidImportExtension, message: 'Unexpected extension for import: .css' },
 			], { entry: 'main.ts' });
 		});
 	});

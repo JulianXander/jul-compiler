@@ -172,7 +172,7 @@ try {
 		// Nur parsen und checken, kein Emit/Bundle - siehe checkOnly in compiler.ts.
 		case 'check': {
 			const { rootFolder, targets, config } = loadConfig(optionValues['--config']?.[0]);
-			await compileProject(
+			compileProject(
 				join(rootFolder, config.entryFilePath),
 				targets,
 				command === 'check',

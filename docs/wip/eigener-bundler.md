@@ -210,9 +210,9 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 5. **Bundler** (umgesetzt, `compiler/bundler.ts`): Module in Importreihenfolge, Modulfunktionen für fremden
    Code, `$$require`, externe Importe je Plattform, Form je Plattform (ES-Modul oder IIFE), Shebang,
    Source Map. Tests ohne IO, mit Ausführung des Bundles in Tests, wo es billig ist.
-6. **CLI umstellen:** `compileProject` ruft je Ziel den Bundler statt webpack. `chmod` bleibt.
-   Entscheiden, ob die Zwischendateien in `out` noch geschrieben werden (der Bundler braucht sie
-   nicht mehr).
+6. **CLI umstellen** (umgesetzt): `compileProject` ruft je Ziel den Bundler statt webpack.
+   `chmod` bleibt. In `out` stehen nur noch `bundle.js` und `bundle.js.map`, keine
+   Zwischendateien.
 7. **`jul test`:** lädt die Module weiter einzeln über `registerHooks`. Die Hooks lösen fremde
    Importe mit demselben Resolver (Plattform `node`) auf, damit Test und Build dasselbe Modul finden.
 8. **Playground:** bündelt mit demselben Bundler für `browser`. `link-modules.js` und
@@ -234,10 +234,8 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 - `var $$mN = { … }` nennt alle Definitionen, ein Minifier könnte ungenutzte deshalb nicht
   entfernen. Heute ohne Folgen (kein Minifier). Falls nötig: Der Bundler nennt dem Emitter nur die
   Namen, die ein anderes Modul importiert.
-- `await` auf oberster Ebene und `import.meta` meldet erst der Bundler, der Editor zeigt sie
-  nicht. Bei lokalem Code könnte sie der Loader melden wie JUL3130, dann mit eigenem Fehlercode.
-- Fehler beim Bündeln (`BundleError`) haben keinen Fehlercode. Sie betreffen fast nur npm-Pakete
-  bei `browser`, die der Loader nicht lädt.
+- `await` auf oberster Ebene und `import.meta` (JUL3185, JUL3186) meldet erst der Bundler, der
+  Editor zeigt sie nicht. Bei lokalem Code könnte sie auch der Loader melden wie JUL3130.
 - Ein externes Modul bei `node` kommt immer über `import`, auch wenn der Code `require`
   schreibt. Bei einem Paket mit getrennten Einstiegen für `import` und `require` lädt das Bundle
   dann den für `import`.
@@ -270,3 +268,12 @@ Importe, `await` auf oberster Ebene und `import.meta`. Externe Module bei `node`
 7 Configs von yugioh bündeln in 160 bis 280 ms (Emit eingeschlossen, webpack allein 1,26 s), Fuzz
 über alle Decks und `engine-bench` liefern dieselbe Ausgabe wie mit webpack, Stacktraces zeigen
 über die Map auf `.jul` und `.ts`.
+
+Schritt 6 umgesetzt: `compileProject` ist synchron und ruft `bundle`, die Runtime samt Map liest
+es einmal für alle Ziele. Fehler des Bundlers haben die Codes des Loaders (JUL3181 bis 3184, JUL3130,
+JUL3110), dazu neu JUL3185 und JUL3186, und erscheinen wie die Fehler beim Prüfen. Gleiche
+Ausgabepfade zweier Quellen (`util.jul` und `util.ts`) sind nur noch im Testlauf ein Fehler, der
+jede Datei unter ihrem Ausgabepfad lädt. Weil die Map der Runtime jetzt bis `runtime.ts` reicht,
+überspringt der Debugger der Extension `**/jul-compiler/src/runtime/**` statt `**/out/runtime.js`,
+und `measure-search.js` in yugioh erkennt die Runtime an `runtime.ts`. Build von yugioh
+(`jul-config.yaml`) 1,51 s statt 2,79 s, alle Beispiele bauen in 0,11 bis 0,17 s.

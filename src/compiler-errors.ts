@@ -302,6 +302,17 @@ export enum ErrorCode {
 	 * Eine package.json auf dem Weg der Auflösung ist kein gültiges JSON.
 	 */
 	invalidPackageJson = 3184,
+	/**
+	 * await auf oberster Ebene einer .ts/.js-Datei oder eines npm-Pakets, die gebündelt wird. Im
+	 * Bundle steht fremder Code in einer Modulfunktion, die synchron läuft. Meldet erst der Bundler.
+	 */
+	topLevelAwaitInBundle = 3185,
+	/**
+	 * import.meta in einer .ts/.js-Datei oder einem npm-Paket, die gebündelt wird. Die Werte der
+	 * Quelldatei (url) stimmen nicht mehr, sobald das Bundle woanders liegt, die des Bundles meinen
+	 * eine andere Datei. Meldet erst der Bundler.
+	 */
+	importMetaInBundle = 3186,
 	//#endregion 3100 Import und Modulauflösung
 
 	//#region 3200 Namensauflösung und Scopes
@@ -526,6 +537,8 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.nodeModuleInBrowser]: { type: 'semantic', severity: 'error', blocksBuild: true },
 	[ErrorCode.julImportFromForeignCode]: { type: 'semantic', severity: 'error', blocksBuild: true },
 	[ErrorCode.invalidPackageJson]: { type: 'semantic', severity: 'error', blocksBuild: true },
+	[ErrorCode.topLevelAwaitInBundle]: { type: 'semantic', severity: 'error', blocksBuild: true },
+	[ErrorCode.importMetaInBundle]: { type: 'semantic', severity: 'error', blocksBuild: true },
 	[ErrorCode.alreadyDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.notDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.usedBeforeDefined]: { type: 'semantic', severity: 'error' },
