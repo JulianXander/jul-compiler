@@ -28,6 +28,16 @@ export function parseTsCode(code: string, filePath = 'todo.ts'): ParsedExpressio
 }
 
 /**
+ * Die Importe einer schon geparsten Datei, für den Bundler, der npm-Pakete übersetzt, ohne sie zu
+ * laden. Siehe collectForeignImports.
+ */
+export function getForeignImports(sourceFile: SourceFile): { foreignImports: ForeignImport[]; errors: CompilerError[]; } {
+	ts = getTypeScript();
+	const errors: CompilerError[] = [];
+	return { foreignImports: collectForeignImports(sourceFile, errors), errors: errors };
+}
+
+/**
  * Die Importe der Datei in Reihenfolge, über den ganzen Baum (require und import() auch in
  * Funktionen). Typ-Importe fallen beim Übersetzen weg und zählen nicht. Ein Pfad, der kein Literal
  * ist, lässt sich nicht bündeln: dynamicImportNotAllowed wie in JUL.
@@ -969,7 +979,7 @@ function tsNameToJulName(tsName: BindingName, sourceFile: SourceFile): Name | un
 	};
 }
 
-function getPositionFromTsNode(tsNode: Node, sourceFile: SourceFile): Positioned {
+export function getPositionFromTsNode(tsNode: Node, sourceFile: SourceFile): Positioned {
 	const start = sourceFile.getLineAndCharacterOfPosition(tsNode.getStart(sourceFile));
 	const end = sourceFile.getLineAndCharacterOfPosition(tsNode.getEnd());
 	return {

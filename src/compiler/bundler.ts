@@ -1,0 +1,522 @@
+import type typescript from 'typescript';
+import { RawSourceMap, SourceMapConsumer, SourceMapGenerator } from 'source-map';
+import { ParsedDocuments } from '../checker/checker.js';
+import { Positioned } from '../compiler-errors.js';
+import { getForeignImports, getPositionFromTsNode } from '../parser/typescript-parser.js';
+import { basename, dirname, extname, join } from '../path-util.js';
+import { removeRuntimeExports, shakeRuntime } from '../runtime/runtime-shaking.js';
+import { getTypeScript } from '../typescript-module.js';
+import { emitToJs, isForeignModule } from './emit-file.js';
+import { SourceMapping } from './emitter.js';
+import { createModuleResolver, ModuleResolver, Platform, ResolverHost } from './module-resolver.js';
+import { changeExtension, Extension } from '../util.js';
+
+/**
+ * Bündelt eine geladene, fehlerfreie Datei samt allem, was sie importiert, in ein Skript bzw.
+ * ES-Modul. Ohne Dateisystem: Gelesen wird über den Host, das Ergebnis schreibt der Aufrufer.
+ *
+ * Aufbau des Bundles:
+ * - node: externe Importe (npm-Pakete, Node-Module) als import am Anfang, das Bundle ist ein
+ *   ES-Modul. browser: alles in einer Funktion mit 'use strict', die sofort läuft.
+ * - die Runtime, zugeschnitten auf die Namen, die die JUL-Module verwenden, ohne export
+ * - fremde Module (.ts, .js, bei browser auch npm-Pakete) je als Modulfunktion, nach CommonJS
+ *   übersetzt. $$require(id) ruft sie beim ersten Zugriff auf und merkt sich ihre Exporte.
+ * - JUL-Module (.jul, .json, .yaml) in Importreihenfolge, jedes in einem eigenen Block, der seinen
+ *   Wert in var $$m<id> ablegt (siehe EmitOptions.bundle).
+ *
+ * Die Reihenfolge ist die Nachordnung der Tiefensuche ab dem Einstieg: Jedes Modul steht nach
+ * allem, was es importiert. Ein fremdes Modul, das ein JSON-Modul importiert, läuft erst, wenn ein
+ * späterer Block es anfordert, das JSON-Modul steht davor.
+ */
+
+export interface BundleOptions {
+	entryFilePath: string;
+	documents: ParsedDocuments;
+	host: ResolverHost;
+	platform: Platform;
+	/**
+	 * Mit Shebang in der ersten Zeile, nur für node.
+	 */
+	cli: boolean;
+	checkAssertions: boolean;
+	runtime: {
+		/**
+		 * runtime.js des Compilers, ungeschnitten.
+		 */
+		js: string;
+		filePath: string;
+		/**
+		 * Die Map von runtime.js auf runtime.ts. Ohne sie zeigt die Map des Bundles nicht in die Runtime.
+		 */
+		sourceMap?: RawSourceMap;
+	};
+	/**
+	 * Der Pfad, unter den der Aufrufer das Bundle schreibt, für file in der Map.
+	 */
+	bundleFilePath: string;
+}
+
+export type BundleResult =
+	| { type: 'bundle'; js: string; sourceMap: RawSourceMap; }
+	| { type: 'errors'; errors: BundleError[]; };
+
+/**
+ * Ein Fehler, den erst das Bündeln findet: in einem npm-Paket (das der Loader nicht lädt) oder
+ * etwas, das sich in einer Modulfunktion nicht abbilden lässt. Imports aus lokalem Code, die sich
+ * nicht auflösen lassen, meldet schon der Loader.
+ */
+export interface BundleError extends Positioned {
+	filePath: string;
+	message: string;
+}
+
+/**
+ * Worauf ein Import aus fremdem Code zeigt.
+ */
+type ImportTarget =
+	| { type: 'module'; filePath: string; }
+	/**
+	 * node: npm-Paket oder Node-Modul, Node lädt es selbst.
+	 */
+	| { type: 'external'; specifier: string; }
+	/**
+	 * Im Feld browser auf false gesetzt.
+	 */
+	| { type: 'empty'; };
+
+type BundledModule =
+	| { type: 'jul'; filePath: string; }
+	| {
+		type: 'foreign';
+		filePath: string;
+		js: string;
+		sourceMap?: RawSourceMap;
+		sourceCode: string;
+		imports: Map<string, ImportTarget>;
+	};
+
+export const shebang = '#!/usr/bin/env -S node --enable-source-maps';
+
+export function bundle(options: BundleOptions): BundleResult {
+	const { entryFilePath, documents, host, platform } = options;
+	//#region Module sammeln
+	const resolver = createModuleResolver(host);
+	const modules: BundledModule[] = [];
+	const errors: BundleError[] = [];
+	const visited = new Set<string>();
+	const inProgress = new Set<string>();
+	const visit = (filePath: string): void => {
+		if (visited.has(filePath)) {
+			// Unter fremden Modulen sind Zyklen erlaubt, sie lösen sich über $$require auf.
+			if (inProgress.has(filePath) && !isForeignFile(filePath, documents)) {
+				throw new Error(`Cyclic import in bundle: ${filePath}`);
+			}
+			return;
+		}
+		visited.add(filePath);
+		inProgress.add(filePath);
+		const document = documents[filePath];
+		if (document && !isForeignModule(document.extension)) {
+			document.dependencies?.forEach(dependency => {
+				if (documents[dependency.fullPath]) {
+					visit(dependency.fullPath);
+				}
+			});
+			modules.push({ type: 'jul', filePath: filePath });
+		}
+		else {
+			const foreign = transpileForeignModule(filePath, readCode(host, filePath), errors);
+			const imports = new Map<string, ImportTarget>();
+			foreign.foreignImports.forEach(({ specifier, kind, source }) => {
+				if (imports.has(specifier)) {
+					return;
+				}
+				const target = resolveImport(specifier, kind, filePath, platform, resolver, documents, message => {
+					errors.push({ filePath: filePath, message: message, ...source });
+				});
+				if (!target) {
+					return;
+				}
+				imports.set(specifier, target);
+				if (target.type === 'module') {
+					visit(target.filePath);
+				}
+			});
+			modules.push({ type: 'foreign', filePath: filePath, js: foreign.js, sourceMap: foreign.sourceMap, sourceCode: foreign.sourceCode, imports: imports });
+		}
+		inProgress.delete(filePath);
+	};
+	visit(entryFilePath);
+	if (errors.length) {
+		return { type: 'errors', errors: errors };
+	}
+	//#endregion Module sammeln
+
+	const moduleIds = new Map(modules.map((module, index) => [module.filePath, index]));
+	const getModuleJs = (filePath: string): string | undefined => {
+		const id = moduleIds.get(filePath);
+		if (id === undefined) {
+			return undefined;
+		}
+		return isForeignFile(filePath, documents)
+			? `$$require(${id})`
+			: `$$m${id}`;
+	};
+	const externals = new Map<string, number>();
+	modules.forEach(module => {
+		module.type === 'foreign' && module.imports.forEach(target => {
+			if (target.type === 'external' && !externals.has(target.specifier)) {
+				externals.set(target.specifier, externals.size);
+			}
+		});
+	});
+
+	//#region JUL-Module emittieren
+	const usedRuntimeNames = new Set<string>();
+	const julModules = new Map<string, { js: string; mappings?: SourceMapping[]; sourceCode: string; }>();
+	modules.forEach(module => {
+		if (module.type !== 'jul') {
+			return;
+		}
+		const document = documents[module.filePath]!;
+		const sourceCode = readCode(host, module.filePath);
+		const emitted = emitToJs(document, sourceCode, '', '', '', documents, {
+			checkAssertions: options.checkAssertions,
+			bundle: {
+				moduleJs: getModuleJs(module.filePath)!,
+				getModuleJs: getModuleJs,
+			},
+		});
+		emitted.runtimeNames.forEach(name => usedRuntimeNames.add(name));
+		julModules.set(module.filePath, { js: emitted.compiled, mappings: emitted.mappings, sourceCode: sourceCode });
+	});
+	//#endregion JUL-Module emittieren
+
+	//#region zusammensetzen
+	const output = createOutput(options.bundleFilePath);
+	if (options.cli) {
+		output.append(shebang);
+	}
+	if (platform === 'browser') {
+		output.append('(() => {\n\'use strict\';');
+	}
+	externals.forEach((id, specifier) => {
+		output.append(`import * as $$n${id} from ${JSON.stringify(specifier)};\nconst $$e${id} = $$interop($$n${id});`);
+	});
+	const runtimeJs = removeRuntimeExports(shakeRuntime(options.runtime.js, usedRuntimeNames))
+		.replace(/\/\/# sourceMappingURL=.*$/, '');
+	output.appendWithSourceMap(runtimeJs, options.runtime.sourceMap, options.runtime.filePath);
+	const hasForeignModules = modules.some(module => module.type === 'foreign');
+	if (hasForeignModules) {
+		output.append(moduleSystemJs);
+	}
+	if (externals.size) {
+		output.append(interopJs);
+	}
+	modules.forEach((module, id) => {
+		if (module.type !== 'foreign') {
+			return;
+		}
+		output.append(`$$moduleFunctions[${id}] = [function (module, exports, require) {`);
+		output.appendWithSourceMap(module.js, module.sourceMap, module.filePath, module.sourceCode);
+		const importsJs = [...module.imports].map(([specifier, target]) =>
+			`\t${JSON.stringify(specifier)}: () => ${getImportTargetJs(target, getModuleJs, externals)},\n`);
+		output.append(`}, {\n${importsJs.join('')}}];`);
+	});
+	modules.forEach(module => {
+		if (module.type !== 'jul') {
+			return;
+		}
+		const { js, mappings, sourceCode } = julModules.get(module.filePath)!;
+		output.append('{');
+		output.appendWithMappings(js, mappings ?? [], module.filePath, sourceCode);
+		output.append('}');
+	});
+	// Ein fremder Einstieg läuft erst, wenn ihn jemand anfordert.
+	if (isForeignFile(entryFilePath, documents)) {
+		output.append(`${getModuleJs(entryFilePath)};`);
+	}
+	if (platform === 'browser') {
+		output.append('})();');
+	}
+	//#endregion zusammensetzen
+	return { type: 'bundle', js: output.js(), sourceMap: output.sourceMap() };
+}
+
+//#region Code des Bundles
+
+/**
+ * Die Modulfunktionen und ihr Aufruf. Eine Modulfunktion bekommt wie in Node module, exports und
+ * require, require kennt nur die Pfade, die das Modul importiert (zweites Element).
+ */
+const moduleSystemJs = `const $$moduleFunctions = [];
+const $$modules = [];
+function $$require(id) {
+	let module = $$modules[id];
+	if (!module) {
+		module = $$modules[id] = { exports: {} };
+		const [moduleFunction, imports] = $$moduleFunctions[id];
+		moduleFunction.call(module.exports, module, module.exports, specifier => {
+			if (!Object.hasOwn(imports, specifier)) {
+				throw new Error(\`Cannot find module '\${specifier}'\`);
+			}
+			return imports[specifier]();
+		});
+	}
+	return module.exports;
+}`;
+
+/**
+ * Ein externes Modul kommt als Namensraum eines ES-Moduls. Die Modulfunktionen sind nach CommonJS
+ * mit esModuleInterop übersetzt: __esModule sagt ihnen, dass default der default-Export ist und
+ * nicht das ganze Modul.
+ */
+const interopJs = `function $$interop(namespace) {
+	return Object.defineProperty({ ...namespace }, '__esModule', { value: true });
+}`;
+
+function getImportTargetJs(
+	target: ImportTarget,
+	getModuleJs: (filePath: string) => string | undefined,
+	externals: Map<string, number>,
+): string {
+	switch (target.type) {
+		case 'module':
+			// Ein JUL-Modul (.json, .yaml) über seine Bindung: Ohne __esModule nimmt der
+			// übersetzte Code den Wert als default-Export.
+			return getModuleJs(target.filePath)!;
+		case 'external':
+			return `$$e${externals.get(target.specifier)!}`;
+		case 'empty':
+			return '({})';
+		default: {
+			const assertNever: never = target;
+			throw new Error(`Unexpected import target: ${JSON.stringify(assertNever)}`);
+		}
+	}
+}
+
+//#endregion Code des Bundles
+
+//#region fremde Module
+
+function isForeignFile(filePath: string, documents: ParsedDocuments): boolean {
+	const document = documents[filePath];
+	// Eine Datei außerhalb der geladenen ist ein npm-Paket.
+	return !document || isForeignModule(document.extension);
+}
+
+function readCode(host: ResolverHost, filePath: string): string {
+	const result = host.readSource(filePath);
+	if (result.type !== 'code') {
+		throw new Error(`Could not read ${filePath} for the bundle: ${result.type}`);
+	}
+	return result.code;
+}
+
+/**
+ * Endungen, die in einem npm-Paket vorkommen und sich bündeln lassen. Lokal gelten die Endungen des
+ * Loaders, der .mjs und .cjs ablehnt.
+ */
+const scriptExtensions = new Set<string>([Extension.js, Extension.ts, '.mjs', '.cjs']);
+
+/**
+ * Übersetzt ein fremdes Modul nach CommonJS und liefert seine Importe. Top-level await und
+ * import.meta lassen sich in einer Modulfunktion nicht abbilden.
+ */
+function transpileForeignModule(
+	filePath: string,
+	sourceCode: string,
+	errors: BundleError[],
+): { js: string; sourceMap?: RawSourceMap; sourceCode: string; foreignImports: ReturnType<typeof getForeignImports>['foreignImports']; } {
+	const extension = extname(filePath);
+	if (extension === Extension.json) {
+		// JSON ist ein gültiger JS-Ausdruck.
+		return { js: `module.exports = ${sourceCode};`, sourceCode: sourceCode, foreignImports: [] };
+	}
+	if (!scriptExtensions.has(extension)) {
+		errors.push({ filePath: filePath, message: `Unexpected extension for bundling: ${extension}`, ...emptyPosition });
+		return { js: '', sourceCode: sourceCode, foreignImports: [] };
+	}
+	const ts = getTypeScript();
+	let foreignImports: ReturnType<typeof getForeignImports>['foreignImports'] = [];
+	const output = ts.transpileModule(sourceCode, {
+		compilerOptions: {
+			module: ts.ModuleKind.CommonJS,
+			target: ts.ScriptTarget.ESNext,
+			esModuleInterop: true,
+			sourceMap: true,
+			// Nur eine Datei mit import oder export ist ein ES-Modul: Ein CommonJS-Modul bekäme
+			// sonst __esModule und verlöre seinen default-Import.
+			moduleDetection: ts.ModuleDetectionKind.Legacy,
+		},
+		// Die Endung bestimmt die Sprache (.ts mit Typen) und das Modulformat: .mjs ließe
+		// TypeScript als ES-Modul stehen.
+		fileName: extension === Extension.ts
+			? basename(filePath)
+			: changeExtension(basename(filePath), Extension.js),
+		transformers: {
+			// Vor dem Übersetzen, auf dem Baum der Quelle: ein Parse für beides.
+			before: [() => sourceFile => {
+				const collected = getForeignImports(sourceFile);
+				foreignImports = collected.foreignImports;
+				collected.errors.forEach(error => {
+					errors.push({ filePath: filePath, ...error });
+				});
+				findUnbundleableSyntax(ts, sourceFile).forEach(({ message, node }) => {
+					errors.push({ filePath: filePath, message: message, ...getPositionFromTsNode(node, sourceFile) });
+				});
+				return sourceFile;
+			}],
+		},
+	});
+	return {
+		// transpileModule hängt selbst ein sourceMappingURL an, auf eine Datei, die es nicht schreibt.
+		js: output.outputText.replace(/\n\/\/# sourceMappingURL=.*\s*$/, ''),
+		sourceMap: JSON.parse(output.sourceMapText!),
+		sourceCode: sourceCode,
+		foreignImports: foreignImports,
+	};
+}
+
+const emptyPosition: Positioned = { startRowIndex: 0, startColumnIndex: 0, endRowIndex: 0, endColumnIndex: 0 };
+
+function findUnbundleableSyntax(ts: typeof typescript, sourceFile: typescript.SourceFile): { message: string; node: typescript.Node; }[] {
+	const found: { message: string; node: typescript.Node; }[] = [];
+	const visit = (node: typescript.Node, topLevel: boolean): void => {
+		if (topLevel
+			&& (ts.isAwaitExpression(node) || (ts.isForOfStatement(node) && node.awaitModifier))) {
+			found.push({ message: 'Top-level await is not supported in bundled .ts/.js modules', node: node });
+		}
+		if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) {
+			found.push({ message: 'import.meta is not supported in bundled .ts/.js modules', node: node });
+		}
+		const childTopLevel = topLevel && !ts.isFunctionLike(node) && !ts.isClassStaticBlockDeclaration(node);
+		ts.forEachChild(node, child => visit(child, childTopLevel));
+	};
+	ts.forEachChild(sourceFile, child => visit(child, true));
+	return found;
+}
+
+/**
+ * Wohin ein Import aus fremdem Code zeigt, je Plattform. undefined bei einem Fehler, den report
+ * meldet.
+ */
+function resolveImport(
+	specifier: string,
+	kind: 'import' | 'require',
+	importer: string,
+	platform: Platform,
+	resolver: ModuleResolver,
+	documents: ParsedDocuments,
+	report: (message: string) => void,
+): ImportTarget | undefined {
+	const resolution = resolver.resolve(specifier, importer, platform, kind);
+	switch (resolution.type) {
+		case 'notFound':
+			report(`Module not found: ${specifier}`);
+			return undefined;
+		case 'invalidPackage':
+			report(`Invalid package.json: ${resolution.packageJsonPath}`);
+			return undefined;
+		case 'empty':
+			return { type: 'empty' };
+		case 'builtin':
+			if (platform === 'browser') {
+				report(`Node module ${resolution.name} is not available for platform browser`);
+				return undefined;
+			}
+			return { type: 'external', specifier: specifier };
+		case 'file': {
+			if (platform === 'node' && resolution.packageName) {
+				return { type: 'external', specifier: specifier };
+			}
+			if (extname(resolution.filePath) === Extension.jul) {
+				report(`A .ts or .js file cannot import a .jul file: ${specifier}`);
+				return undefined;
+			}
+			// Lokale Dateien hat der Loader geladen, ein npm-Paket liest der Bundler selbst.
+			return { type: 'module', filePath: resolution.filePath };
+		}
+		default: {
+			const assertNever: never = resolution;
+			throw new Error(`Unexpected resolution: ${JSON.stringify(assertNever)}`);
+		}
+	}
+}
+
+//#endregion fremde Module
+
+//#region Ausgabe
+
+/**
+ * Der Text des Bundles und seine Map in einem Durchgang: Jedes Stück beginnt in einer neuen Zeile,
+ * seine Zuordnungen werden um diese Zeile verschoben. Spalten bleiben, weil kein Stück eingerückt
+ * wird.
+ */
+function createOutput(bundleFilePath: string) {
+	const parts: string[] = [];
+	let lineCount = 0;
+	const generator = new SourceMapGenerator({ file: basename(bundleFilePath) });
+	const append = (text: string): number => {
+		const startLine = lineCount;
+		parts.push(text);
+		lineCount += text.split('\n').length;
+		return startLine;
+	};
+	return {
+		append: append,
+		/**
+		 * Die Zuordnungen des Emitters, 0-basiert.
+		 */
+		appendWithMappings: (text: string, mappings: SourceMapping[], sourceFilePath: string, sourceCode: string): void => {
+			const startLine = append(text);
+			if (!mappings.length) {
+				return;
+			}
+			generator.setSourceContent(sourceFilePath, sourceCode);
+			mappings.forEach(mapping => {
+				generator.addMapping({
+					source: sourceFilePath,
+					generated: { line: startLine + mapping.generatedLine + 1, column: mapping.generatedColumn },
+					original: { line: mapping.sourceLine + 1, column: mapping.sourceColumn },
+				});
+			});
+		},
+		/**
+		 * Eine Map eines Stücks, etwa von transpileModule. Ihre Quellen sind relativ zum Stück,
+		 * sourceCode ist der Inhalt, falls die Map nur eine Quelle hat und ihn nicht mitträgt.
+		 */
+		appendWithSourceMap: (text: string, sourceMap: RawSourceMap | undefined, filePath: string, sourceCode?: string): void => {
+			const startLine = append(text);
+			if (!sourceMap) {
+				return;
+			}
+			const consumer = new SourceMapConsumer(sourceMap);
+			// Eine Map von transpileModule nennt nur den Dateinamen, die Quelle ist filePath selbst.
+			const getSource = (source: string): string =>
+				sourceCode !== undefined
+					? filePath
+					: join(dirname(filePath), source);
+			if (sourceCode !== undefined) {
+				generator.setSourceContent(filePath, sourceCode);
+			}
+			consumer.eachMapping(mapping => {
+				if (!mapping.source) {
+					return;
+				}
+				generator.addMapping({
+					source: getSource(mapping.source),
+					generated: { line: startLine + mapping.generatedLine, column: mapping.generatedColumn },
+					original: { line: mapping.originalLine, column: mapping.originalColumn },
+					name: mapping.name ?? undefined,
+				});
+			});
+		},
+		js: (): string => parts.join('\n') + '\n',
+		// toJSON fehlt in den Typen von source-map 0.6, toString ist dessen JSON.stringify.
+		sourceMap: (): RawSourceMap => JSON.parse(generator.toString()),
+	};
+}
+
+//#endregion Ausgabe

@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { shakeRuntime } from './runtime-shaking.js';
+import { removeRuntimeExports, shakeRuntime } from './runtime-shaking.js';
 import { reportAtCaller } from '../test-util.js';
 
 /**
@@ -87,5 +87,31 @@ describe('shakeRuntime', () => {
 	});
 	it('Kommentare zwischen den Definitionen bleiben stehen', () => {
 		expectShake('// Kommentar\nexport const a = 1;', [], '// Kommentar');
+	});
+});
+
+const expectWithoutExports = reportAtCaller((runtimeJs: string, expected: string) => {
+	expect(removeRuntimeExports(runtimeJs)).to.equal(expected);
+});
+
+// Im Bundle steht die Runtime auf oberster Ebene eines Skripts oder vor den Modulen.
+describe('removeRuntimeExports', () => {
+	it('export vor einer Deklaration wird zu Leerzeichen', () => {
+		expectWithoutExports('export const a = 1;\nexport function b() {}', '       const a = 1;\n       function b() {}');
+	});
+	it('Klasse', () => {
+		expectWithoutExports('export class A {}', '       class A {}');
+	});
+	it('umbenannter Export wird zur Bindung', () => {
+		expectWithoutExports('class Stream {}\nexport { Stream as _Stream };', 'class Stream {}\nconst _Stream = Stream;');
+	});
+	it('Export ohne Umbenennung entfällt', () => {
+		expectWithoutExports('const a = 1;\nexport { a };', 'const a = 1;\n');
+	});
+	it('mehrzeilige Exportliste behält ihre Zeilen', () => {
+		expectWithoutExports('const a = 1;\nexport {\n\ta as _a,\n};\nconst b = 2;', 'const a = 1;\nconst _a = a;\n\n\nconst b = 2;');
+	});
+	it('Deklarationen ohne export bleiben', () => {
+		expectWithoutExports('const a = 1;', 'const a = 1;');
 	});
 });

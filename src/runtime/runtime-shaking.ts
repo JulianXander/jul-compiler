@@ -1,8 +1,14 @@
-import typescript from 'typescript';
-const { ScriptKind, ScriptTarget, SyntaxKind, createSourceFile, forEachChild, isClassDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isNamedExports, isVariableStatement } = typescript;
+import type typescript from 'typescript';
+import { getTypeScript } from '../typescript-module.js';
 type Node = typescript.Node;
 type SourceFile = typescript.SourceFile;
 type Statement = typescript.Statement;
+
+/**
+ * Das TypeScript-Paket, gesetzt beim Eintritt in shakeRuntime und removeRuntimeExports (siehe
+ * typescript-module.ts): Der Bundler läuft auch im Browser.
+ */
+let ts: typeof typescript;
 
 /**
  * runtime.js ohne die Definitionen, die von `usedNames` aus nicht erreichbar sind. `usedNames` sind
@@ -19,7 +25,8 @@ type Statement = typescript.Statement;
  * Zeilennummern gleich, Stacktraces und Source Maps auf runtime.js stimmen weiter.
  */
 export function shakeRuntime(runtimeJs: string, usedNames: Iterable<string>): string {
-	const sourceFile = createSourceFile('runtime.js', runtimeJs, ScriptTarget.Latest, true, ScriptKind.JS);
+	ts = getTypeScript();
+	const sourceFile = parseRuntime(runtimeJs);
 	const statements = sourceFile.statements;
 	const declaredNames = statements.map(statement => getDeclaredNames(statement, sourceFile));
 	/** Anweisungen je deklariertem Namen, auch export { a as b } unter b. */
@@ -71,14 +78,14 @@ export function shakeRuntime(runtimeJs: string, usedNames: Iterable<string>): st
 }
 
 function getDeclaredNames(statement: Statement, sourceFile: SourceFile): string[] {
-	if (isVariableStatement(statement)) {
+	if (ts.isVariableStatement(statement)) {
 		return statement.declarationList.declarations.flatMap(declaration =>
-			isIdentifier(declaration.name) ? [declaration.name.text] : []);
+			ts.isIdentifier(declaration.name) ? [declaration.name.text] : []);
 	}
-	if ((isFunctionDeclaration(statement) || isClassDeclaration(statement)) && statement.name) {
+	if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) {
 		return [statement.name.text];
 	}
-	if (isExportDeclaration(statement) && statement.exportClause && isNamedExports(statement.exportClause)) {
+	if (ts.isExportDeclaration(statement) && statement.exportClause && ts.isNamedExports(statement.exportClause)) {
 		return statement.exportClause.elements.map(element => element.name.getText(sourceFile));
 	}
 	return [];
@@ -91,14 +98,14 @@ function getDeclaredNames(statement: Statement, sourceFile: SourceFile): string[
 function collectReferencedNames(statement: Statement, sourceFile: SourceFile): string[] {
 	const names: string[] = [];
 	const visit = (node: Node) => {
-		if (isIdentifier(node) && !isMemberName(node)) {
+		if (ts.isIdentifier(node) && !isMemberName(node)) {
 			names.push(node.text);
 		}
-		forEachChild(node, visit);
+		ts.forEachChild(node, visit);
 	};
 	visit(statement);
 	// Bei export { a as b } ist a die Referenz, b der deklarierte Name.
-	if (isExportDeclaration(statement) && statement.exportClause && isNamedExports(statement.exportClause)) {
+	if (ts.isExportDeclaration(statement) && statement.exportClause && ts.isNamedExports(statement.exportClause)) {
 		statement.exportClause.elements.forEach(element => names.push((element.propertyName ?? element.name).getText(sourceFile)));
 	}
 	return names;
@@ -107,18 +114,64 @@ function collectReferencedNames(statement: Statement, sourceFile: SourceFile): s
 function isMemberName(identifier: typescript.Identifier): boolean {
 	const parent = identifier.parent;
 	switch (parent.kind) {
-		case SyntaxKind.PropertyAccessExpression:
+		case ts.SyntaxKind.PropertyAccessExpression:
 			return (parent as typescript.PropertyAccessExpression).name === identifier;
-		case SyntaxKind.PropertyAssignment:
-		case SyntaxKind.MethodDeclaration:
-		case SyntaxKind.PropertyDeclaration:
-		case SyntaxKind.GetAccessor:
-		case SyntaxKind.SetAccessor:
+		case ts.SyntaxKind.PropertyAssignment:
+		case ts.SyntaxKind.MethodDeclaration:
+		case ts.SyntaxKind.PropertyDeclaration:
+		case ts.SyntaxKind.GetAccessor:
+		case ts.SyntaxKind.SetAccessor:
 			return (parent as typescript.NamedDeclaration).name === identifier;
-		case SyntaxKind.ExportSpecifier:
+		case ts.SyntaxKind.ExportSpecifier:
 			// Wird in collectReferencedNames gezielt behandelt.
 			return true;
 		default:
 			return false;
 	}
+}
+
+/**
+ * runtime.js ohne export, für das Bundle: Dort steht die Runtime vor den Modulen im selben Scope.
+ * Ein export vor einer Deklaration wird zu Leerzeichen, ein umbenannter Export
+ * (export { a as b }) zur Bindung const b = a. Wie bei shakeRuntime bleiben alle Zeilennummern
+ * gleich, die Source Map von runtime.js stimmt weiter.
+ */
+export function removeRuntimeExports(runtimeJs: string): string {
+	ts = getTypeScript();
+	const sourceFile = parseRuntime(runtimeJs);
+	let result = '';
+	let position = 0;
+	sourceFile.statements.forEach(statement => {
+		if (ts.isExportDeclaration(statement)) {
+			if (statement.moduleSpecifier
+				|| !statement.exportClause
+				|| !ts.isNamedExports(statement.exportClause)) {
+				throw new Error(`Unexpected export in runtime: ${statement.getText(sourceFile)}`);
+			}
+			const start = statement.getStart(sourceFile);
+			const end = statement.getEnd();
+			const bindings = statement.exportClause.elements
+				.filter(element => element.propertyName)
+				.map(element => `const ${element.name.getText(sourceFile)} = ${element.propertyName!.getText(sourceFile)};`);
+			const lineBreaks = runtimeJs.slice(start, end).replace(/[^\n]/g, '');
+			result += runtimeJs.slice(position, start) + bindings.join(' ') + lineBreaks;
+			position = end;
+			return;
+		}
+		const exportKeyword = ts.canHaveModifiers(statement)
+			? ts.getModifiers(statement)?.find(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
+			: undefined;
+		if (!exportKeyword) {
+			return;
+		}
+		const start = exportKeyword.getStart(sourceFile);
+		const end = exportKeyword.getEnd();
+		result += runtimeJs.slice(position, start) + ' '.repeat(end - start);
+		position = end;
+	});
+	return result + runtimeJs.slice(position);
+}
+
+function parseRuntime(runtimeJs: string): SourceFile {
+	return ts.createSourceFile('runtime.js', runtimeJs, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
 }

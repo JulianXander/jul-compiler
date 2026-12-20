@@ -58,7 +58,7 @@ export interface BundleFileOptions {
 
 /**
  * Die Ausgabe einer geladenen, fehlerfreien Datei und wohin sie gehört, ohne zu schreiben.
- * sourceMap nur für .jul und .ts, das angehängte sourceMappingURL ist Sache des Aufrufers.
+ * sourceMap nur für .jul (nicht im Bundle-Modus) und .ts, das angehängte sourceMappingURL ist Sache des Aufrufers.
  * mappings nur für .jul: dieselben Zuordnungen wie in der sourceMap, aber unkodiert, für
  * Fehlerstellen im Browser (getSourceLocationFromStack).
  */
@@ -112,8 +112,11 @@ export function emitToJs(
 			runtimeNames = emitted.runtimeNames;
 			coverageIds = emitted.coverageIds;
 			if (extension === Extension.jul) {
-				sourceMap = createSourceMap(emitted.mappings, sourceFilePath, outFilePath, sourceCode);
 				mappings = emitted.mappings;
+				// Im Bundle setzt der Bundler die Map aus den mappings aller Module zusammen.
+				if (!options.bundle) {
+					sourceMap = createSourceMap(emitted.mappings, sourceFilePath, outFilePath, sourceCode);
+				}
 			}
 			break;
 		}
@@ -143,7 +146,11 @@ export function emitToJs(
 			// parse yaml and write to json in output folder
 			// TODO compile
 			const parsedYaml = load(sourceCode);
-			compiled = JSON.stringify(parsedYaml);
+			const json = JSON.stringify(parsedYaml);
+			// Außerhalb des Bundles eine .json-Datei, die der Importeur mit type json lädt.
+			compiled = options.bundle
+				? `var ${options.bundle.moduleJs} = ${json};`
+				: json;
 			break;
 		}
 		default: {

@@ -2633,6 +2633,16 @@ describe('Emitter Bundle-Modus', () => {
 		});
 		expect(compiled.split('\n')[0]).to.equal('const count = _fromTs($$require(2).count, ["f",[],null,"i"]);');
 	});
+	it('YAML legt den Wert in der Bindung ab', () => {
+		const filePath = join(resolve('/emitter-bundle-test'), 'data.yaml');
+		const code = 'a: 1\nb: text';
+		const documents: ParsedDocuments = {};
+		loadFile(filePath, documents, createInMemoryHost({ [filePath]: code }));
+		const { compiled } = emitToJs(documents[filePath]!, code, '', './runtime.js', './test-runtime.js', documents, {
+			bundle: { moduleJs: '$$m1', getModuleJs: () => undefined },
+		});
+		expect(compiled).to.equal('var $$m1 = {"a":1,"b":"text"};');
+	});
 });
 
 //#endregion Bundle-Modus

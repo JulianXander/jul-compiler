@@ -122,7 +122,11 @@ Node.
 Grenzen der Modulfunktionen:
 
 - `await` auf oberster Ebene in einem fremden Modul lässt sich nicht abbilden: Fehler.
-- `import.meta` wird ersetzt, wo es eindeutig ist (`import.meta.url`), sonst Fehler.
+- `import.meta` ist ein Fehler. Ersetzen ist nicht eindeutig: `import.meta.url` der Quelle
+  stimmt nicht mehr, sobald das Bundle woanders liegt (`npm i -g`, Browser), die des Bundles
+  meint eine andere Datei.
+- Das ganze Bundle ist strict (ES-Modul bei `node`, `'use strict'` in der Funktion bei
+  `browser`). Ein CommonJS-Paket, das sich auf sloppy mode verlässt, läuft bei `browser` nicht.
 - Aus einem fremden Modul fällt nichts Ungenutztes heraus. Erst wenn ein echtes Paket das Bundle
   sichtbar aufbläht, Scope Hoisting auch für fremden Code mit der Scope-Analyse von TypeScript.
 
@@ -203,7 +207,7 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 4. **Emitter, Bundle-Modus** (umgesetzt): `EmitOptions.bundle`, Block-Inhalt mit `var $$mN`, Importe
    am Anfang des Blocks aus JUL-Modulen über ihre Bindung, aus fremden Modulen über `$$require`. Die bisherige Ausgabe je Datei
    (für `jul test`) bleibt.
-5. **Bundler** (`compiler/bundler.ts`): Module in Importreihenfolge, Modulfunktionen für fremden
+5. **Bundler** (umgesetzt, `compiler/bundler.ts`): Module in Importreihenfolge, Modulfunktionen für fremden
    Code, `$$require`, externe Importe je Plattform, Form je Plattform (ES-Modul oder IIFE), Shebang,
    Source Map. Tests ohne IO, mit Ausführung des Bundles in Tests, wo es billig ist.
 6. **CLI umstellen:** `compileProject` ruft je Ziel den Bundler statt webpack. `chmod` bleibt.
@@ -230,6 +234,13 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 - `var $$mN = { … }` nennt alle Definitionen, ein Minifier könnte ungenutzte deshalb nicht
   entfernen. Heute ohne Folgen (kein Minifier). Falls nötig: Der Bundler nennt dem Emitter nur die
   Namen, die ein anderes Modul importiert.
+- `await` auf oberster Ebene und `import.meta` meldet erst der Bundler, der Editor zeigt sie
+  nicht. Bei lokalem Code könnte sie der Loader melden wie JUL3130, dann mit eigenem Fehlercode.
+- Fehler beim Bündeln (`BundleError`) haben keinen Fehlercode. Sie betreffen fast nur npm-Pakete
+  bei `browser`, die der Loader nicht lädt.
+- Ein externes Modul bei `node` kommt immer über `import`, auch wenn der Code `require`
+  schreibt. Bei einem Paket mit getrennten Einstiegen für `import` und `require` lädt das Bundle
+  dann den für `import`.
 - Nicht im Resolver: das Feld `imports` (`#name`), Selbstimporte eines Pakets über seinen Namen,
   die veralteten Ordnerangaben in `exports`. Erst, wenn ein echtes Paket sie braucht.
 
@@ -249,3 +260,13 @@ auch mit webpack.
 
 Schritt 4 umgesetzt: `EmitOptions.bundle` im Emitter, `BundleFileOptions` in `emitToJs` (Pfade
 statt Importpfaden, fremd nach Endung). Alle 37 JUL-Module von yugioh ergeben gültige Blöcke.
+
+Schritt 5 umgesetzt: `bundle` in `compiler/bundler.ts`, aufgerufen noch von niemandem (das ist
+Schritt 6). Die Runtime kommt zugeschnitten und ohne `export` (`removeRuntimeExports`) vor die
+Module, ihre Map wird über die Map von `runtime.js` bis `runtime.ts` durchgereicht. Fremde Module
+übersetzt `transpileModule` nach CommonJS, ein Transformer davor sammelt in derselben Analyse
+Importe, `await` auf oberster Ebene und `import.meta`. Externe Module bei `node` bekommen über
+`$$interop` ein `__esModule`, damit ein default-Import wie in Node den default-Export liefert. Alle
+7 Configs von yugioh bündeln in 160 bis 280 ms (Emit eingeschlossen, webpack allein 1,26 s), Fuzz
+über alle Decks und `engine-bench` liefern dieselbe Ausgabe wie mit webpack, Stacktraces zeigen
+über die Map auf `.jul` und `.ts`.
