@@ -725,3 +725,9 @@
 2026-12-20 10:48:55	4cd4239+	-	ADV-DEV-56627	yugioh	parse+check	5	24079.94	24173.11	24173.11	Emitter: Vorziehen aus Ausdrücken
 2026-12-20 10:48:55	4cd4239+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1356.44	1525.05	1525.05	Emitter: Vorziehen aus Ausdrücken
 2026-12-20 10:48:55	4cd4239+	-	ADV-DEV-56627	yugioh	parse	5	111.54	114.98	114.98	Emitter: Vorziehen aus Ausdrücken
+2026-12-20 11:04:22	c21a9eb+	-	ADV-DEV-56627	yugioh	parse+check	5	23217.40	24734.55	24734.55	vor Zyklenerkennung im Loader
+2026-12-20 11:04:22	c21a9eb+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1260.31	1321.36	1321.36	vor Zyklenerkennung im Loader
+2026-12-20 11:04:22	c21a9eb+	-	ADV-DEV-56627	yugioh	parse	5	134.65	148.51	148.51	vor Zyklenerkennung im Loader
+2026-12-20 11:07:01	c21a9eb+	-	ADV-DEV-56627	yugioh	parse+check	5	23537.83	24005.99	24005.99	nach Zyklenerkennung im Loader
+2026-12-20 11:07:01	c21a9eb+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1221.11	1262.05	1262.05	nach Zyklenerkennung im Loader
+2026-12-20 11:07:01	c21a9eb+	-	ADV-DEV-56627	yugioh	parse	5	131.01	155.58	155.58	nach Zyklenerkennung im Loader

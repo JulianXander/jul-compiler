@@ -2,6 +2,7 @@ import { CheckOptions, checkTypes, isCoreLibInitialized, ParsedDocuments } from 
 import { clearTypeCaches } from '../checker/type-algebra.js';
 import { CompilerError, ErrorCode } from '../compiler-errors.js';
 import { parseCode } from '../parser/parser.js';
+import { dirname, relative } from '../path-util.js';
 import { ParsedFile } from '../syntax-tree.js';
 
 /**
@@ -151,10 +152,51 @@ function loadDependencies(
 				message: `File not found: ${dependency.fullPath}`,
 				...dependency.source,
 			});
+			return;
+		}
+		const cycle = findImportPath(dependency.fullPath, file.filePath, documents);
+		if (cycle) {
+			const folder = dirname(file.filePath);
+			const shownPaths = [file.filePath, ...cycle].map(filePath => relative(folder, filePath).replaceAll('\\', '/'));
+			loadErrors.push({
+				code: ErrorCode.importCycle,
+				message: `Import cycle: ${shownPaths.join(' -> ')}`,
+				...dependency.source,
+			});
 		}
 	});
 	loading.delete(file.filePath);
 	file.loadErrors = loadErrors;
+}
+
+/**
+ * Der kürzeste Weg über die Importe von from nach to, beide eingeschlossen, oder undefined. Gesucht
+ * wird auf den dependencies aller geladenen Dateien, nicht auf dem Ladeweg: Der Language Server hält
+ * Dateien im Cache, ein Zyklus über eine schon geladene Datei läuft nicht durch loadFileRecursive.
+ * Die Suche geht in die Breite, damit die Meldung den kürzesten Zyklus nennt, und in der Reihenfolge
+ * der Importe, damit sie bei gleichem Code gleich bleibt.
+ */
+function findImportPath(from: string, to: string, documents: ParsedDocuments): string[] | undefined {
+	/** Je erreichter Datei die Datei, über die sie zuerst erreicht wurde. */
+	const reachedFrom = new Map<string, string | undefined>([[from, undefined]]);
+	const queue = [from];
+	for (let index = 0; index < queue.length; index++) {
+		const current = queue[index]!;
+		if (current === to) {
+			const path: string[] = [];
+			for (let step: string | undefined = current; step !== undefined; step = reachedFrom.get(step)) {
+				path.unshift(step);
+			}
+			return path;
+		}
+		documents[current]?.dependencies?.forEach(dependency => {
+			if (!reachedFrom.has(dependency.fullPath)) {
+				reachedFrom.set(dependency.fullPath, current);
+				queue.push(dependency.fullPath);
+			}
+		});
+	}
+	return undefined;
 }
 
 //#region Hosts

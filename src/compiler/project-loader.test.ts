@@ -3,7 +3,7 @@ import { typeToString } from '../checker/type-algebra.js';
 import { expect } from 'chai';
 import { join, resolve } from 'path';
 import { ParsedDocuments } from '../checker/checker.js';
-import { ErrorCode } from '../compiler-errors.js';
+import { CompilerError, ErrorCode } from '../compiler-errors.js';
 import { createInMemoryHost, loadFile, ProjectHost, recheckFile } from './project-loader.js';
 import { ParsedFile } from '../syntax-tree.js';
 import { reportAtCaller } from '../test-util.js';
@@ -271,15 +271,161 @@ describe('project-loader', () => {
 		});
 	});
 
-	it('Zyklus terminiert, beide Dateien werden gecheckt', () => {
-		const { host, readCounts } = createCountingHost({
-			'main.jul': '(b) = import(§./b.jul§)\na = 1',
-			'b.jul': '(a) = import(§./main.jul§)\nb = 2',
+	// Gemeldet wird an jedem Import, der in den Zyklus führt, mit dem Pfad aus Sicht der meldenden
+	// Datei. So hängt das Ergebnis nicht davon ab, welche Datei zuerst geladen wird.
+	describe('zyklischer Import', () => {
+		const expectFileErrors = reportAtCaller((
+			documents: ParsedDocuments,
+			fileName: string,
+			errors: CompilerError[],
+		) => {
+			expect(documents[path(fileName)]?.checked?.errors, fileName).to.deep.equal(errors);
 		});
-		const { documents } = loadMain({}, host);
-		expect([...readCounts.values()]).to.deep.equal([1, 1]);
-		expect(documents[path('main.jul')]?.checked).to.not.equal(undefined);
-		expect(documents[path('b.jul')]?.checked).to.not.equal(undefined);
+
+		it('Selbstimport ist ein Fehler', () => {
+			const { documents } = loadMain({
+				'main.jul': 'self = import(§./main.jul§)\nb = self',
+			});
+			expectFileErrors(documents, 'main.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: main.jul -> main.jul',
+				startRowIndex: 0,
+				startColumnIndex: 14,
+				endRowIndex: 0,
+				endColumnIndex: 26,
+			}]);
+		});
+
+		it('Zyklus aus zwei Dateien wird in beiden gemeldet, jede Datei wird einmal gelesen', () => {
+			const { host, readCounts } = createCountingHost({
+				'main.jul': '(a) = import(§./b.jul§)\nc = 1\nd = a',
+				'b.jul': '(c) = import(§./main.jul§)\na = c',
+			});
+			const { documents } = loadMain({}, host);
+			expect([...readCounts.values()]).to.deep.equal([1, 1]);
+			expectFileErrors(documents, 'main.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: main.jul -> b.jul -> main.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 22,
+			}]);
+			expectFileErrors(documents, 'b.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: b.jul -> main.jul -> b.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 25,
+			}]);
+		});
+
+		it('Zyklus aus drei Dateien wird in allen gemeldet', () => {
+			const { documents } = loadMain({
+				'main.jul': '(a) = import(§./b.jul§)\nm = a',
+				'b.jul': '(c) = import(§./c.jul§)\na = c',
+				'c.jul': '(m) = import(§./main.jul§)\nc = m',
+			});
+			expectFileErrors(documents, 'main.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: main.jul -> b.jul -> c.jul -> main.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 22,
+			}]);
+			expectFileErrors(documents, 'b.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: b.jul -> c.jul -> main.jul -> b.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 22,
+			}]);
+			expectFileErrors(documents, 'c.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: c.jul -> main.jul -> b.jul -> c.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 25,
+			}]);
+		});
+
+		it('Datei, die nur in einen Zyklus hinein importiert, meldet nichts', () => {
+			const { documents } = loadMain({
+				'main.jul': '(a) = import(§./a.jul§)\nm = a',
+				'a.jul': '(b) = import(§./b.jul§)\na = b',
+				'b.jul': '(a) = import(§./a.jul§)\nb = a',
+			});
+			expectFileErrors(documents, 'main.jul', []);
+			expectFileErrors(documents, 'a.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: a.jul -> b.jul -> a.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 22,
+			}]);
+			expectFileErrors(documents, 'b.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: b.jul -> a.jul -> b.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 22,
+			}]);
+		});
+
+		it('Raute ist kein Zyklus', () => {
+			const { documents } = loadMain({
+				'main.jul': '(b) = import(§./b.jul§)\n(c) = import(§./c.jul§)\nm = [b c]',
+				'b.jul': '(d) = import(§./d.jul§)\nb = d',
+				'c.jul': '(d) = import(§./d.jul§)\nc = d',
+				'd.jul': 'd = 1',
+			});
+			['main.jul', 'b.jul', 'c.jul', 'd.jul'].forEach(fileName => {
+				expectFileErrors(documents, fileName, []);
+			});
+		});
+
+		// Wie im Language Server: main.jul und b.jul liegen schon geladen im Cache, b.jul bekommt
+		// einen Import auf main.jul. Der Loader steigt nicht erneut in main.jul ab, der Zyklus muss
+		// trotzdem auffallen. main.jul ist Importeur von b.jul und wird neu geprüft.
+		it('Zyklus, der beim Ändern einer geladenen Datei entsteht, wird gemeldet und wieder entfernt', () => {
+			const files: { [filePath: string]: string; } = {
+				[path('main.jul')]: '(a) = import(§./b.jul§)\nc = 1\nd = a',
+				[path('b.jul')]: 'a = 1',
+			};
+			const host = createInMemoryHost(files);
+			const { main, documents } = loadMain({}, host);
+			expectFileErrors(documents, 'main.jul', []);
+
+			loadFile(path('b.jul'), documents, host, '(c) = import(§./main.jul§)\na = c');
+			recheckFile(main, documents, host);
+			expectFileErrors(documents, 'b.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: b.jul -> main.jul -> b.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 25,
+			}]);
+			expectFileErrors(documents, 'main.jul', [{
+				code: ErrorCode.importCycle,
+				message: 'Import cycle: main.jul -> b.jul -> main.jul',
+				startRowIndex: 0,
+				startColumnIndex: 13,
+				endRowIndex: 0,
+				endColumnIndex: 22,
+			}]);
+
+			loadFile(path('b.jul'), documents, host, 'a = 1');
+			recheckFile(main, documents, host);
+			expectFileErrors(documents, 'b.jul', []);
+			expectFileErrors(documents, 'main.jul', []);
+		});
 	});
 
 	it('mit code wird eine schon geladene Datei neu geparst, ohne sie zu lesen', () => {

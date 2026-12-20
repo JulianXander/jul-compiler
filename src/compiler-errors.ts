@@ -276,6 +276,12 @@ export enum ErrorCode {
 	 * das erst der Build, der Language Server lädt sie nicht.
 	 */
 	importTypeMismatch = 3170,
+	/**
+	 * Eine Datei erreicht sich über ihre Importe selbst. Gemeldet an jedem Import, der in den Zyklus
+	 * führt, damit das Ergebnis nicht von der Ladereihenfolge abhängt. Ohne Zyklen ist die
+	 * Reihenfolge der Module eindeutig, und kein Modul liest einen Wert, bevor er initialisiert ist.
+	 */
+	importCycle = 3180,
 	//#endregion 3100 Import und Modulauflösung
 
 	//#region 3200 Namensauflösung und Scopes
@@ -489,6 +495,7 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.testFileImportedOutsideTests]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.nullNotAllowedInTypeScriptType]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.importTypeMismatch]: { type: 'semantic', severity: 'error' },
+	[ErrorCode.importCycle]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.alreadyDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.notDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.usedBeforeDefined]: { type: 'semantic', severity: 'error' },
