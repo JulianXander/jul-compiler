@@ -1,12 +1,11 @@
 import { appendFileSync, chmodSync, writeFileSync, globSync, readFileSync, rmSync, statSync } from 'fs';
 import { registerHooks } from 'module';
-import { extname, isAbsolute, join, relative, resolve } from 'path';
+import { isAbsolute, join, relative, resolve } from 'path';
 import { RawSourceMap } from 'source-map';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { format } from 'util';
-import { emitToJs, getOutFilePath } from './emit-file.js';
-import { bundle, BundleError, BundleOptions, RuntimeSource } from './bundler.js';
-import { _getLoadFailure, _runTests, _takeCoverageCounters, TestLocation, TestResult } from '../runtime/test-runtime.js';
+import { bundle, BundleError, BundleOptions, RuntimeSource, TestBundleExports } from './bundler.js';
+import type { TestLocation, TestResult } from '../runtime/test-runtime.js';
 import { CoverageTotals, FileCoverage, getCoverageTotals, getFileCoverage } from './coverage.js';
 import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, CompilerErrorSeverity, CompilerErrorType, ErrorCode, errorInfos, Positioned } from '../compiler-errors.js';
@@ -14,13 +13,17 @@ import { hasBuildBlockingError, loadFile, ProjectHost } from './project-loader.j
 import { createFileSystemHost } from './node-host.js';
 import type { Platform } from './module-resolver.js';
 import { parseTodoComments, TodoComment } from '../parser/comment-directives.js';
-import { changeExtension, Extension, isTestFilePath } from '../util.js';
+import { changeExtension, isTestFilePath } from '../util.js';
 import { executingDirectory, tryCreateDirectory } from '../node-util.js';
 
-// Die Runtime des Compilers. Der Testlauf importiert sie direkt, der Build bündelt sie mit.
+// Die Runtime des Compilers, Build und Testlauf bündeln sie mit.
 const runtimeSourcePath = join(executingDirectory, 'runtime', 'runtime.js');
 const testRuntimeSourcePath = join(executingDirectory, 'runtime', 'test-runtime.js');
 const bundleFileName = 'bundle.js';
+/**
+ * Unter diesem Namen lädt jul test sein Bundle aus dem Projektordner, ohne es zu schreiben.
+ */
+const testBundleFileName = 'jul-test.bundle.js';
 
 /**
  * Ein Ziel des Builds mit Ausgabeordner, relativ zum Arbeitsverzeichnis aufgelöst.
@@ -189,8 +192,8 @@ function formatBundleErrors(errors: BundleError[], host: ProjectHost): string {
 }
 
 /**
- * Fehler, die keiner Stelle im Code gehören, sondern dem Projekt: eine nicht gefundene Datei oder
- * zwei Quellen mit derselben Ausgabedatei. file ist die Datei, unter der der Fehler gemeldet wird.
+ * Fehler, die keiner Stelle im Code gehören, sondern dem Projekt: eine nicht gefundene Datei. file
+ * ist die Datei, unter der der Fehler gemeldet wird.
  */
 interface ProjectError {
 	file: string;
@@ -199,48 +202,6 @@ interface ProjectError {
 
 function getNotFoundErrors(notFoundPaths: string[]): ProjectError[] {
 	return notFoundPaths.map(path => ({ file: path, message: `File not found: ${path}` }));
-}
-
-/**
- * Nur im Testlauf: Er lädt jede Datei einzeln unter ihrem Ausgabepfad, zwei Quellen mit demselben
- * Pfad verdrängten einander. Im Bundle sind Module über ihren Quellpfad bekannt.
- */
-function getOutputConflictErrors(documents: ParsedDocuments): ProjectError[] {
-	return findOutputPathConflicts(Object.keys(documents)).map(conflict => ({
-		file: conflict.sourceFilePaths[0]!,
-		message: `Output file conflict: ${formatList(conflict.sourceFilePaths)} ${conflict.sourceFilePaths.length === 2 ? 'both' : 'all'} compile to ${conflict.outFilePath}. Rename one of them.`,
-	}));
-}
-
-function formatList(items: string[]): string {
-	return items.length <= 2
-		? items.join(' and ')
-		: `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
-}
-
-/**
- * Ausgabedateien, auf die mehr als eine Quelldatei fällt (etwa util.jul und util.ts, beide werden zu
- * util.js). Ohne diese Prüfung überschriebe die zuletzt emittierte Datei still die andere. Verglichen
- * wird ohne Unterscheidung von Groß- und Kleinschreibung, weil die Dateisysteme unter Windows und
- * macOS meist nicht unterscheiden. outFilePath ist relativ zum Out-Ordner, so wie die erste Quelle
- * ihn schreibt.
- */
-export function findOutputPathConflicts(
-	sourceFilePaths: string[],
-): { outFilePath: string; sourceFilePaths: string[]; }[] {
-	const groups = new Map<string, { outFilePath: string; sourceFilePaths: string[]; }>();
-	sourceFilePaths.forEach(sourceFilePath => {
-		const outFilePath = getOutFilePath(sourceFilePath, '');
-		const key = outFilePath.toLowerCase();
-		const group = groups.get(key);
-		if (group) {
-			group.sourceFilePaths.push(sourceFilePath);
-		}
-		else {
-			groups.set(key, { outFilePath: outFilePath, sourceFilePaths: [sourceFilePath] });
-		}
-	});
-	return [...groups.values()].filter(group => group.sourceFilePaths.length > 1);
 }
 
 /**
@@ -336,10 +297,9 @@ export interface TestProjectOptions {
 }
 
 /**
- * Checkt alle *.test.jul unterhalb von rootFolder samt ihrer Importe und führt die Tests aus.
- * Anders als compileProject entsteht keine Datei: Das erzeugte JS wird aus dem Speicher geladen,
- * über Module-Hooks im laufenden Prozess. Die Testmodule importieren dabei dieselbe Test-Runtime
- * wie der Compiler, sonst sähe _runTests hier ein leeres Register.
+ * Checkt alle *.test.jul unterhalb von rootFolder samt ihrer Importe, bündelt sie im Testmodus
+ * (TestBundleOptions) und führt die Tests aus. Anders als compileProject entsteht keine Datei: Das
+ * Bundle wird über einen Module-Hook aus dem Speicher geladen, im laufenden Prozess.
  */
 export async function testProject(
 	rootFolder: string,
@@ -383,7 +343,7 @@ export async function testProject(
 	// Build). Ein statisch
 	// fehlschlagender Test (JUL5200) bleibt ungemeldet: Der Lauf führt ihn als fehlgeschlagen, samt
 	// Argumentwerten, die statische Meldung wäre daneben doppelt.
-	const projectErrors = [...getNotFoundErrors(notFoundPaths), ...getOutputConflictErrors(documents)];
+	const projectErrors = getNotFoundErrors(notFoundPaths);
 	const { hasError, errorCount, summary } = reportErrors(documents, projectErrors, host, renderer, [ErrorCode.testFails], hints);
 	if (projectErrors.length
 		|| hasBuildBlockingError(documents)) {
@@ -401,42 +361,49 @@ export async function testProject(
 	//#endregion report errors
 
 	//#region coverage load
-	// Auch die Dateien, die kein Test importiert: Sie werden emittiert, aber nie geladen, und gehen
-	// mit 0 in die Quote ein. Erst nach der Fehlerausgabe, die bleibt dieselbe wie ohne Coverage.
-	const isCoveredFile = (filePath: string) =>
-		coverage
-		&& extname(filePath) === Extension.jul
-		&& !isTestFilePath(filePath)
-		&& !relative(rootFolder, filePath).split(/[\\/]/).some(segment => segment === '..' || segment === 'node_modules');
-	if (coverage) {
-		findJulFiles(rootFolder, outputFolderPaths)
-			.filter(isCoveredFile)
-			.forEach(filePath => {
-				loadFile(filePath, documents, host);
-			});
-	}
+	// Auch die Dateien, die kein Test importiert: Sie laufen nie und gehen mit 0 in die Quote ein.
+	// Erst nach der Fehlerausgabe, die bleibt dieselbe wie ohne Coverage.
+	const coveredFilePaths = coverage
+		? findJulFiles(rootFolder, outputFolderPaths).filter(filePath =>
+			!isTestFilePath(filePath)
+			&& !relative(rootFolder, filePath).split(/[\\/]/).some(segment => segment === '..' || segment === 'node_modules'))
+		: [];
+	coveredFilePaths.forEach(filePath => {
+		loadFile(filePath, documents, host);
+	});
 	//#endregion coverage load
 
-	//#region emit
-	// Ausgabepfade neben der Quelldatei statt im Out-Ordner: Relative Importe untereinander lösen
-	// dann wie gewohnt auf, und eingebundene .js/.ts-Dateien finden ihre Pakete in node_modules.
-	const sources = new Map<string, { source: string; format: 'module' | 'json'; }>();
-	const coverageIdsByPath = new Map<string, number[]>();
-	Object.values(documents).forEach(document => {
-		const isCovered = isCoveredFile(document.filePath);
-		const { outFilePath, compiled, sourceMap, coverageIds } = emitToJs(document, getSourceCode(host, document.filePath)!, '', runtimeSourcePath, testRuntimeSourcePath, documents, { checkAssertions: true, coverage: isCovered });
-		if (isCovered) {
-			coverageIdsByPath.set(document.filePath, coverageIds);
-		}
-		sources.set(pathToFileURL(resolve(outFilePath)).href, {
-			// Inline, der Testlauf schreibt nichts auf die Platte.
-			source: sourceMap
-				? appendSourceMapUrl(compiled, getInlineSourceMapUrl(sourceMap))
-				: compiled,
-			format: outFilePath.endsWith(Extension.json) ? 'json' : 'module',
-		});
+	//#region bundle
+	// Im Projektordner, damit Node die externen Pakete wie beim Build über node_modules findet. Die
+	// Datei wird nie geschrieben, der Hook unten liefert den Text.
+	renderer.startStep('bundling');
+	const bundlePath = join(resolve(rootFolder), testBundleFileName);
+	const result = bundle({
+		entryFilePaths: testFilePaths,
+		documents: documents,
+		host: host,
+		// jul test läuft unter Node.
+		platform: 'node',
+		cli: false,
+		checkAssertions: true,
+		runtime: readRuntimeSource(runtimeSourcePath),
+		shakeRuntime: true,
+		test: {
+			runtime: readRuntimeSource(testRuntimeSourcePath),
+			coveredFilePaths: coveredFilePaths,
+		},
+		bundleFilePath: bundlePath,
 	});
-	//#endregion emit
+	if (result.type === 'errors') {
+		renderer.finishStep('failed');
+		renderer.log(formatBundleErrors(result.errors, host));
+		writeReport({ type: 'compileFailed', errors: result.errors.map(error => toReportError(error.filePath, error)) });
+		renderer.finish([`${colorize('bundling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
+		process.exitCode = 1;
+		return;
+	}
+	renderer.finishStep('done');
+	//#endregion bundle
 
 	//#region run
 	renderer.startStep('testing');
@@ -445,55 +412,49 @@ export async function testProject(
 	const originalConsole = { log: console.log, info: console.info, warn: console.warn, error: console.error };
 	const logAboveFrame = (...args: unknown[]) => renderer.log(format(...args));
 	console.log = console.info = console.warn = console.error = logAboveFrame;
+	const bundleUrl = pathToFileURL(bundlePath).href;
+	// Inline, der Testlauf schreibt nichts auf die Platte.
+	const bundleSource = appendSourceMapUrl(result.js, getInlineSourceMapUrl(result.sourceMap));
 	const hooks = registerHooks({
-		resolve: (specifier, context, nextResolve) => {
-			// Nur was im Speicher liegt, sonst normal auflösen. Gilt auch für einen Pfad ohne ./,
-			// deshalb nicht nach der Form des Specifiers gefiltert.
-			const url = URL.canParse(specifier)
-				? specifier
-				: context.parentURL && new URL(specifier, context.parentURL).href;
-			if (url && sources.has(url)) {
-				return { url: url, shortCircuit: true };
-			}
-			return nextResolve(specifier, context);
-		},
-		load: (url, context, nextLoad) => {
-			const emitted = sources.get(url);
-			if (emitted) {
-				return { ...emitted, shortCircuit: true };
-			}
-			return nextLoad(url, context);
-		},
+		resolve: (specifier, context, nextResolve) =>
+			specifier === bundleUrl
+				? { url: bundleUrl, shortCircuit: true }
+				: nextResolve(specifier, context),
+		load: (url, context, nextLoad) =>
+			url === bundleUrl
+				? { source: bundleSource, format: 'module', shortCircuit: true }
+				: nextLoad(url, context),
 	});
 	let testCount = 0;
 	let failedCount = 0;
 	let skippedCount = 0;
 	let loadFailedCount = 0;
-	// Vor dem ersten import: Node wendet Source Maps nur auf Module an, die danach geladen werden.
+	let counters: Map<string, Float64Array> | undefined;
+	// Vor dem import: Node wendet Source Maps nur auf Module an, die danach geladen werden.
 	// Stacktraces aus Tests zeigen dann auf die .jul-Stelle.
 	process.setSourceMapsEnabled(true);
 	try {
-		for (const testFilePath of testFilePaths) {
-			// Registriert die Tests beim Import, ausgeführt werden sie erst danach gemeinsam. Ein
-			// Fehler beim Laden (etwa ein verletztes assume auf oberster Ebene) betrifft nur diese
-			// Datei, die übrigen laufen weiter.
-			try {
-				await import(pathToFileURL(resolve(changeExtension(testFilePath, Extension.js))).href);
+		// Registriert die Tests beim Laden, ausgeführt werden sie erst danach gemeinsam. Ein Fehler
+		// beim Laden (etwa ein verletztes assume auf oberster Ebene) trifft nur die Testdateien, die
+		// das gescheiterte Modul importieren, die übrigen laufen weiter (siehe TestBundleOptions).
+		// Wirft der import selbst, fehlt ein externes Paket: Dann lädt keine Testdatei.
+		const testBundle: TestBundleExports = await import(bundleUrl);
+		testBundle.$$loadFailures.forEach(([testFilePath, loadFailure]) => {
+			if (!loadFailure) {
+				return;
 			}
-			catch (error) {
-				loadFailedCount++;
-				const { failure, failureLocation: rawFailureLocation } = _getLoadFailure(error);
-				const failureLocation = toCwdRelativeLocation(rawFailureLocation);
-				renderer.log(formatLoadFailure(testFilePath, failure, failureLocation));
-				writeReport({
-					type: 'loadFailed',
-					file: resolve(testFilePath),
-					failure: failure,
-					failureLocation: toAbsoluteLocation(failureLocation),
-				});
-			}
-		}
-		({ testCount, failedCount, skippedCount } = _runTests(
+			loadFailedCount++;
+			const { failure, failureLocation: rawFailureLocation } = testBundle._getLoadFailure(loadFailure);
+			const failureLocation = toCwdRelativeLocation(rawFailureLocation);
+			renderer.log(formatLoadFailure(testFilePath, failure, failureLocation));
+			writeReport({
+				type: 'loadFailed',
+				file: resolve(testFilePath),
+				failure: failure,
+				failureLocation: toAbsoluteLocation(failureLocation),
+			});
+		});
+		({ testCount, failedCount, skippedCount } = testBundle._runTests(
 			rawResult => {
 				const result: TestResult = {
 					...rawResult,
@@ -503,6 +464,7 @@ export async function testProject(
 				writeReport(toReportResult(result));
 			},
 			names));
+		counters = testBundle._takeCoverageCounters();
 	}
 	finally {
 		hooks.deregister();
@@ -510,9 +472,8 @@ export async function testProject(
 	}
 	let coverageTotals: CoverageTotals | undefined;
 	if (coverage) {
-		const counters = _takeCoverageCounters();
-		const fileCoverages = [...coverageIdsByPath].map(([filePath, coverageIds]) =>
-			getFileCoverage(documents[filePath]!, new Set(coverageIds), counters.get(filePath)));
+		const fileCoverages = [...result.coverageIds].map(([filePath, coverageIds]) =>
+			getFileCoverage(documents[filePath]!, new Set(coverageIds), counters?.get(filePath)));
 		coverageTotals = getCoverageTotals(fileCoverages);
 		writeReport(toReportCoverage(coverageTotals, fileCoverages));
 	}
@@ -772,13 +733,17 @@ function getCompileErrors(
 			(document.checked?.errors ?? document.syntax.errors)
 				.filter(error => errorInfos[error.code].severity === 'error'
 					&& !ignoredCodes.includes(error.code))
-				.map(error => ({
-					file: resolve(document.filePath),
-					row: error.startRowIndex + 1,
-					column: error.startColumnIndex + 1,
-					message: `JUL${error.code}: ${error.message}`,
-				}))),
+				.map(error => toReportError(document.filePath, error))),
 	];
+}
+
+function toReportError(filePath: string, error: CompilerError): TestLocation & { message: string; } {
+	return {
+		file: resolve(filePath),
+		row: error.startRowIndex + 1,
+		column: error.startColumnIndex + 1,
+		message: `JUL${error.code}: ${error.message}`,
+	};
 }
 
 //#endregion test report

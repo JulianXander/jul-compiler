@@ -7,7 +7,7 @@ import { ErrorCode } from './compiler-errors.js';
  */
 const options: CompileOptions = { runtime: { js: 'function log(value) { return value; }', filePath: 'runtime.js' } };
 const testRuntime = {
-	js: 'const test = () => {};\nfunction _runTests() {}\nfunction _getLoadFailure() {}\nfunction _takeCoverageCounters() {}',
+	js: 'const test = () => {};\nfunction _runTests() {}\nfunction _catchLoadFailure() {}\nfunction _getLoadFailure() {}\nfunction _takeCoverageCounters() {}',
 	filePath: 'test-runtime.js',
 };
 

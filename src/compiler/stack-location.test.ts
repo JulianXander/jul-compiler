@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { SourceMapGenerator } from 'source-map';
+import { Mapping, SourceMapGenerator } from 'source-map';
 import { TestLocation } from '../runtime/test-runtime.js';
 import { reportAtCaller } from '../test-util.js';
 import { getSourceLocationFromStack, getSourceMapEntries, SourceMapEntry } from './stack-location.js';
@@ -14,9 +14,7 @@ function entry(generated: string, source: string, original: string): SourceMapEn
 	return {
 		generatedLine: generatedLine!,
 		generatedColumn: generatedColumn!,
-		source: source,
-		sourceLine: sourceLine!,
-		sourceColumn: sourceColumn!,
+		original: { source: source, line: sourceLine!, column: sourceColumn! },
 	};
 }
 
@@ -141,6 +139,16 @@ describe('getSourceMapEntries', () => {
 		expect(getSourceMapEntries(JSON.parse(generator.toString()))).to.deep.equal([
 			entry('0:4', 'a.jul', '4:6'),
 			entry('2:2', 'b.jul', '0:0'),
+		]);
+	});
+	// Das Bundle beginnt seinen eigenen Code so, damit er keine Stelle davor erbt.
+	it('Zuordnung ohne Quelle beendet die vorige', () => {
+		const generator = new SourceMapGenerator({ file: 'bundle.js' });
+		generator.addMapping({ source: 'a.jul', generated: { line: 1, column: 0 }, original: { line: 1, column: 0 } });
+		generator.addMapping({ generated: { line: 2, column: 0 } } as Mapping);
+		expect(getSourceMapEntries(JSON.parse(generator.toString()))).to.deep.equal([
+			entry('0:0', 'a.jul', '0:0'),
+			{ generatedLine: 1, generatedColumn: 0, original: undefined },
 		]);
 	});
 });

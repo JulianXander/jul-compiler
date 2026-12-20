@@ -204,7 +204,8 @@ Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen),
   jetzt ein Test („Emitter mit Fehlern im Code“ in `emitter.test.ts`, gültiges JS geprüft mit dem
   Parser von TypeScript).
 - **Ausnahmen:** Projektfehler halten Build und Testlauf weiter auf. Ohne Einstieg gibt es nichts zu
-  bauen, und bei gleichen Ausgabepfaden überschriebe eine Datei die andere. Der Playground zeigt
+  bauen. (Gleiche Ausgabepfade waren ebenfalls ein Projektfehler, bis der eigene Bundler die
+  Ausgabe je Datei abschaffte.) Der Playground zeigt
   `JUL5200` weiter in der Fehlerliste, weil Tests dort erst auf „Prüfen“ laufen.
 - **Messung:** `bench` und `bench-runtime` vor und nach dem Umbau ohne Änderung über das Rauschen
   hinaus, für fehlerfreien Code ist das erzeugte JS gleich.

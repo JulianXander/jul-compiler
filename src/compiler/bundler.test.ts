@@ -1,5 +1,6 @@
 import { expect } from 'chai';
-import { join, resolve } from 'path';
+import { SourceMap, SourceMapPayload } from 'module';
+import { dirname, join, resolve } from 'path';
 import { SourceMapConsumer, SourceMapGenerator } from 'source-map';
 import { ParsedDocuments } from '../checker/checker.js';
 import { ErrorCode } from '../compiler-errors.js';
@@ -13,12 +14,20 @@ const root = resolve('/bundler-test');
 function path(fileName: string): string {
 	return join(root, fileName);
 }
+const bundleFilePath = path('out/bundle.js');
 
 /**
  * Eine Runtime im Kleinen, wie runtime.bundle.js ohne export. Der Bundler schneidet sie zu wie die
  * echte.
  */
-const runtimeJs = 'function log(value) { return value; }\nfunction unused() {}';
+const runtimeJs = [
+	'function log(value) { return value; }',
+	'function unused() {}',
+	// Der Bruch eines assume wie in der echten Runtime: der erste seit dem letzten Abholen.
+	'let pendingViolation;',
+	'function _checkAssumeTest(value, test, file) { if (test(value)) return value; pendingViolation ??= file; throw new Error(\'assume\'); }',
+	'function _takeAssertionViolation() { const violation = pendingViolation; pendingViolation = undefined; return violation; }',
+].join('\n');
 const runtimeFilePath = path('compiler/runtime/runtime.js');
 
 /**
@@ -28,14 +37,15 @@ const testRuntimeJs = [
 	'const registered = [];',
 	'const test = (name) => { registered.push(name); };',
 	'function _runTests() { return registered; }',
-	'function _getLoadFailure(error) { return error.message; }',
+	'function _catchLoadFailure(error) { return { error: error, violation: _takeAssertionViolation() }; }',
+	'function _getLoadFailure(failure) { return failure.violation; }',
 	'function _takeCoverageCounters() { return new Map(); }',
 	'function _coverageCounters() { return []; }',
 	'function unusedTest() {}',
 ].join('\n');
 const testOptions: BundleOptions['test'] = {
 	runtime: { js: testRuntimeJs, filePath: path('compiler/runtime/test-runtime.js') },
-	isCovered: () => false,
+	coveredFilePaths: [],
 };
 
 /**
@@ -45,14 +55,14 @@ const testOptions: BundleOptions['test'] = {
 function bundleFiles(
 	files: { [fileName: string]: string | object; },
 	platform: Platform,
-	{ entry = 'main.jul', entries = [entry], ...options }: BundleTestOptions = {},
+	{ entry = 'main.jul', entries = [entry], alsoLoaded = [], ...options }: BundleTestOptions = {},
 ): BundleResult {
 	const host = createInMemoryHost(Object.fromEntries(Object.entries(files).map(([fileName, content]) => [
 		path(fileName),
 		typeof content === 'string' ? content : JSON.stringify(content),
 	])), { platforms: [platform] });
 	const documents: ParsedDocuments = {};
-	entries.forEach(entryFileName => {
+	[...entries, ...alsoLoaded].forEach(entryFileName => {
 		loadFile(path(entryFileName), documents, host);
 	});
 	if (hasBuildBlockingError(documents)) {
@@ -68,12 +78,15 @@ function bundleFiles(
 		checkAssertions: false,
 		runtime: { js: runtimeJs, filePath: runtimeFilePath },
 		shakeRuntime: true,
-		bundleFilePath: path('out/bundle.js'),
+		bundleFilePath: bundleFilePath,
 		...options,
 	});
 }
 
-type BundleTestOptions = { entry?: string; entries?: string[]; } & Partial<BundleOptions>;
+/**
+ * alsoLoaded: Dateien, die außer den Einstiegen geladen werden, wie die CLI für die Coverage.
+ */
+type BundleTestOptions = { entry?: string; entries?: string[]; alsoLoaded?: string[]; } & Partial<BundleOptions>;
 
 function bundleJs(files: { [fileName: string]: string | object; }, platform: Platform, options?: BundleTestOptions): string {
 	const result = bundleFiles(files, platform, options);
@@ -132,7 +145,26 @@ function originalPosition(result: BundleResult, searchText: string): { source: s
 	expect(lineIndex, searchText).to.be.at.least(0);
 	const consumer = new SourceMapConsumer(result.sourceMap);
 	const { source, line, column } = consumer.originalPositionFor({ line: lineIndex + 1, column: lines[lineIndex]!.indexOf(searchText) });
-	return { source, line, column };
+	// Wie Node: die Quelle gegen den Ordner des Bundles aufgelöst.
+	return { source: source && resolve(dirname(bundleFilePath), source), line, column };
+}
+
+/**
+ * Die Quelle, die Node für die Stelle von searchText im Bundle nennt. Node nimmt die nächste
+ * Zuordnung davor, auch aus einer früheren Zeile.
+ */
+function nodeOriginalSource(result: BundleResult, searchText: string): string | undefined {
+	if (result.type !== 'bundle') {
+		throw new Error('Bundle failed');
+	}
+	const lines = result.js.split('\n');
+	const lineIndex = lines.findIndex(line => line.includes(searchText));
+	expect(lineIndex, searchText).to.be.at.least(0);
+	// Dieselbe Map, nur nennen die Typen von source-map 0.6 version als Text.
+	const entry = new SourceMap(result.sourceMap as unknown as SourceMapPayload).findEntry(lineIndex, lines[lineIndex]!.indexOf(searchText));
+	return 'originalSource' in entry
+		? entry.originalSource
+		: undefined;
 }
 
 describe('Bundler', () => {
@@ -248,6 +280,15 @@ describe('Bundler', () => {
 			}, ['a.test.jul', 'b.test.jul']);
 			expect(loadFailures.map(([, failure]) => (failure?.error as Error | undefined)?.message)).to.deep.equal(['kaputt', 'kaputt']);
 		});
+		it('jeder Ladefehler behält seinen Bruch eines assume', async () => {
+			const js = bundleJs({
+				'a.test.jul': 'x = assume(§a§ Integer)',
+				'b.test.jul': 'x = assume(§b§ Integer)',
+			}, 'node', { entries: ['a.test.jul', 'b.test.jul'], test: testOptions, checkAssertions: true });
+			const module: TestBundleExports = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+			const violations = module.$$loadFailures.map(([, failure]) => (module._getLoadFailure as unknown as (failure: unknown) => string | undefined)(failure));
+			expect(violations).to.deep.equal([path('a.test.jul'), path('b.test.jul')]);
+		});
 		it('Test-Runtime zugeschnitten, die Exporte für den Lauf bleiben', () => {
 			const js = bundleJs({ 'a.test.jul': 'test(§a§ () => [])' }, 'node', { entry: 'a.test.jul', test: testOptions });
 			expect(js).not.to.include('unusedTest');
@@ -263,8 +304,16 @@ describe('Bundler', () => {
 			const result = bundleFiles({
 				'a.test.jul': '(f) = import(§./util.jul§)\ntest(§a§ () => f())',
 				'util.jul': 'f = () => 1',
-			}, 'node', { entry: 'a.test.jul', test: { ...testOptions, isCovered: filePath => filePath.endsWith('util.jul') } });
+			}, 'node', { entry: 'a.test.jul', test: { ...testOptions, coveredFilePaths: [path('util.jul')] } });
 			expect(result.type === 'bundle' && [...result.coverageIds.keys()]).to.deep.equal([path('util.jul')]);
+		});
+		it('Coverage: ein Modul, das kein Einstieg erreicht, hat Ids, steht aber nicht im Bundle', () => {
+			const result = bundleFiles({
+				'a.test.jul': 'test(§a§ () => [])',
+				'unused.jul': 'f = () => §nie§',
+			}, 'node', { entry: 'a.test.jul', alsoLoaded: ['unused.jul'], test: { ...testOptions, coveredFilePaths: [path('unused.jul')] } });
+			expect(result.type === 'bundle' && result.coverageIds.get(path('unused.jul'))).to.have.length(1);
+			expect(result.type === 'bundle' && result.js).not.to.include('nie');
 		});
 		it('Test-Runtime außerhalb des Testmodus ist ein Fehler', () => {
 			expect(() => bundleFiles({ 'a.test.jul': 'test(§a§ () => [])' }, 'node', { entry: 'a.test.jul' })).to.throw('Test runtime used outside of test mode');
@@ -491,6 +540,22 @@ describe('Bundler', () => {
 				'util.ts': 'const x: number = 1;\n\nexport const greeting: string = \'hi\';',
 			}, 'node');
 			expect(originalPosition(result, 'exports.greeting = \'hi\'')).to.deep.include({ source: path('util.ts'), line: 3 });
+		});
+		it('Quellen relativ zum Ordner des Bundles', () => {
+			const result = bundleFiles({
+				'main.jul': '(x) = import(§./src/util.ts§)\na = x',
+				'src/util.ts': 'export const x: number = 1;',
+			}, 'node');
+			expect(result.type === 'bundle' && result.sourceMap.sources).to.deep.equal(['../src/util.ts', '../main.jul']);
+		});
+		it('Code des Bundlers erbt keine Quelle', () => {
+			const generator = new SourceMapGenerator({ file: 'runtime.js' });
+			generator.addMapping({ source: '../../src/runtime/runtime.ts', generated: { line: 2, column: 0 }, original: { line: 10, column: 0 } });
+			const result = bundleFiles({
+				'main.jul': '(x) = import(§./util.ts§)\na = x',
+				'util.ts': 'export const x: number = 1;',
+			}, 'node', { runtime: { js: runtimeJs, filePath: runtimeFilePath, sourceMap: JSON.parse(generator.toString()) } });
+			expect(nodeOriginalSource(result, 'throw error;')).to.equal(undefined);
 		});
 		it('Quelltexte stehen in der Map', () => {
 			const result = bundleFiles({ 'main.jul': 'a = 1' }, 'node');

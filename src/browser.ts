@@ -113,7 +113,7 @@ export async function compile(files: SourceFiles, options: CompileOptions): Prom
 		checkAssertions: options.checkAssertions ?? false,
 		runtime: options.runtime,
 		shakeRuntime: false,
-		...testRuntime && { test: { runtime: testRuntime, isCovered: () => false } },
+		...testRuntime && { test: { runtime: testRuntime, coveredFilePaths: [] } },
 		bundleFilePath: 'bundle.js',
 	});
 	if (result.type === 'errors') {

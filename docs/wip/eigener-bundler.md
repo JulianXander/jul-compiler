@@ -190,7 +190,11 @@ Der Testmodus des Bundlers:
   einzeln geladenen ES-Modulen: Jeder Block steht in `try`, ein Modul, dessen Abhängigkeit
   gescheitert ist, läuft nicht und übernimmt ihren Fehler. Ein gescheitertes fremdes Modul wirft bei
   jedem weiteren `$$require` denselben Fehler.
-- Coverage: Die Module, die gezählt werden, emittiert der Bundler mit Zählern.
+- Coverage: Die Module, die gezählt werden, emittiert der Bundler mit Zählern. Eines, das kein
+  Einstieg erreicht, emittiert er nur für seine Ids, ins Bundle kommt es nicht.
+- Ein Fehler beim Laden nimmt den Bruch eines `assume` oder `assert` sofort mit
+  (`_catchLoadFailure`): Ausgewertet wird erst, wenn alle Module gelaufen sind, bis dahin hätte ein
+  späterer Bruch ihn verdrängt.
 
 Die CLI lädt das Bundle über einen Hook unter einem Pfad im Projektordner, ohne es zu schreiben,
 damit Node die externen Pakete wie beim Build über `node_modules` findet. Der Playground lädt es als
@@ -249,7 +253,7 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 7. **Testmodus und Playground** (umgesetzt): Testmodus im Bundler (siehe „Testlauf“), mehrere Einstiege.
    Der Playground bündelt für `browser`, `link-modules.js` und `es-module-lexer` fallen weg,
    `getSourceLocationFromStack` wertet die Map des Bundles aus statt der `mappings` je Datei.
-8. **`jul test`:** bündelt die Testdateien im Testmodus für `node` und lädt das Bundle über einen
+8. **`jul test`** (umgesetzt): bündelt die Testdateien im Testmodus für `node` und lädt das Bundle über einen
    Hook. Der Ausgabekonflikt (`util.jul` neben `util.ts`) fällt weg.
 9. **Ausgabe je Datei entfernen:** Der Emitter kennt nur noch den Bundle-Modus, `emitToJs` verliert
    die Ausgabe für `.ts`/`.js` und die Importe der Runtime. Die Tests des Emitters prüfen die
@@ -329,3 +333,16 @@ Testlauf über sie, sonst das Programm aus allen übrigen Dateien. `link-modules
 in `.jul`. `check-browser` führt die beiden Bundles des Compilers aus, den Testlauf über
 `vm.SourceTextModule`. Nebenbei behoben: Eine Datei, die mit einem Destructuring endet, galt als
 Wertdatei, der Emitter erzeugte dafür ungültiges JS.
+
+Schritt 8 umgesetzt: `testProject` bündelt die Testdateien für `node` (Runtime zugeschnitten wie im
+Build) und lädt das Bundle über einen Hook unter `jul-test.bundle.js` im Projektordner. Ergebnisse,
+Ladefehler und Coverage kommen aus den Exporten des Bundles, die gezählten Dateien gibt die CLI als
+`coveredFilePaths`. `findOutputPathConflicts` ist weg. yugioh: 697 Tests in 4,5 s wie vorher,
+Ergebnisse und Coverage (52 %, alle 39 Dateien) gleich, nur die Reihenfolge der Dateien im Report
+ist jetzt die der Dateisuche. Nebenbei behoben: Ein Fehler beim Laden verlor seinen Bruch eines
+`assume`, wenn danach ein weiterer Einstieg scheiterte (aus Schritt 7). Die Map des Bundles nannte
+ihre Quellen relativ zum Arbeitsverzeichnis statt zum Ordner des Bundles, ein Stacktrace aus
+`out/bundle.js` zeigte auf `out/src/…` (aus Schritt 6). Code des Bundlers ohne Quelle (etwa das
+erneute Werfen in `$$require`) erbte die letzte Zuordnung davor, Node zeigte ihn als letzte Zeile von
+`runtime.ts`; er beginnt jetzt mit einer Zuordnung ohne Quelle, die `getSourceMapEntries` als Grenze
+liest (aus Schritt 5).

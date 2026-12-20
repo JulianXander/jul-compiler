@@ -3,14 +3,17 @@ import type { TestLocation } from '../runtime/test-runtime.js';
 import { Extension } from '../util.js';
 
 /**
- * Eine Zuordnung der Map eines Bundles, alles 0-basiert.
+ * Eine Zuordnung der Map eines Bundles, alles 0-basiert. Ohne original beendet sie die vorige
+ * Zuordnung: Code des Bundlers, der keine Quelle hat.
  */
 export interface SourceMapEntry {
 	generatedLine: number;
 	generatedColumn: number;
-	source: string;
-	sourceLine: number;
-	sourceColumn: number;
+	original: {
+		source: string;
+		line: number;
+		column: number;
+	} | undefined;
 }
 
 /**
@@ -20,16 +23,13 @@ export interface SourceMapEntry {
 export function getSourceMapEntries(sourceMap: RawSourceMap): SourceMapEntry[] {
 	const entries: SourceMapEntry[] = [];
 	new SourceMapConsumer(sourceMap).eachMapping(mapping => {
-		// Ein Segment ohne Quelle beendet die vorige Zuordnung.
-		if (mapping.source === null) {
-			return;
-		}
 		entries.push({
 			generatedLine: mapping.generatedLine - 1,
 			generatedColumn: mapping.generatedColumn,
-			source: mapping.source,
-			sourceLine: mapping.originalLine - 1,
-			sourceColumn: mapping.originalColumn,
+			// Ein Segment ohne Quelle meldet source-map 0.6 mit originalLine null (und source '.').
+			original: mapping.originalLine === null
+				? undefined
+				: { source: mapping.source, line: mapping.originalLine - 1, column: mapping.originalColumn },
 		});
 	});
 	return entries;
@@ -38,8 +38,9 @@ export function getSourceMapEntries(sourceMap: RawSourceMap): SourceMapEntry[] {
 /**
  * Die erste Stelle im Stack, die in eine .jul-Datei zeigt, umgerechnet auf den Quelltext.
  * Browser wenden Source Maps nicht auf error.stack an, dort stehen die URLs der geladenen Bundles
- * mit Zeile und Spalte im erzeugten JS. Frames, deren Zuordnung in die Runtime oder in fremden
- * Code zeigt, Frames in unbekannten URLs und Stellen vor der ersten Zuordnung werden übergangen.
+ * mit Zeile und Spalte im erzeugten JS. Frames, deren Zuordnung in die Runtime, in fremden Code
+ * oder in Code des Bundlers zeigt, Frames in unbekannten URLs und Stellen vor der ersten Zuordnung
+ * werden übergangen.
  * Versteht die Formate von V8 (`at f (url:3:5)`) und Firefox/Safari (`f@url:3:5`).
  *
  * @param getEntries URL eines Bundles → die Zuordnungen seiner Map (getSourceMapEntries)
@@ -59,12 +60,12 @@ export function getSourceLocationFromStack(
 			continue;
 		}
 		// Im Stack 1-basiert, in den Zuordnungen 0-basiert.
-		const entry = findEntry(entries, Number(row) - 1, Number(column) - 1);
-		if (entry?.source.endsWith(Extension.jul)) {
+		const original = findEntry(entries, Number(row) - 1, Number(column) - 1)?.original;
+		if (original?.source.endsWith(Extension.jul)) {
 			return {
-				file: entry.source,
-				row: entry.sourceLine + 1,
-				column: entry.sourceColumn + 1,
+				file: original.source,
+				row: original.line + 1,
+				column: original.column + 1,
 			};
 		}
 	}

@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { _assertCall, _assertFailed, _checkAssumeTest, _takeAssertCall, deepEqual, equal } from './runtime.js';
-import { _getLoadFailure, _runTests, test, TestLocation, TestResult } from './test-runtime.js';
+import { _catchLoadFailure, _getLoadFailure, _runTests, test, TestLocation, TestResult } from './test-runtime.js';
 import { reportAtCaller } from '../test-util.js';
 
 /**
@@ -313,16 +313,16 @@ describe('_getLoadFailure', () => {
 		catch (thrown) {
 			error = thrown;
 		}
-		expect(_getLoadFailure(error)).to.deep.equal({
+		expect(_getLoadFailure(_catchLoadFailure(error))).to.deep.equal({
 			failure: 'assume violated: [] is not GameCard',
 			failureLocation: { file: 'b.jul', row: 7, column: 2 },
 		});
 	});
 	it('meldet eine andere Exception wie ein Test', () => {
-		expect(_getLoadFailure(new Error('kaputt'))).to.deep.equal({ failure: 'threw kaputt' });
+		expect(_getLoadFailure(_catchLoadFailure(new Error('kaputt')))).to.deep.equal({ failure: 'threw kaputt' });
 	});
 	it('nimmt die Stelle einer Exception vom übergebenen Locator', () => {
-		expect(_getLoadFailure(new Error('kaputt'), () => ({ file: 'b.jul', row: 2, column: 5 }))).to.deep.equal({
+		expect(_getLoadFailure(_catchLoadFailure(new Error('kaputt')), () => ({ file: 'b.jul', row: 2, column: 5 }))).to.deep.equal({
 			failure: 'threw kaputt',
 			failureLocation: { file: 'b.jul', row: 2, column: 5 },
 		});

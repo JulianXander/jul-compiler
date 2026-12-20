@@ -181,14 +181,30 @@ function getViolationLocation(violation: AssertionViolation): TestLocation {
 }
 
 /**
+ * Ein Modul, das beim Laden scheiterte: die Exception und der Bruch eines assume oder assert, der
+ * sie auslöste.
+ */
+export interface LoadFailure {
+	error: unknown;
+	violation: AssertionViolation | undefined;
+}
+
+/**
+ * Im catch um ein Modul des Bundles: Holt den Bruch sofort ab. Später gehörte er nicht mehr sicher
+ * zu diesem Fehler, weil danach weitere Module laufen und scheitern können.
+ */
+export function _catchLoadFailure(error: unknown): LoadFailure {
+	return { error: error, violation: _takeAssertionViolation() };
+}
+
+/**
  * Was beim Laden einer Testdatei schiefging, im Format eines fehlgeschlagenen Tests: ein verletztes
  * assume oder assert auf oberster Ebene eines geladenen Moduls oder eine andere Exception.
  */
 export function _getLoadFailure(
-	error: unknown,
+	{ error, violation }: LoadFailure,
 	getErrorLocation: ErrorLocator = getJulStackLocation,
 ): { failure: string; failureLocation?: TestLocation; } {
-	const violation = _takeAssertionViolation();
 	if (violation) {
 		return { failure: getAssertionViolationText(violation), failureLocation: getViolationLocation(violation) };
 	}

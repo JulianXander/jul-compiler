@@ -1,11 +1,11 @@
 import type typescript from 'typescript';
-import { RawSourceMap, SourceMapConsumer, SourceMapGenerator } from 'source-map';
+import { Mapping, RawSourceMap, SourceMapConsumer, SourceMapGenerator } from 'source-map';
 import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, ErrorCode } from '../compiler-errors.js';
 import { getForeignImports, getPositionFromTsNode } from '../parser/typescript-parser.js';
-import { basename, dirname, extname, join } from '../path-util.js';
+import { basename, dirname, extname, join, relative } from '../path-util.js';
 import { shakeRuntime } from '../runtime/runtime-shaking.js';
-import type { _getLoadFailure, _runTests, _takeCoverageCounters } from '../runtime/test-runtime.js';
+import type { _getLoadFailure, _runTests, _takeCoverageCounters, LoadFailure } from '../runtime/test-runtime.js';
 import { getTypeScript } from '../typescript-module.js';
 import { emitToJs, isForeignModule } from './emit-file.js';
 import { SourceMapping } from './emitter.js';
@@ -89,9 +89,11 @@ export interface BundleOptions {
 export interface TestBundleOptions {
 	runtime: RuntimeSource;
 	/**
-	 * Welche Module mit Zählern für die Coverage emittiert werden.
+	 * Die JUL-Module, die mit Zählern für die Coverage emittiert werden. Eines, das kein Einstieg
+	 * erreicht, emittiert der Bundler nur für seine Ids und lässt es aus dem Bundle: Es läuft nie,
+	 * seine Literale zählen mit 0.
 	 */
-	isCovered: (filePath: string) => boolean;
+	coveredFilePaths: string[];
 }
 
 /**
@@ -105,10 +107,14 @@ export interface TestBundleExports {
 	/**
 	 * Je Einstieg der Fehler beim Laden, undefined, wenn er geladen wurde.
 	 */
-	$$loadFailures: [filePath: string, failure: { error: unknown; } | undefined][];
+	$$loadFailures: [filePath: string, failure: LoadFailure | undefined][];
 }
 
 const testBundleExportNames = ['_runTests', '_getLoadFailure', '_takeCoverageCounters'];
+/**
+ * Was das Bundle im Testmodus außer den Exporten aus der Test-Runtime selbst aufruft.
+ */
+const testBundleRuntimeNames = [...testBundleExportNames, '_catchLoadFailure'];
 
 export type BundleResult =
 	| {
@@ -116,7 +122,8 @@ export type BundleResult =
 		js: string;
 		sourceMap: RawSourceMap;
 		/**
-		 * Im Testmodus je Modul mit Zählern die Ids der gezählten Literale (siehe EmitOptions.coverage).
+		 * Im Testmodus je Modul aus coveredFilePaths, in deren Reihenfolge, die Ids der gezählten
+		 * Literale (siehe EmitOptions.coverage).
 		 */
 		coverageIds: Map<string, number[]>;
 	}
@@ -234,8 +241,9 @@ export function bundle(options: BundleOptions): BundleResult {
 
 	//#region JUL-Module emittieren
 	const usedRuntimeNames = new Set<string>();
-	const usedTestRuntimeNames = new Set<string>(test ? testBundleExportNames : []);
-	const coverageIds = new Map<string, number[]>();
+	const usedTestRuntimeNames = new Set<string>(test ? testBundleRuntimeNames : []);
+	const coveredFilePaths = new Set(test?.coveredFilePaths);
+	const coverageIdsByPath = new Map<string, number[]>();
 	const julModules = new Map<string, { js: string; mappings?: SourceMapping[]; sourceCode: string; }>();
 	modules.forEach(module => {
 		if (module.type !== 'jul') {
@@ -243,7 +251,7 @@ export function bundle(options: BundleOptions): BundleResult {
 		}
 		const document = documents[module.filePath]!;
 		const sourceCode = readCode(host, module.filePath);
-		const isCovered = test?.isCovered(module.filePath) ?? false;
+		const isCovered = coveredFilePaths.has(module.filePath);
 		const emitted = emitToJs(document, sourceCode, '', '', '', documents, {
 			checkAssertions: options.checkAssertions,
 			coverage: isCovered,
@@ -258,10 +266,27 @@ export function bundle(options: BundleOptions): BundleResult {
 		}
 		emitted.testRuntimeNames.forEach(name => usedTestRuntimeNames.add(name));
 		if (isCovered) {
-			coverageIds.set(module.filePath, emitted.coverageIds);
+			coverageIdsByPath.set(module.filePath, emitted.coverageIds);
 		}
 		julModules.set(module.filePath, { js: emitted.compiled, mappings: emitted.mappings, sourceCode: sourceCode });
 	});
+	// Bindungen hinter allen Modulen des Bundles, damit sie keiner gleicht. Das JS wird verworfen.
+	let unbundledCount = 0;
+	coveredFilePaths.forEach(filePath => {
+		if (moduleIds.has(filePath)) {
+			return;
+		}
+		const emitted = emitToJs(documents[filePath]!, readCode(host, filePath), '', '', '', documents, {
+			checkAssertions: options.checkAssertions,
+			coverage: true,
+			bundle: {
+				moduleJs: `$$m${modules.length + unbundledCount++}`,
+				getModuleJs: getModuleJs,
+			},
+		});
+		coverageIdsByPath.set(filePath, emitted.coverageIds);
+	});
+	const coverageIds = new Map([...coveredFilePaths].map(filePath => [filePath, coverageIdsByPath.get(filePath)!]));
 	//#endregion JUL-Module emittieren
 
 	//#region zusammensetzen
@@ -308,7 +333,7 @@ export function bundle(options: BundleOptions): BundleResult {
 				return;
 			}
 			output.append(test
-				? `try {\n\t$$require(${id});\n} catch (error) {\n\t$$failures[${id}] = { error: error };\n}`
+				? `try {\n\t$$require(${id});\n} catch (error) {\n\t$$failures[${id}] = _catchLoadFailure(error);\n}`
 				: `$$require(${id});`);
 			return;
 		}
@@ -329,7 +354,7 @@ export function bundle(options: BundleOptions): BundleResult {
 		}
 		output.append(`if (!$$failures[${id}]) try {`);
 		output.appendWithMappings(js, mappings ?? [], module.filePath, sourceCode);
-		output.append(`} catch (error) {\n\t$$failures[${id}] = { error: error };\n}`);
+		output.append(`} catch (error) {\n\t$$failures[${id}] = _catchLoadFailure(error);\n}`);
 	});
 	if (test) {
 		const failuresJs = entryFilePaths.map(filePath => `[${JSON.stringify(filePath)}, $$failures[${moduleIds.get(filePath)!}]]`);
@@ -596,6 +621,9 @@ function createOutput(bundleFilePath: string) {
 	const parts: string[] = [];
 	let lineCount = 0;
 	const generator = new SourceMapGenerator({ file: basename(bundleFilePath) });
+	// Wie jede Map: Quellen relativ zu ihrem Ordner, mit /. Node und der Browser lösen sie dagegen auf.
+	const bundleFolderPath = dirname(bundleFilePath);
+	const toSource = (filePath: string): string => relative(bundleFolderPath, filePath).replaceAll('\\', '/');
 	const append = (text: string): number => {
 		const startLine = lineCount;
 		parts.push(text);
@@ -603,7 +631,15 @@ function createOutput(bundleFilePath: string) {
 		return startLine;
 	};
 	return {
-		append: append,
+		/**
+		 * Code des Bundlers ohne Quelle. Er beginnt mit einer Zuordnung ohne Quelle, sonst erbte er
+		 * die letzte Zuordnung davor: Node und getSourceLocationFromStack nehmen die nächste davor,
+		 * auch aus einer früheren Zeile.
+		 */
+		append: (text: string): void => {
+			// Eine Zuordnung nur mit generated erlaubt source-map, die Typen von 0.6 verlangen source.
+			generator.addMapping({ generated: { line: append(text) + 1, column: 0 } } as Mapping);
+		},
 		/**
 		 * Die Zuordnungen des Emitters, 0-basiert.
 		 */
@@ -612,10 +648,11 @@ function createOutput(bundleFilePath: string) {
 			if (!mappings.length) {
 				return;
 			}
-			generator.setSourceContent(sourceFilePath, sourceCode);
+			const source = toSource(sourceFilePath);
+			generator.setSourceContent(source, sourceCode);
 			mappings.forEach(mapping => {
 				generator.addMapping({
-					source: sourceFilePath,
+					source: source,
 					generated: { line: startLine + mapping.generatedLine + 1, column: mapping.generatedColumn },
 					original: { line: mapping.sourceLine + 1, column: mapping.sourceColumn },
 				});
@@ -632,12 +669,11 @@ function createOutput(bundleFilePath: string) {
 			}
 			const consumer = new SourceMapConsumer(sourceMap);
 			// Eine Map von transpileModule nennt nur den Dateinamen, die Quelle ist filePath selbst.
-			const getSource = (source: string): string =>
-				sourceCode !== undefined
-					? filePath
-					: join(dirname(filePath), source);
+			const getSource = (source: string): string => toSource(sourceCode !== undefined
+				? filePath
+				: join(dirname(filePath), source));
 			if (sourceCode !== undefined) {
-				generator.setSourceContent(filePath, sourceCode);
+				generator.setSourceContent(toSource(filePath), sourceCode);
 			}
 			consumer.eachMapping(mapping => {
 				if (!mapping.source) {
