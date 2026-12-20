@@ -1,3 +1,5 @@
+> **Archiviert.** Weiterentwickelt wird im Monorepo [JulianXander/jul](https://github.com/JulianXander/jul/tree/master/jul-compiler), Ordner `jul-compiler`. Die History dieses Repos ist dort vollständig enthalten.
+
 ## Setup
 Node installieren: https://nodejs.org  
 `npm i npm -g`  
