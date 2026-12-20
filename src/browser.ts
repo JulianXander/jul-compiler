@@ -121,7 +121,7 @@ export async function compile(files: SourceFiles, options: CompileOptions): Prom
 }
 
 function loadAll(files: SourceFiles, options: CheckOptions): ParsedDocuments {
-	const host = createInMemoryHost(files, { referenceIndex: options.referenceIndex });
+	const host = createInMemoryHost(files, { referenceIndex: options.referenceIndex, platforms: ['browser'] });
 	const documents: ParsedDocuments = {};
 	Object.keys(files).forEach(filePath => {
 		if (!documents[filePath]) {

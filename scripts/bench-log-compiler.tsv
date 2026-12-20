@@ -731,3 +731,6 @@
 2026-12-20 11:07:01	c21a9eb+	-	ADV-DEV-56627	yugioh	parse+check	5	23537.83	24005.99	24005.99	nach Zyklenerkennung im Loader
 2026-12-20 11:07:01	c21a9eb+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1221.11	1262.05	1262.05	nach Zyklenerkennung im Loader
 2026-12-20 11:07:01	c21a9eb+	-	ADV-DEV-56627	yugioh	parse	5	131.01	155.58	155.58	nach Zyklenerkennung im Loader
+2026-12-20 13:52:34	d8a1695+	-	ADV-DEV-56627	yugioh	parse+check	5	23966.96	24471.32	24471.32	Importe in fremdem Code auflösen (Schritt 3 Bundler)
+2026-12-20 13:52:34	d8a1695+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1354.69	1469.15	1469.15	Importe in fremdem Code auflösen (Schritt 3 Bundler)
+2026-12-20 13:52:34	d8a1695+	-	ADV-DEV-56627	yugioh	parse	5	114.86	118.36	118.36	Importe in fremdem Code auflösen (Schritt 3 Bundler)

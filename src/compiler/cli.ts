@@ -184,7 +184,7 @@ try {
 		}
 		case 'test': {
 			const { rootFolder, targets, config } = loadConfig(optionValues['--config']?.[0]);
-			await testProject(rootFolder, targets.map(target => target.outputFolderPath), {
+			await testProject(rootFolder, targets, {
 				warnUnknown: config.warnUnknown ?? defaultWarnUnknown,
 				files: optionValues['--file'],
 				names: optionValues['--name'],

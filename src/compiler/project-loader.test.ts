@@ -4,7 +4,8 @@ import { expect } from 'chai';
 import { join, resolve } from 'path';
 import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, ErrorCode } from '../compiler-errors.js';
-import { createInMemoryHost, loadFile, ProjectHost, recheckFile } from './project-loader.js';
+import { createInMemoryHost, hasBuildBlockingError, loadFile, ProjectHost, recheckFile } from './project-loader.js';
+import { Platform } from './module-resolver.js';
 import { ParsedFile } from '../syntax-tree.js';
 import { reportAtCaller } from '../test-util.js';
 
@@ -28,6 +29,7 @@ function createCountingHost(files: { [fileName: string]: string; }): { host: Pro
 				return inMemoryHost.readSource(filePath);
 			},
 			fileExists: inMemoryHost.fileExists,
+			platforms: inMemoryHost.platforms,
 		},
 		readCounts: readCounts,
 	};
@@ -271,6 +273,145 @@ describe('project-loader', () => {
 		expect([...readCounts.values()]).to.deep.equal([1, 1, 1, 1]);
 		Object.values(documents).forEach(document => {
 			expect(document.checked, document.filePath).to.not.equal(undefined);
+		});
+	});
+
+	// Importe in .ts/.js löst der Loader für jede Plattform der Ziele auf, damit der Editor einen
+	// Import, der sich nicht bündeln lässt, sofort zeigt.
+	describe('Importe in fremdem Code', () => {
+		/**
+		 * Lädt main.jul, das dom.ts importiert. Dateien mit Objekt als Inhalt werden JSON.
+		 */
+		function loadWithDom(files: { [fileName: string]: string | object; }, platforms: Platform[]): ParsedDocuments {
+			const host = createInMemoryHost(Object.fromEntries(
+				Object.entries({ 'main.jul': '(a) = import(§./dom.ts§)\nb = a', ...files }).map(([fileName, content]) => [
+					path(fileName),
+					typeof content === 'string' ? content : JSON.stringify(content),
+				])), { platforms: platforms });
+			const documents: ParsedDocuments = {};
+			loadFile(path('main.jul'), documents, host);
+			return documents;
+		}
+
+		const expectDomErrors = reportAtCaller((
+			files: { [fileName: string]: string | object; },
+			platforms: Platform[],
+			errors: { code: ErrorCode; message: string; startColumnIndex: number; }[],
+		) => {
+			const documents = loadWithDom(files, platforms);
+			expect(documents[path('dom.ts')]?.checked?.errors.map(error => ({
+				code: error.code,
+				message: error.message,
+				startColumnIndex: error.startColumnIndex,
+			}))).to.deep.equal(errors);
+		});
+
+		it('ohne Ziele wird nichts aufgelöst', () => {
+			expectDomErrors({ 'dom.ts': 'import \'./missing.js\';\nexport const a = 1;' }, [], []);
+		});
+		it('nicht auflösbar', () => {
+			expectDomErrors({ 'dom.ts': 'import \'./missing.js\';\nexport const a = 1;' }, ['node'], [
+				{ code: ErrorCode.moduleNotFound, message: 'Module not found: ./missing.js', startColumnIndex: 7 },
+			]);
+		});
+		it('für keine Plattform auflösbar wird einmal gemeldet', () => {
+			expectDomErrors({ 'dom.ts': 'import \'./missing.js\';\nexport const a = 1;' }, ['node', 'browser'], [
+				{ code: ErrorCode.moduleNotFound, message: 'Module not found: ./missing.js', startColumnIndex: 7 },
+			]);
+		});
+		it('nur für eine Plattform nicht auflösbar', () => {
+			expectDomErrors({
+				'dom.ts': 'import \'a\';\nexport const a = 1;',
+				'node_modules/a/package.json': { exports: { node: './node.js' } },
+				'node_modules/a/node.js': '',
+			}, ['node', 'browser'], [
+				{ code: ErrorCode.moduleNotFound, message: 'Module not found for platform browser: a', startColumnIndex: 7 },
+			]);
+		});
+		it('lokale Datei wird geladen', () => {
+			const documents = loadWithDom({
+				'dom.ts': 'import { count } from \'./util.js\';\nexport const a = count();',
+				'util.ts': 'export function count(): number { return 1; }',
+			}, ['node']);
+			expect(documents[path('dom.ts')]?.dependencies?.map(dependency => dependency.fullPath)).to.deep.equal([path('util.ts')]);
+			expect(documents[path('util.ts')]?.checked?.errors).to.deep.equal([]);
+			expect(documents[path('dom.ts')]?.checked?.errors).to.deep.equal([]);
+		});
+		it('dieselbe Datei für zwei Plattformen ist eine Abhängigkeit', () => {
+			const documents = loadWithDom({
+				'dom.ts': 'import \'./util.js\';\nexport const a = 1;',
+				'util.ts': '',
+			}, ['node', 'browser']);
+			expect(documents[path('dom.ts')]?.dependencies?.map(dependency => dependency.fullPath)).to.deep.equal([path('util.ts')]);
+		});
+		it('je Plattform eine andere Datei', () => {
+			const documents = loadWithDom({
+				'dom.ts': 'import \'./storage.js\';\nexport const a = 1;',
+				'storage.ts': '',
+				'storage-browser.ts': '',
+				'package.json': { browser: { './storage.ts': './storage-browser.ts' } },
+			}, ['node', 'browser']);
+			expect(documents[path('dom.ts')]?.dependencies?.map(dependency => dependency.fullPath)).to.deep.equal([path('storage.ts'), path('storage-browser.ts')]);
+		});
+		it('npm-Paket wird aufgelöst, aber nicht geladen', () => {
+			const documents = loadWithDom({
+				'dom.ts': 'import \'a\';\nexport const a = 1;',
+				'node_modules/a/package.json': {},
+				'node_modules/a/index.js': 'export const x = 1;',
+			}, ['node', 'browser']);
+			expect(documents[path('dom.ts')]?.checked?.errors).to.deep.equal([]);
+			expect(documents[path('dom.ts')]?.dependencies).to.deep.equal([]);
+			expect(documents[path('node_modules/a/index.js')]).to.equal(undefined);
+		});
+		it('Modul von Node bei node', () => {
+			expectDomErrors({ 'dom.ts': 'import \'node:fs\';\nexport const a = 1;' }, ['node'], []);
+		});
+		it('Modul von Node bei browser', () => {
+			expectDomErrors({ 'dom.ts': 'import \'fs\';\nexport const a = 1;' }, ['node', 'browser'], [
+				{ code: ErrorCode.nodeModuleInBrowser, message: 'Node module fs is not available for platform browser', startColumnIndex: 7 },
+			]);
+		});
+		it('Modul von Node auf false im Feld browser', () => {
+			expectDomErrors({
+				'dom.ts': 'import \'fs\';\nexport const a = 1;',
+				'package.json': { browser: { fs: false } },
+			}, ['browser'], []);
+		});
+		it('.jul aus fremdem Code', () => {
+			expectDomErrors({
+				'dom.ts': 'import \'./other.jul\';\nexport const a = 1;',
+				'other.jul': 'x = 1',
+			}, ['node'], [
+				{ code: ErrorCode.julImportFromForeignCode, message: 'A .ts or .js file cannot import a .jul file: ./other.jul', startColumnIndex: 7 },
+			]);
+		});
+		it('lokale Datei mit unbekannter Endung', () => {
+			expectDomErrors({
+				'dom.ts': 'import \'./helper.mjs\';\nexport const a = 1;',
+				'helper.mjs': '',
+			}, ['node'], [
+				{ code: ErrorCode.invalidImportExtension, message: 'Unexpected extension for import: .mjs', startColumnIndex: 7 },
+			]);
+		});
+		it('kaputte package.json', () => {
+			expectDomErrors({
+				'dom.ts': 'import \'a\';\nexport const a = 1;',
+				'node_modules/a/package.json': '{',
+			}, ['node'], [
+				{ code: ErrorCode.invalidPackageJson, message: `Invalid package.json: ${path('node_modules/a/package.json')}`, startColumnIndex: 7 },
+			]);
+		});
+		it('Zyklus nur unter fremden Modulen ist kein Fehler', () => {
+			const documents = loadWithDom({
+				'dom.ts': 'import \'./util.js\';\nexport const a = 1;',
+				'util.ts': 'import \'./dom.js\';',
+			}, ['node']);
+			expect(documents[path('dom.ts')]?.checked?.errors).to.deep.equal([]);
+			expect(documents[path('util.ts')]?.checked?.errors).to.deep.equal([]);
+		});
+		it('ein nicht auflösbarer Import hält den Build auf', () => {
+			const documents = loadWithDom({ 'dom.ts': 'import \'./missing.js\';\nexport const a = 1;' }, ['node']);
+			expect(hasBuildBlockingError(documents)).to.equal(true);
 		});
 	});
 

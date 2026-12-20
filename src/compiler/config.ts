@@ -118,19 +118,36 @@ export function findConfigFilePath(startFolder: string): string | undefined {
 }
 
 /**
- * Ob für die Datei unknown als Warnung gemeldet wird: nach der nächsten jul-config.yaml, ohne
- * Config oder bei einer ungültigen gilt der Standard. Der Language Server fragt je Checklauf und
- * Datei, die Config wird deshalb jedes Mal neu gelesen, damit eine Änderung sofort gilt.
+ * Die nächste jul-config.yaml über der Datei, undefined ohne Config oder bei einer ungültigen. Der
+ * Language Server fragt je Checklauf und Datei, die Config wird deshalb jedes Mal neu gelesen,
+ * damit eine Änderung sofort gilt.
  */
-export function readWarnUnknown(filePath: string): boolean {
+function readConfigOfFile(filePath: string): JulCompilerConfiguration | undefined {
 	const configFilePath = findConfigFilePath(dirname(filePath));
 	if (!configFilePath) {
-		return defaultWarnUnknown;
+		return undefined;
 	}
 	try {
-		return parseConfig(readTextFile(configFilePath)).warnUnknown ?? defaultWarnUnknown;
+		return parseConfig(readTextFile(configFilePath));
 	}
 	catch {
-		return defaultWarnUnknown;
+		return undefined;
 	}
+}
+
+/**
+ * Ob für die Datei unknown als Warnung gemeldet wird: nach der nächsten jul-config.yaml, ohne
+ * Config oder bei einer ungültigen gilt der Standard.
+ */
+export function readWarnUnknown(filePath: string): boolean {
+	return readConfigOfFile(filePath)?.warnUnknown ?? defaultWarnUnknown;
+}
+
+/**
+ * Die Plattformen der Ziele der nächsten jul-config.yaml, je einmal. Ohne Config oder bei einer
+ * ungültigen keine: Ohne Ziel wird nichts gebaut, also auch nichts aufgelöst.
+ */
+export function readPlatforms(filePath: string): Platform[] {
+	const targets = readConfigOfFile(filePath)?.targets ?? [];
+	return [...new Set(targets.map(target => target.platform))];
 }

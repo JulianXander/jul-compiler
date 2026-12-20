@@ -282,6 +282,26 @@ export enum ErrorCode {
 	 * Reihenfolge der Module eindeutig, und kein Modul liest einen Wert, bevor er initialisiert ist.
 	 */
 	importCycle = 3180,
+	/**
+	 * Ein Import in einer .ts/.js-Datei lässt sich für eine Plattform der Ziele nicht auflösen
+	 * (module-resolver.ts). Hält den Build auf: Ein fehlendes Modul lässt sich nicht bündeln.
+	 */
+	moduleNotFound = 3181,
+	/**
+	 * Eine .ts/.js-Datei importiert ein Modul von Node (fs, node:fs), gebaut wird aber auch für
+	 * browser. Dort gibt es das Modul nicht.
+	 */
+	nodeModuleInBrowser = 3182,
+	/**
+	 * Eine .ts/.js-Datei importiert eine .jul-Datei. JUL ruft fremden Code, nicht umgekehrt: Ein
+	 * JUL-Modul steht im Bundle vor allen seinen Importeuren, ein Zyklus über ein JUL-Modul kann so
+	 * nur über JUL-Importe entstehen.
+	 */
+	julImportFromForeignCode = 3183,
+	/**
+	 * Eine package.json auf dem Weg der Auflösung ist kein gültiges JSON.
+	 */
+	invalidPackageJson = 3184,
 	//#endregion 3100 Import und Modulauflösung
 
 	//#region 3200 Namensauflösung und Scopes
@@ -502,6 +522,10 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.nullNotAllowedInTypeScriptType]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.importTypeMismatch]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.importCycle]: { type: 'semantic', severity: 'error', blocksBuild: true },
+	[ErrorCode.moduleNotFound]: { type: 'semantic', severity: 'error', blocksBuild: true },
+	[ErrorCode.nodeModuleInBrowser]: { type: 'semantic', severity: 'error', blocksBuild: true },
+	[ErrorCode.julImportFromForeignCode]: { type: 'semantic', severity: 'error', blocksBuild: true },
+	[ErrorCode.invalidPackageJson]: { type: 'semantic', severity: 'error', blocksBuild: true },
 	[ErrorCode.alreadyDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.notDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.usedBeforeDefined]: { type: 'semantic', severity: 'error' },

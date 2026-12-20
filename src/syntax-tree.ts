@@ -40,12 +40,25 @@ export interface ParsedFile {
 	 */
 	hasDefaultExport: boolean;
 	/**
-	 * nur für .jul Dateien
+	 * Die Dateien, die mitgeladen werden. Bei .jul vom Parser aus den Pfaden der Importe, bei .ts/.js
+	 * vom project-loader beim Laden aus foreignImports: nur lokale Dateien, für alle Plattformen der
+	 * Ziele zusammen. npm-Pakete werden aufgelöst, aber nicht geladen.
 	 */
 	dependencies?: ImportedDependency[];
 	/**
+	 * Nur bei .ts/.js: die Importe (import, export from, require, import()), so wie sie im Code
+	 * stehen. Aufgelöst werden sie im project-loader, je Plattform.
+	 */
+	foreignImports?: ForeignImport[];
+	/**
+	 * Nur bei .ts/.js, vom project-loader beim Laden gesetzt: Importe, die sich für eine Plattform
+	 * nicht auflösen oder nicht bündeln lassen.
+	 */
+	foreignImportErrors?: CompilerError[];
+	/**
 	 * Wird vom project-loader gesetzt, bei jedem Laden und Recheck neu: Abhängigkeiten, die es nicht
-	 * gibt (fileNotFound). Kein Parse-Fehler, weil sich das ändert, ohne dass die Datei sich ändert.
+	 * gibt (fileNotFound), dazu foreignImportErrors. Kein Parse-Fehler, weil sich das ändert, ohne
+	 * dass die Datei sich ändert.
 	 */
 	loadErrors?: CompilerError[];
 	/**
@@ -58,6 +71,21 @@ export interface ParsedFile {
 	 * erzeugt das JS direkt daraus (jsonValueToJs).
 	 */
 	jsonValue?: JsonValue;
+}
+
+/**
+ * import: import und export from, auch import(). require: require() und import x = require().
+ * Entscheidet über die Bedingung import bzw. require in exports einer package.json.
+ */
+export type ImportKind = 'import' | 'require';
+
+/**
+ * Ein Import in einer .ts/.js-Datei. source ist das Pfad-Literal.
+ */
+export interface ForeignImport {
+	specifier: string;
+	kind: ImportKind;
+	source: Positioned;
 }
 
 export interface ImportedDependency {

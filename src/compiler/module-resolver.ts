@@ -1,4 +1,5 @@
 import { basename, dirname, isAbsolute, join } from '../path-util.js';
+import type { ImportKind } from '../syntax-tree.js';
 import type { ProjectHost } from './project-loader.js';
 
 /**
@@ -15,12 +16,6 @@ import type { ProjectHost } from './project-loader.js';
  * Die Plattform eines Ziels, siehe targets in der jul-config.yaml.
  */
 export type Platform = 'node' | 'browser';
-
-/**
- * import: import und export from, auch import(). require: require() und import x = require().
- * Entscheidet über die Bedingung import bzw. require in exports.
- */
-export type ImportKind = 'import' | 'require';
 
 export type ModuleResolution =
 	| {

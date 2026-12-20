@@ -30,6 +30,7 @@ import {
 	ParseTextLiteral,
 	ParseValueExpression,
 	PositionedExpression,
+	ForeignImport,
 	ImportedDependency,
 	ParseReference,
 	Purity,
@@ -131,6 +132,7 @@ export function parseCode(
 	let parsedExpressions: ParsedExpressions;
 	let dependencies: ImportedDependency[] | undefined;
 	let jsonValue: JsonValue | undefined;
+	let foreignImports: ForeignImport[] | undefined;
 	// JSON und yaml sind genau ein Wert.
 	let hasDefaultExport = true;
 	switch (extension) {
@@ -139,6 +141,7 @@ export function parseCode(
 			const parsedTs = parseTsCode(code, filePath);
 			parsedExpressions = parsedTs;
 			hasDefaultExport = parsedTs.hasDefaultExport;
+			foreignImports = parsedTs.foreignImports;
 			break;
 		}
 		case Extension.json: {
@@ -211,6 +214,7 @@ export function parseCode(
 		},
 		hasDefaultExport: hasDefaultExport,
 		dependencies: dependencies,
+		foreignImports: foreignImports,
 		jsonValue: jsonValue,
 	};
 }

@@ -67,7 +67,7 @@ export async function compileProject(
 	// "compiling" und "bundling" vorbehalten), sondern nur die Detailanzeige neben dem laufenden
 	// Schritt.
 	const host: ProjectHost = {
-		...createFileSystemHost({ warnUnknown: () => warnUnknown, reportBranchingFallback: hints }),
+		...createFileSystemHost({ warnUnknown: () => warnUnknown, reportBranchingFallback: hints, platforms: getPlatforms(targets) }),
 		onParsed: parsed => renderer.updateDetail(parsed.filePath),
 		// Der Checker blockiert den Event-Loop, der Frame-Timer kommt währenddessen nicht dran.
 		onProgress: () => renderer.tick(),
@@ -117,6 +117,13 @@ export async function compileProject(
 		...bundleLines,
 	]);
 	//#endregion 4. build targets
+}
+
+/**
+ * Jede Plattform der Ziele einmal.
+ */
+function getPlatforms(targets: BuildTarget[]): Platform[] {
+	return [...new Set(targets.map(target => target.platform))];
 }
 
 /**
@@ -382,7 +389,9 @@ export interface TestProjectOptions {
  */
 export async function testProject(
 	rootFolder: string,
-	outputFolderPaths: string[],
+	// jul test läuft unter Node, die Importe in .ts/.js werden aber für alle Ziele geprüft wie im
+	// Build. Die Ausgabeordner bleiben bei der Suche nach Tests außen vor.
+	targets: BuildTarget[],
 	{ files, names, reportPath, warnUnknown = false, coverage = false, hints = false }: TestProjectOptions = {},
 ): Promise<void> {
 	const startTime = performance.now();
@@ -390,6 +399,7 @@ export async function testProject(
 	const writeReport = reportPath
 		? createTestReport(reportPath)
 		: () => { };
+	const outputFolderPaths = targets.map(target => target.outputFolderPath);
 	const allTestFilePaths = findTestFiles(rootFolder, outputFolderPaths);
 	let testFilePaths = allTestFilePaths;
 	if (files) {
@@ -406,7 +416,7 @@ export async function testProject(
 	//#region load
 	renderer.startStep('compiling');
 	const host: ProjectHost = {
-		...createFileSystemHost({ warnUnknown: () => warnUnknown, reportBranchingFallback: hints }),
+		...createFileSystemHost({ warnUnknown: () => warnUnknown, reportBranchingFallback: hints, platforms: getPlatforms(targets) }),
 		onParsed: parsed => renderer.updateDetail(parsed.filePath),
 		onProgress: () => renderer.tick(),
 	};

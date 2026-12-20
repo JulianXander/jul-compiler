@@ -401,4 +401,80 @@ ${julCode}`,
 	it('export = ist kein default-Export', () => expectHasDefaultExport('export = 5;', false));
 
 	//#endregion default-Export
+
+	//#region Importe
+
+	/**
+	 * Die Importe, die der Parser in fremdem Code einsammelt, als specifier und kind, dazu die
+	 * Spalten der Fundstelle in Zeile 0.
+	 */
+	const expectForeignImports = reportAtCaller((
+		code: string,
+		imports: { specifier: string; kind: 'import' | 'require'; startColumnIndex: number; endColumnIndex: number; }[],
+	) => {
+		const parsed = parseCode(code, 'test.ts');
+		expect(parsed.syntax.errors).to.deep.equal([]);
+		expect(parsed.foreignImports?.map(foreignImport => ({
+			specifier: foreignImport.specifier,
+			kind: foreignImport.kind,
+			startColumnIndex: foreignImport.source.startColumnIndex,
+			endColumnIndex: foreignImport.source.endColumnIndex,
+		}))).to.deep.equal(imports);
+	});
+
+	describe('Importe', () => {
+		it('import from', () => expectForeignImports('import { a } from \'./a.js\';', [
+			{ specifier: './a.js', kind: 'import', startColumnIndex: 18, endColumnIndex: 26 },
+		]));
+		it('import nur für Seiteneffekte', () => expectForeignImports('import \'./a.js\';', [
+			{ specifier: './a.js', kind: 'import', startColumnIndex: 7, endColumnIndex: 15 },
+		]));
+		it('export from', () => expectForeignImports('export { a } from \'./a.js\';', [
+			{ specifier: './a.js', kind: 'import', startColumnIndex: 18, endColumnIndex: 26 },
+		]));
+		it('export * from', () => expectForeignImports('export * from \'./a.js\';', [
+			{ specifier: './a.js', kind: 'import', startColumnIndex: 14, endColumnIndex: 22 },
+		]));
+		it('import type zählt nicht', () => expectForeignImports('import type { A } from \'./a.js\';', []));
+		it('export type zählt nicht', () => expectForeignImports('export type { A } from \'./a.js\';', []));
+		it('import = require', () => expectForeignImports('import a = require(\'./a.js\');', [
+			{ specifier: './a.js', kind: 'require', startColumnIndex: 19, endColumnIndex: 27 },
+		]));
+		it('require', () => expectForeignImports('const a = require(\'./a.js\');', [
+			{ specifier: './a.js', kind: 'require', startColumnIndex: 18, endColumnIndex: 26 },
+		]));
+		it('import()', () => expectForeignImports('const a = import(\'./a.js\');', [
+			{ specifier: './a.js', kind: 'import', startColumnIndex: 17, endColumnIndex: 25 },
+		]));
+		it('require in einer Funktion', () => expectForeignImports('function f() { return require(\'a\'); }', [
+			{ specifier: 'a', kind: 'require', startColumnIndex: 30, endColumnIndex: 33 },
+		]));
+		it('Template ohne Platzhalter', () => expectForeignImports('const a = require(`a`);', [
+			{ specifier: 'a', kind: 'require', startColumnIndex: 18, endColumnIndex: 21 },
+		]));
+		it('import type() ist ein Typ, kein Import', () => expectForeignImports('let a: typeof import(\'a\');', []));
+		it('ein Import je Fundstelle, in Reihenfolge', () => expectForeignImports('import \'b\'; import \'a\'; import \'b\';', [
+			{ specifier: 'b', kind: 'import', startColumnIndex: 7, endColumnIndex: 10 },
+			{ specifier: 'a', kind: 'import', startColumnIndex: 19, endColumnIndex: 22 },
+			{ specifier: 'b', kind: 'import', startColumnIndex: 31, endColumnIndex: 34 },
+		]));
+
+		const expectDynamicImportError = reportAtCaller((code: string, startColumnIndex: number, endColumnIndex: number) => {
+			const parsed = parseCode(code, 'test.ts');
+			expect(parsed.syntax.errors).to.deep.equal([{
+				code: ErrorCode.dynamicImportNotAllowed,
+				message: 'dynamic import not allowed',
+				startRowIndex: 0,
+				startColumnIndex: startColumnIndex,
+				endRowIndex: 0,
+				endColumnIndex: endColumnIndex,
+			}]);
+			expect(parsed.foreignImports).to.deep.equal([]);
+		});
+		it('require mit berechnetem Pfad', () => expectDynamicImportError('const a = require(name);', 18, 22));
+		it('import() mit berechnetem Pfad', () => expectDynamicImportError('const a = import(`./${name}.js`);', 17, 31));
+		it('require ohne Argument', () => expectDynamicImportError('const a = require();', 10, 19));
+	});
+
+	//#endregion Importe
 });

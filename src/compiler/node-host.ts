@@ -6,6 +6,7 @@ import { ParsedFile } from '../syntax-tree.js';
 import { setTypeScript } from '../typescript-module.js';
 import { executingDirectory, isFile, readTextFile } from '../node-util.js';
 import { ProjectHost, SourceReadResult } from './project-loader.js';
+import type { Platform } from './module-resolver.js';
 
 /**
  * Der Zugang des Compilers zum Dateisystem unter Node. Parser, Checker und Loader lesen selbst
@@ -52,7 +53,9 @@ function readSourceFile(filePath: string): SourceReadResult {
  * den Stand, der geprüft wurde. Deshalb nur für einen einzelnen Lauf gedacht, nicht für
  * langlebige Prozesse - dort würden Änderungen auf der Platte nicht mehr gesehen.
  */
-export function createFileSystemHost(options: CheckOptions = {}): ProjectHost {
+export function createFileSystemHost(
+	{ platforms, ...checkOptions }: CheckOptions & { platforms?: readonly Platform[]; } = {},
+): ProjectHost {
 	const cache = new Map<string, SourceReadResult>();
 	const existsCache = new Map<string, boolean>();
 	return {
@@ -74,6 +77,8 @@ export function createFileSystemHost(options: CheckOptions = {}): ProjectHost {
 			existsCache.set(filePath, exists);
 			return exists;
 		},
-		...options,
+		// Ohne platforms gibt es kein Ziel (Bench, Snapshot): Importe in .ts/.js werden nicht aufgelöst.
+		platforms: () => platforms ?? [],
+		...checkOptions,
 	};
 }

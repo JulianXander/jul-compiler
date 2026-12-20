@@ -143,10 +143,19 @@ Damit der Editor einen nicht auflösbaren Import sofort zeigt und nicht erst der
 Loader die Imports von `.ts`/`.js`-Dateien mit demselben Resolver auf, für jede Plattform der
 Ziele. Ein Node-Modul in Code, der auch für `browser` gebaut wird, ist damit schon im Editor ein
 Fehler. Der Language Server kennt die `jul-config.yaml` einer Datei bereits und reicht die
-Plattformen über den `ProjectHost` an den Loader. Lokale TS/JS-Dateien werden
-wie heute übersetzt und geprüft. npm-Pakete werden nur aufgelöst, nicht geparst und nicht geprüft:
-`node_modules` in den Checker zu laden wäre zu teuer. Typen über TS-Dateigrenzen und aus npm
-bleiben `Any` wie heute.
+Plattformen über den `ProjectHost` an den Loader. Ohne `jul-config.yaml` gibt es kein Ziel, dann
+wird nichts aufgelöst.
+
+Eine lokale TS/JS-Datei, die fremder Code importiert, kommt in den Graphen wie eine von JUL
+importierte: Sie wird geladen, übersetzt, geprüft und emittiert. Unter fremden Modulen sind Zyklen
+erlaubt, JUL3180 gilt nur für JUL-Importe. npm-Pakete werden nur aufgelöst, nicht geparst und nicht
+geprüft: `node_modules` in den Checker zu laden wäre zu teuer. Typen über TS-Dateigrenzen und aus
+npm bleiben `Any` wie heute.
+
+Fremder Code darf keine `.jul`-Datei importieren (JUL3183). JUL ruft fremden Code, nicht
+umgekehrt: Ein JUL-Modul steht im Bundle vor all seinen Importeuren, und ein Zyklus über ein
+JUL-Modul kann nur über JUL-Importe entstehen. `.json` und `.yaml` bleiben aus fremdem Code
+importierbar.
 
 ### Source Maps
 
@@ -177,7 +186,7 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
    `node_modules`-Baum im Speicher: relative Pfade, Endungen, `index`, Suche nach oben, `exports` mit
    Bedingungen je Plattform und Unterpfaden, Feld `browser`, `module`/`main`, Node-Module je
    Plattform, nicht gefunden.
-3. **Loader:** Imports aus `.ts`/`.js` sammeln (TS-Parser), für jede Plattform der Ziele auflösen,
+3. **Loader** (umgesetzt): Imports aus `.ts`/`.js` sammeln (TS-Parser), für jede Plattform der Ziele auflösen,
    Fehler setzen. Die Plattformen kommen über den `ProjectHost` (CLI aus der Config, Language Server
    aus der `jul-config.yaml` der Datei, Playground fest `browser`). Neue Fehlercodes im Bereich 3100
    für nicht auflösbare Imports, Node-Module bei `browser` und dynamische Imports in fremdem Code.
@@ -219,3 +228,9 @@ Schritt 1 umgesetzt: `targets` in der Config, `compileProject` baut je Ziel mit 
 Schritt 2 umgesetzt: `compiler/module-resolver.ts`, `fileExists` am `ProjectHost`. Gegen Node an den
 Paketen in `jul-compiler/node_modules` verglichen (`import` und `require`): 208 von 210 gleich,
 die übrigen zwei sind `events`, das beide als Modul von Node auflösen.
+
+Schritt 3 umgesetzt: Der TS-Parser sammelt die Importe (`foreignImports`, Typ-Importe zählen nicht,
+ein berechneter Pfad ist JUL3130), der Loader löst sie je Plattform auf (`platforms` am
+`ProjectHost`), JUL3181 bis JUL3184 halten den Build auf. Lokale fremde Abhängigkeiten werden
+mitgeladen und emittiert, damit baut ein `.ts`, das ein anderes lokales `.ts` importiert, jetzt
+auch mit webpack.

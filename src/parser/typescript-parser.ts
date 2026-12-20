@@ -1,7 +1,7 @@
-import { Name, ParseDictionaryTypeLiteral, ParseExpression, ParseFunctionCall, ParseNestedReference, ParseParameterField, ParseParameterFields, ParseReference, ParseSingleDictionaryTypeField, ParseValueExpression, ParsedExpressions, Purity, SymbolTable, createSymbolTable } from '../syntax-tree.js';
+import { ForeignImport, ImportKind, Name, ParseDictionaryTypeLiteral, ParseExpression, ParseFunctionCall, ParseNestedReference, ParseParameterField, ParseParameterFields, ParseReference, ParseSingleDictionaryTypeField, ParseValueExpression, ParsedExpressions, Purity, SymbolTable, createSymbolTable } from '../syntax-tree.js';
 import { isDefined, NonEmptyArray } from '../util.js';
 import { CompilerError, ErrorCode, Positioned } from '../compiler-errors.js';
-import type { ArrowFunction, BindingName, FunctionDeclaration, FunctionTypeNode, IndexSignatureDeclaration, LiteralTypeNode, Node, NodeArray, NumericLiteral, ParameterDeclaration, ParenthesizedTypeNode, PropertySignature, SourceFile, StringLiteral, TypeLiteralNode, TypeNode, TypeOperatorNode, TypeReferenceNode, UnionTypeNode, VariableStatement, ArrayTypeNode, TypeParameterDeclaration, TypeAliasDeclaration } from 'typescript';
+import type { ArrowFunction, BindingName, CallExpression, StringLiteralLike, FunctionDeclaration, FunctionTypeNode, IndexSignatureDeclaration, LiteralTypeNode, Node, NodeArray, NumericLiteral, ParameterDeclaration, ParenthesizedTypeNode, PropertySignature, SourceFile, StringLiteral, TypeLiteralNode, TypeNode, TypeOperatorNode, TypeReferenceNode, UnionTypeNode, VariableStatement, ArrayTypeNode, TypeParameterDeclaration, TypeAliasDeclaration } from 'typescript';
 import { createParseFunctionLiteral, createParseFunctionTypeLiteral, createParseParameters, fillSymbolTableWithFields } from './parser-utils.js';
 import { getTypeScript } from '../typescript-module.js';
 
@@ -10,7 +10,7 @@ import { getTypeScript } from '../typescript-module.js';
  */
 let ts: ReturnType<typeof getTypeScript>;
 
-export function parseTsCode(code: string, filePath = 'todo.ts'): ParsedExpressions & { hasDefaultExport: boolean; } {
+export function parseTsCode(code: string, filePath = 'todo.ts'): ParsedExpressions & { hasDefaultExport: boolean; foreignImports: ForeignImport[]; } {
 	ts = getTypeScript();
 	// Parent-Pointer braucht ts.getJSDocCommentsAndTags
 	// Auch .js wird als TS geparst, der Dateiname dient nur der Anzeige in Meldungen.
@@ -23,7 +23,80 @@ export function parseTsCode(code: string, filePath = 'todo.ts'): ParsedExpressio
 		expressions: julExpressions,
 		errors: errors,
 		hasDefaultExport: tsAst.statements.some(isDefaultExport),
+		foreignImports: collectForeignImports(tsAst, errors),
 	};
+}
+
+/**
+ * Die Importe der Datei in Reihenfolge, über den ganzen Baum (require und import() auch in
+ * Funktionen). Typ-Importe fallen beim Übersetzen weg und zählen nicht. Ein Pfad, der kein Literal
+ * ist, lässt sich nicht bündeln: dynamicImportNotAllowed wie in JUL.
+ */
+function collectForeignImports(sourceFile: SourceFile, errors: CompilerError[]): ForeignImport[] {
+	const foreignImports: ForeignImport[] = [];
+	const addImport = (specifier: StringLiteralLike, kind: ImportKind): void => {
+		foreignImports.push({
+			specifier: specifier.text,
+			kind: kind,
+			source: getPositionFromTsNode(specifier, sourceFile),
+		});
+	};
+	const visit = (node: Node): void => {
+		if (ts.isImportDeclaration(node)) {
+			if (node.importClause?.phaseModifier !== ts.SyntaxKind.TypeKeyword
+				&& ts.isStringLiteral(node.moduleSpecifier)) {
+				addImport(node.moduleSpecifier, 'import');
+			}
+			return;
+		}
+		if (ts.isExportDeclaration(node)) {
+			if (!node.isTypeOnly
+				&& node.moduleSpecifier
+				&& ts.isStringLiteral(node.moduleSpecifier)) {
+				addImport(node.moduleSpecifier, 'import');
+			}
+			return;
+		}
+		if (ts.isImportEqualsDeclaration(node)) {
+			if (!node.isTypeOnly
+				&& ts.isExternalModuleReference(node.moduleReference)
+				&& ts.isStringLiteral(node.moduleReference.expression)) {
+				addImport(node.moduleReference.expression, 'require');
+			}
+			return;
+		}
+		if (ts.isCallExpression(node)) {
+			const kind = getImportCallKind(node);
+			if (kind) {
+				const argument = node.arguments[0];
+				if (argument && ts.isStringLiteralLike(argument)) {
+					addImport(argument, kind);
+				}
+				else {
+					errors.push({
+						code: ErrorCode.dynamicImportNotAllowed,
+						message: 'dynamic import not allowed',
+						...getPositionFromTsNode(argument ?? node, sourceFile),
+					});
+				}
+			}
+		}
+		ts.forEachChild(node, visit);
+	};
+	ts.forEachChild(sourceFile, visit);
+	return foreignImports;
+}
+
+/**
+ * import(...) und require(...), sonst undefined.
+ */
+function getImportCallKind(call: CallExpression): ImportKind | undefined {
+	if (call.expression.kind === ts.SyntaxKind.ImportKeyword) {
+		return 'import';
+	}
+	return ts.isIdentifier(call.expression) && call.expression.text === 'require'
+		? 'require'
+		: undefined;
 }
 
 /**

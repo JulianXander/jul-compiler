@@ -2,8 +2,10 @@ import { CheckOptions, checkTypes, isCoreLibInitialized, ParsedDocuments } from 
 import { clearTypeCaches } from '../checker/type-algebra.js';
 import { CompilerError, ErrorCode, errorInfos } from '../compiler-errors.js';
 import { parseCode } from '../parser/parser.js';
-import { dirname, relative } from '../path-util.js';
-import { ParsedFile } from '../syntax-tree.js';
+import { dirname, extname, relative } from '../path-util.js';
+import { ImportedDependency, ParsedFile } from '../syntax-tree.js';
+import { Extension, isValidExtension } from '../util.js';
+import { createModuleResolver, ModuleResolver, Platform } from './module-resolver.js';
 
 /**
  * Der einzige Weg von einer Datei zum geprüften Baum samt Abhängigkeiten - für CLI, Language
@@ -41,6 +43,12 @@ export interface ProjectHost extends CheckOptions {
 	 * Importen in fremdem Code, das viele Kandidaten durchprobiert (module-resolver.ts).
 	 */
 	fileExists(filePath: string): boolean;
+	/**
+	 * Die Plattformen der Ziele, für die die Datei gebaut wird. Für jede davon werden die Importe
+	 * in .ts/.js aufgelöst. Leer, wenn es kein Ziel gibt (Language Server ohne jul-config.yaml):
+	 * Dann wird nichts aufgelöst und nichts mitgeladen.
+	 */
+	platforms(filePath: string): readonly Platform[];
 	/**
 	 * Fehlt sie, gilt maxTypedFileSize. Nur für Tests, damit sie keine Megabyte-Quellen brauchen.
 	 */
@@ -80,13 +88,17 @@ export function loadFile(
 ): ParsedFile | 'notFound' | 'skipped' {
 	assertCoreLibInitialized();
 	clearTypeCaches();
-	return loadFileRecursive(filePath, documents, host, code, new Set());
+	return loadFileRecursive(filePath, documents, host, createModuleResolver(host), code, new Set());
 }
 
 function loadFileRecursive(
 	filePath: string,
 	documents: ParsedDocuments,
 	host: ProjectHost,
+	/**
+	 * Einer je loadFile bzw. recheckFile: Er merkt sich gelesene package.json-Dateien.
+	 */
+	resolver: ModuleResolver,
 	code: string | undefined,
 	/**
 	 * Dateien, deren Abhängigkeiten gerade geladen werden. Ein Zyklus trifft hier auf eine
@@ -117,9 +129,13 @@ function loadFileRecursive(
 	if (untyped) {
 		parsed.untyped = true;
 	}
+	// Vor onParsed, damit der Language Server die Abhängigkeiten fremder Dateien mitbekommt.
+	if (parsed.foreignImports) {
+		resolveForeignImports(parsed, host, resolver);
+	}
 	documents[filePath] = parsed;
 	host.onParsed?.(parsed, previous);
-	loadDependencies(parsed, documents, host, loading);
+	loadDependencies(parsed, documents, host, resolver, loading);
 	checkTypes(parsed, documents, host);
 	return parsed;
 }
@@ -134,8 +150,75 @@ export function recheckFile(file: ParsedFile, documents: ParsedDocuments, host: 
 	assertCoreLibInitialized();
 	// Wie loadFile, siehe clearTypeCaches.
 	clearTypeCaches();
-	loadDependencies(file, documents, host, new Set());
+	loadDependencies(file, documents, host, createModuleResolver(host), new Set());
 	checkTypes(file, documents, host);
+}
+
+/**
+ * Löst die Importe einer .ts/.js-Datei für jede Plattform auf und setzt dependencies und
+ * foreignImportErrors. Einmal je Parse, nicht bei jedem Recheck: Ein Import, der sich nicht
+ * auflösen lässt, hat keinen Pfad, unter dem der Language Server von einer neuen Datei erführe.
+ */
+function resolveForeignImports(file: ParsedFile, host: ProjectHost, resolver: ModuleResolver): void {
+	const platforms = host.platforms(file.filePath);
+	const dependencies: ImportedDependency[] = [];
+	const errors: CompilerError[] = [];
+	file.foreignImports!.forEach(({ specifier, kind, source }) => {
+		const notFoundPlatforms: Platform[] = [];
+		// Je Import jede Meldung einmal, auch wenn mehrere Plattformen sie ergeben.
+		const messages = new Map<string, ErrorCode>();
+		platforms.forEach(platform => {
+			const resolution = resolver.resolve(specifier, file.filePath, platform, kind);
+			switch (resolution.type) {
+				case 'notFound':
+					notFoundPlatforms.push(platform);
+					return;
+				case 'empty':
+					return;
+				case 'builtin':
+					if (platform === 'browser') {
+						messages.set(`Node module ${resolution.name} is not available for platform browser`, ErrorCode.nodeModuleInBrowser);
+					}
+					return;
+				case 'invalidPackage':
+					messages.set(`Invalid package.json: ${resolution.packageJsonPath}`, ErrorCode.invalidPackageJson);
+					return;
+				case 'file': {
+					// npm-Pakete werden nicht geparst und nicht geprüft, das wäre zu teuer.
+					if (resolution.packageName) {
+						return;
+					}
+					const extension = extname(resolution.filePath);
+					if (extension === Extension.jul) {
+						messages.set(`A .ts or .js file cannot import a .jul file: ${specifier}`, ErrorCode.julImportFromForeignCode);
+						return;
+					}
+					if (!isValidExtension(extension)) {
+						messages.set(`Unexpected extension for import: ${extension}`, ErrorCode.invalidImportExtension);
+						return;
+					}
+					if (!dependencies.some(dependency => dependency.fullPath === resolution.filePath)) {
+						dependencies.push({ fullPath: resolution.filePath, source: source });
+					}
+					return;
+				}
+				default: {
+					const assertNever: never = resolution;
+					throw new Error(`Unexpected resolution: ${JSON.stringify(assertNever)}`);
+				}
+			}
+		});
+		if (notFoundPlatforms.length) {
+			messages.set(notFoundPlatforms.length === platforms.length
+				? `Module not found: ${specifier}`
+				: `Module not found for platform ${notFoundPlatforms.join(', ')}: ${specifier}`, ErrorCode.moduleNotFound);
+		}
+		messages.forEach((code, message) => {
+			errors.push({ code: code, message: message, ...source });
+		});
+	});
+	file.dependencies = dependencies;
+	file.foreignImportErrors = errors;
 }
 
 /**
@@ -145,18 +228,24 @@ function loadDependencies(
 	file: ParsedFile,
 	documents: ParsedDocuments,
 	host: ProjectHost,
+	resolver: ModuleResolver,
 	loading: Set<string>,
 ): void {
-	const loadErrors: CompilerError[] = [];
+	const loadErrors: CompilerError[] = [...file.foreignImportErrors ?? []];
 	loading.add(file.filePath);
 	file.dependencies?.forEach(dependency => {
-		const loaded = loadFileRecursive(dependency.fullPath, documents, host, undefined, loading);
+		const loaded = loadFileRecursive(dependency.fullPath, documents, host, resolver, undefined, loading);
 		if (loaded === 'notFound') {
 			loadErrors.push({
 				code: ErrorCode.fileNotFound,
 				message: `File not found: ${dependency.fullPath}`,
 				...dependency.source,
 			});
+			return;
+		}
+		// Nur JUL-Importe: Fremde Module dürfen sich zyklisch importieren wie in Node, und eine .jul
+		// erreichen sie nicht (julImportFromForeignCode).
+		if (file.extension !== Extension.jul) {
 			return;
 		}
 		const cycle = findImportPath(dependency.fullPath, file.filePath, documents);
@@ -219,7 +308,13 @@ function findImportPath(from: string, to: string, documents: ParsedDocuments): s
  * Für Tests: Dateien im Speicher. Die Schlüssel mit join bilden, wie getPathFromImport die
  * Importpfade auflöst - sonst passen sie unter Windows nicht zusammen.
  */
-export function createInMemoryHost(files: { [filePath: string]: string; }, options: CheckOptions = {}): ProjectHost {
+/**
+ * Ohne platforms gibt es kein Ziel: Importe in .ts/.js werden nicht aufgelöst.
+ */
+export function createInMemoryHost(
+	files: { [filePath: string]: string; },
+	{ platforms, ...checkOptions }: CheckOptions & { platforms?: readonly Platform[]; } = {},
+): ProjectHost {
 	return {
 		readSource: filePath => {
 			const code = files[filePath];
@@ -228,7 +323,8 @@ export function createInMemoryHost(files: { [filePath: string]: string; }, optio
 				: { type: 'code', code: code };
 		},
 		fileExists: filePath => Object.hasOwn(files, filePath),
-		...options,
+		platforms: () => platforms ?? [],
+		...checkOptions,
 	};
 }
 
