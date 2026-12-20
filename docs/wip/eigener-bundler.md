@@ -1,0 +1,213 @@
+# Eigener Bundler statt webpack
+
+Voraussetzung: [import-zyklen-verbieten.md](import-zyklen-verbieten.md).
+
+## Context
+
+Der Build bündelt mit webpack (`compileProject` in [compiler.ts](../../src/compiler/compiler.ts)),
+dazu `source-map-loader`, damit die Maps der emittierten Dateien ins Bundle kommen, und
+`BannerPlugin` für den Shebang. Der Playground hat einen eigenen Linker
+(`jul-homepage/docs/src/components/JulPlayground/link-modules.js` mit `es-module-lexer`), der jedem
+Modul eine Blob-URL gibt.
+
+Gemessen an yugioh (2026-12-20, 41 Dateien, Bundle 3,8 MB):
+
+| | Zeit |
+|---|---|
+| ganzer Build | 2,79 s |
+| webpack mit Source Maps und `source-map-loader`, erster Lauf im Prozess | 1,26 s |
+| dasselbe, zweiter Lauf im selben Prozess | 0,41 s |
+| webpack ohne Source Maps, erster Lauf | 0,33 s |
+
+Fast die Hälfte des Builds ist webpack. Der größte Teil davon ist das Laden von webpack selbst, das
+die CLI bei jedem Aufruf zahlt, und das Neueinlesen und Zusammensetzen der Maps.
+
+webpack löst dabei vor allem Probleme, die JUL für den eigenen Code nicht hat: Der Modulgraph ist
+durch `loadFile` bekannt, die Runtime ist schon zugeschnitten (`shakeRuntime` in
+[runtime-shaking.ts](../../src/runtime/runtime-shaking.ts)), und die Zuordnungen für die Source Maps
+liegen für `.jul` unkodiert als `SourceMapping` vor.
+
+## Ziel
+
+- Kein webpack, kein `source-map-loader`, kein `es-module-lexer`. Keine neue Abhängigkeit,
+  TypeScript und `source-map` sind schon da.
+- Ein Bundler für CLI und Playground, ohne Dateisystem (liest über den `ProjectHost`), damit auch im
+  Browser lauffähig und ohne IO testbar.
+- TS/JS-Dateien können npm-Pakete nutzen. Ob ein Paket ins Bundle kommt oder extern bleibt,
+  entscheidet die Plattform des Ziels.
+- Eine Config kann für mehrere Ziele bauen.
+
+## Entscheidungen
+
+### Ziele in der Config
+
+Die Config beschreibt einen **Build**: Einstieg und gemeinsame Optionen. Ein **Ziel** beschreibt eine
+Plattform samt Ausgabe. Mehrere Builds bleiben mehrere Configs (yugioh hat sechs, je Einstieg eine),
+mehrere Ziele eines Builds stehen in einer Liste. `targets` ist **Pflicht** und hat mindestens einen
+Eintrag, ein Fall mit einem Ziel ist eine Liste mit einem Eintrag. `outputFolder` und `cli` wandern
+von oben in das Ziel.
+
+```yaml
+entryFilePath: src/main.jul
+targets:
+  - platform: browser
+    outputFolder: out/main
+  - platform: node
+    outputFolder: out/cli
+    cli: true
+```
+
+Was die Plattform steuert:
+
+| | `node` | `browser` |
+|---|---|---|
+| npm-Pakete | extern, Node lädt sie zur Laufzeit | gebündelt |
+| Node-Module (`node:fs`, `fs`) | extern | Fehler |
+| Bedingungen in `exports` | `node`, `import`, `default` | `browser`, `import`, `default`, dazu das Feld `browser` |
+| `cli` (Shebang, ausführbar) | erlaubt | Fehler in der Config |
+| Form des Bundles | ES-Modul, externe Importe am Anfang | IIFE, läuft mit `<script>` und `<script type="module">` |
+
+Für `node` bleiben Pakete extern: Node lädt sie selbst, damit funktionieren auch `await` auf oberster
+Ebene, `__dirname`, dynamisches `require`, optionale Abhängigkeiten und native Addons, und der Build
+läuft nicht durch `node_modules`. Der Preis: Das Bundle läuft nur, wo die Pakete installiert sind.
+Bei `out` im Projekt findet Node sie über die Suche nach oben, bei `npm i -g` installiert npm sie
+mit.
+
+`jul` baut alle Ziele. Geprüft wird einmal, emittiert und gebündelt je Ziel. `jul --target <index
+oder outputFolder>` baut nur eines. Ausgabeordner zweier Ziele dürfen nicht gleich sein
+(Projektfehler, wie gleiche Ausgabepfade heute).
+
+`jul test` und `jul todo` lassen beim Suchen alle Ausgabeordner aus. `jul test` läuft weiter unter
+Node, unabhängig von den Zielen.
+
+Native Binaries sind ein eigenes Vorhaben. Die Liste lässt dafür Raum (eine Plattform `native` mit
+Betriebssystem und Architektur), mit eigener Regel für Pakete: Ein Bundle, das in eine ausführbare
+Datei gepackt wird, muss eigenständig sein, ein eigenes natives Backend kann gar keine TS- oder
+npm-Module laden.
+
+### Zwei Arten von Modulen
+
+**JUL-Module** (`.jul`, `.json`, `.yaml`, die Runtime) werden per Scope Hoisting zusammengeführt:
+Alle stehen in Importreihenfolge in einem gemeinsamen Scope. Die Reihenfolge ist eindeutig, weil
+JUL-Imports keine Zyklen haben. Ein Zyklus hält den Build vorher auf (JUL3180), der Bundler darf
+einen zyklenfreien Graphen voraussetzen und prüft das nur als Zusicherung. Die Umbenennung braucht keine Scope-Analyse: Der Emitter kennt die
+Namen auf oberster Ebene jeder Datei und weiß, woher jeder Import kommt. In einem Bundle-Modus gibt
+er gleich eindeutige Namen aus, und ein Import wird zur direkten Bindung. Zugriffe kosten zur
+Laufzeit nichts extra.
+
+**Fremde Module** (alle `.ts`/`.js`-Dateien, lokale und beim Ziel `browser` auch die aus npm) stecken je in einer
+Modulfunktion, die ihre Exporte in ein Objekt schreibt. Eine kleine `__require(id)` ruft sie beim
+ersten Zugriff auf und merkt sich das Ergebnis. Geschrieben wird weiter in ESM, die Modulfunktion
+ist nur die innere Form im Bundle, wie bei webpack (`__webpack_require__`) und esbuild
+(`__commonJS`/`__esm`).
+
+Die Umschreibung von `import`/`export` übernimmt `transpileModule` von TypeScript mit
+`module: CommonJS` und `esModuleInterop`. Das ist der Grund für die Form: Weil ESM-Imports live
+sind, muss jede Verwendung von `import { x }` zu `a.x` werden, ohne ein lokales `x` mitzunehmen.
+Das braucht eine Scope-Analyse, und TypeScript liefert sie fertig. Ein Paket, das schon CommonJS
+ist, passt ohne Umschreibung in dasselbe Schema. Zyklen in fremdem Code funktionieren damit wie in
+Node.
+
+Grenzen der Modulfunktionen:
+
+- `await` auf oberster Ebene in einem fremden Modul lässt sich nicht abbilden: Fehler.
+- `import.meta` wird ersetzt, wo es eindeutig ist (`import.meta.url`), sonst Fehler.
+- Aus einem fremden Modul fällt nichts Ungenutztes heraus. Erst wenn ein echtes Paket das Bundle
+  sichtbar aufbläht, Scope Hoisting auch für fremden Code mit der Scope-Analyse von TypeScript.
+
+### Auflösen fremder Imports
+
+Ein eigener Resolver bildet das Nötige von Node nach:
+
+- relative Pfade, mit und ohne Endung, `index.*` in Ordnern
+- Paketnamen: `node_modules` von der importierenden Datei nach oben
+- `package.json`: `exports` mit Bedingungen je Ziel (`import`, `require`, `default`, dazu `node`
+  oder `browser`), sonst `module`, sonst `main`
+- `.json`-Importe
+
+Er liest nur über den `ProjectHost` (dafür braucht der Host eine Abfrage, ob eine Datei existiert).
+Die Bedingungen hängen an der Plattform, siehe Tabelle oben. Für `node` löst er ein Paket nur auf,
+damit ein fehlendes Paket gemeldet wird, ins Bundle kommt es nicht.
+
+- `require(variable)` und `import(x)` mit berechnetem Pfad lassen sich nicht bündeln: beim Ziel
+  `browser` ein Fehler, beim Ziel `node` nur in lokalem Code, in einem externen Paket lädt Node
+  selbst.
+- Der Playground hat kein `node_modules`, ein Paketimport ist dort „nicht gefunden“.
+
+### Der Loader löst fremde Imports auf
+
+Damit der Editor einen nicht auflösbaren Import sofort zeigt und nicht erst der Build, löst der
+Loader die Imports von `.ts`/`.js`-Dateien mit demselben Resolver auf, für jede Plattform der
+Ziele. Ein Node-Modul in Code, der auch für `browser` gebaut wird, ist damit schon im Editor ein
+Fehler. Der Language Server kennt die `jul-config.yaml` einer Datei bereits und reicht die
+Plattformen über den `ProjectHost` an den Loader. Lokale TS/JS-Dateien werden
+wie heute übersetzt und geprüft. npm-Pakete werden nur aufgelöst, nicht geparst und nicht geprüft:
+`node_modules` in den Checker zu laden wäre zu teuer. Typen über TS-Dateigrenzen und aus npm
+bleiben `Any` wie heute.
+
+### Source Maps
+
+Die Map des Bundles entsteht in einem Durchgang:
+
+- `.jul`: die `SourceMapping`s, verschoben um die Zeile, an der das Modul im Bundle beginnt.
+- `.ts`/lokales `.js`: die Map von `transpileModule`, gelesen mit `source-map` und ebenso verschoben.
+- npm-Pakete (nur `browser`): ohne Map. Eine mitgelieferte Map des Pakets auszuwerten, ist eine
+  spätere Stufe.
+- Runtime: `shakeRuntime` erhält die Zeilen, die Zuordnung ist zeilengleich.
+
+Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginnen eine Zeile tiefer.
+
+## Schritte
+
+1. **Ziele in der Config**, für sich lauffähig, noch mit webpack (`target: 'web'` bzw. `'node'` je
+   Plattform):
+   - `jul-config-schema.json`: `targets` Pflicht, Einträge mit `platform`, `outputFolder`, `cli`.
+     `outputFolder` und `cli` oben fallen weg.
+   - `config.ts`: Validierung (mindestens ein Ziel, `cli` nur bei `node`, verschiedene
+     Ausgabeordner), Tests.
+   - `compileProject` einmal prüfen, je Ziel emittieren und bündeln. CLI-Option `--target`.
+   - `jul test`/`jul todo` lassen alle Ausgabeordner aus.
+   - Migration aller Configs: 17 in `jul-examples` (`cli` steht in `jul-examples/cli`), 6 in yugioh
+     (`jul-config.yaml` wird `browser`, die übrigen `node`), dazu die Beispiele in `handbook.md` und
+     `quick-start.md`.
+2. **Resolver** als eigenes Modul (`compiler/module-resolver.ts`), mit Tests auf einem
+   `node_modules`-Baum im Speicher: relative Pfade, Endungen, `index`, Suche nach oben, `exports` mit
+   Bedingungen je Plattform und Unterpfaden, Feld `browser`, `module`/`main`, Node-Module je
+   Plattform, nicht gefunden.
+3. **Loader:** Imports aus `.ts`/`.js` sammeln (TS-Parser), für jede Plattform der Ziele auflösen,
+   Fehler setzen. Die Plattformen kommen über den `ProjectHost` (CLI aus der Config, Language Server
+   aus der `jul-config.yaml` der Datei, Playground fest `browser`). Neue Fehlercodes im Bereich 3100
+   für nicht auflösbare Imports, Node-Module bei `browser` und dynamische Imports in fremdem Code.
+   Abschnitte in `error-codes.md`.
+4. **Emitter, Bundle-Modus:** Namen auf oberster Ebene eindeutig je Datei, Importe aus JUL-Modulen
+   als direkte Bindung, Importe aus fremden Modulen über `__require`. Die bisherige Ausgabe je Datei
+   (für `jul test`) bleibt.
+5. **Bundler** (`compiler/bundler.ts`): Module in Importreihenfolge, Modulfunktionen für fremden
+   Code, `__require`, externe Importe je Plattform, Form je Plattform (ES-Modul oder IIFE), Shebang,
+   Source Map. Tests ohne IO, mit Ausführung des Bundles in Tests, wo es billig ist.
+6. **CLI umstellen:** `compileProject` ruft je Ziel den Bundler statt webpack. `chmod` bleibt.
+   Entscheiden, ob die Zwischendateien in `out` noch geschrieben werden (der Bundler braucht sie
+   nicht mehr).
+7. **`jul test`:** lädt die Module weiter einzeln über `registerHooks`. Die Hooks lösen fremde
+   Importe mit demselben Resolver (Plattform `node`) auf, damit Test und Build dasselbe Modul finden.
+8. **Playground:** bündelt mit demselben Bundler für `browser`. `link-modules.js` und
+   `es-module-lexer` fallen weg, `getSourceLocationFromStack` wertet die Map des Bundles aus statt
+   der `mappings` je Datei.
+9. **Abhängigkeiten entfernen:** `webpack`, `source-map-loader` (Compiler), `es-module-lexer`
+   (Homepage). Die Doku-Stellen, die webpack nennen, anpassen (README, Kommentare in `compiler.ts`,
+   [backlog/runtime-linking.md](../backlog/runtime-linking.md), [backlog/source-maps.md](../backlog/source-maps.md)).
+   Handbuch: Abschnitt zu `targets` und zur Regel für npm-Pakete je Plattform.
+10. **Messen:** Build-Zeit von yugioh vorher und nachher, `npm run bench-runtime` für den erzeugten
+    Code (Scope Hoisting statt webpacks Verkettung kann die Laufzeit verschieben), Bundle-Größe.
+    yugioh im Browser und die Benches unter Node laufen lassen, `jul-examples` bauen.
+
+## Offen
+
+- Bundler-Eigenheiten, die Pakete erwarten (`process.env.NODE_ENV`, `__dirname`, Importe von CSS
+  oder Bildern): erst, wenn ein echtes Paket es braucht.
+- Wie `--target` ein Ziel benennt: Index, `outputFolder` oder ein eigenes Feld `name` im Ziel.
+- Native Binaries: eigenes Vorhaben, siehe „Ziele in der Config“.
+
+## Stand
+
+Nichts umgesetzt.
