@@ -722,3 +722,6 @@
 2026-12-20 10:17:28	d781993+	-	ADV-DEV-56627	yugioh	parse+check	5	22537.59	24327.44	24327.44	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
 2026-12-20 10:17:28	d781993+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1318.38	1356.23	1356.23	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
 2026-12-20 10:17:28	d781993+	-	ADV-DEV-56627	yugioh	parse	5	110.16	125.63	125.63	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
+2026-12-20 10:48:55	4cd4239+	-	ADV-DEV-56627	yugioh	parse+check	5	24079.94	24173.11	24173.11	Emitter: Vorziehen aus Ausdrücken
+2026-12-20 10:48:55	4cd4239+	-	ADV-DEV-56627	yugioh	parse+check geteilt	5	1356.44	1525.05	1525.05	Emitter: Vorziehen aus Ausdrücken
+2026-12-20 10:48:55	4cd4239+	-	ADV-DEV-56627	yugioh	parse	5	111.54	114.98	114.98	Emitter: Vorziehen aus Ausdrücken

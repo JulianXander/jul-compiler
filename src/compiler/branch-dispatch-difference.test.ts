@@ -178,8 +178,8 @@ ${getCatchAllBranches(branches, '\t\t\t\t')}
 
 /**
  * Wie der Emitter das branching ausgibt: statement in Return-Position als if-Blöcke (branchingStatementsToJs),
- * tail als Schleife mit if-Blöcken, expression als ?:-Kette, definition und callback als if-Blöcke mit
- * Ausgang statt return.
+ * tail als Schleife mit if-Blöcken, expression als ?:-Kette ohne Arrows oder vorgezogen als if-Blöcke,
+ * definition und callback als if-Blöcke mit Ausgang statt return.
  */
 type EmitForm = 'statement' | 'tail' | 'expression' | 'definition' | 'callback';
 
@@ -213,7 +213,7 @@ function getDispatchDifferences(type: string, branches: string, form: EmitForm =
 			expect(dispatchJs, 'keine Schleife emittiert').to.contain('continue;');
 			break;
 		case 'expression':
-			expect(dispatchJs, 'keine ?:-Kette emittiert').not.to.contain('if (');
+			expect(dispatchJs, 'branch als IIFE emittiert').not.to.contain('})()');
 			break;
 	}
 	const dispatch = runModule(dispatchJs);

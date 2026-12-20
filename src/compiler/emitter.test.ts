@@ -387,8 +387,8 @@ describe('Emitter branching mit Typinformation', () => {
 		[[length: 3]] => 1
 	2`);
 	});
-	// Mitten in einem Ausdruck bleibt es eine ?:-Kette mit den branches als Arrow.
-	it('branching als Argument eines Aufrufs bleibt eine ?:-Kette', () => {
+	// Mitten in einem Ausdruck: branches mit einem einzigen Ausdruck stehen direkt in der ?:-Kette.
+	it('branching als Argument eines Aufrufs mit einfachen branches bleibt eine ?:-Kette ohne Arrows', () => {
 		expectBranchingEmit(`g = (v: Any) => v
 f = (x: Or([] Text)) =>
 	g(
@@ -396,14 +396,30 @@ f = (x: Or([] Text)) =>
 			[Empty] => 1
 			() => 2
 	)`, `
-		let f$branch1, f$branch2;
 		return g(x === undefined
-				? (f$branch1 = () => {
-					return 1
-				})()
-				: (f$branch2 = () => {
-					return 2
-				})())`);
+				? 1
+				: 2)`);
+	});
+	// Ein branch mit Parameter-Kopf ist kein einzelner Ausdruck: Das branching wird vor die Anweisung
+	// gezogen, als if-Blöcke im benannten Block.
+	it('branching als Argument eines Aufrufs mit Parameter-Kopf wird vorgezogen', () => {
+		expectBranchingEmit(`g = (v: Any) => v
+f = (x: Or([] Text)) =>
+	g(
+		x ?
+			(t: Text) => t
+			() => 2
+	)`, `
+		let _branchingOut0;
+		_branching0: {
+			if (x !== undefined) {
+				const t = x;
+				_branchingOut0 = t;
+				break _branching0;
+			}
+			_branchingOut0 = 2;
+		}
+		return g(_branchingOut0)`);
 	});
 	// Als Wert einer Definition: if-Blöcke im benannten Block, nur der Catch-all ohne break.
 	it('branching als Wert einer Definition wird zu if-Blöcken im benannten Block', () => {
@@ -2781,7 +2797,9 @@ f = () =>
 					})),
 		)`);
 	});
-	it('das Arrow um das Argument einer ?-Kette deklariert die Namen seiner branches selbst', () => {
+	// In einem Funktionsrumpf wird das Argument einer ?-Kette in eine Hilfsvariable gezogen, das Ergebnis
+	// ebenso: kein Arrow um das Argument, die Reihenfolge der Auswertung bleibt.
+	it('das Argument einer ?-Kette wird vorgezogen statt in ein Arrow gelegt', () => {
 		expectNamedBody(`g = (y: Or([] Text)) => y
 f = (x: Or([] Text)) =>
 	r = add(
@@ -2791,51 +2809,60 @@ f = (x: Or([] Text)) =>
 		0
 	)
 	r.add(1)`, `
-		let f$branching1;
-		const r = (((f$branching1 = (_arg) => {
-				let f$branch1, f$branch2;
-				return _arg !== undefined
-				? (f$branch1 = () => {
-					return 1
-				})()
-				: (f$branch2 = () => {
-					return 2
-				})();
-			})(g(x))) + 0);
+		const _t0 = g(x);
+		const _t1 = _t0 !== undefined
+			? 1
+			: 2;
+		const r = ((_t1) + 0);
 		return _addInteger(r, 1)`);
 	});
-	// Das Präfix-Argument wird vor der IIFE emittiert, läuft aber in ihr. Läge die Deklaration außen, finge
-	// die IIFE die Variable ein.
+	// Auf oberster Ebene wird nicht vorgezogen. Das Präfix-Argument wird vor der IIFE emittiert, läuft aber
+	// in ihr. Läge die Deklaration außen, finge die IIFE die Variable ein.
 	it('Listenschleife als IIFE deklariert die Namen ihres Präfix-Arguments', () => {
+		const parsed = parseCode(`xs = [1 2]
+r = log(xs.filter((value) => value.equal(1)).map((value) => [value]))`, 'dummy.jul');
+		checkTypes(parsed, {});
+		const compiled = syntaxTreeToJs(parsed.checkResult!, parsed.checked!.expressions!, '', 'dummy.jul');
+		expect(withoutImports(compiled)).to.contain(`export const r = log((r$map1 = () => {
+			let r$filter1;
+			const _listValues = (r$filter1 = () => {
+			const _listValues = xs;`);
+	});
+	// Im Funktionsrumpf werden beide Listenschleifen nacheinander vor die Anweisung gezogen.
+	it('verkettete Listenschleifen im Argument werden nacheinander vorgezogen', () => {
 		expectNamedBody(`f = (xs: List(Integer)) =>
 	log(xs.filter((value) => value.equal(1)).map((value) => [value]))`, `
-		let f$map1;
-		return log((f$map1 = () => {
-					let f$filter1;
-					const _listValues = (f$filter1 = () => {
-					const _listValues = xs;
-					if (!_listValues) {
-						return undefined;
-					}
-					const _listResult = [];
-					for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
-						const value = _listValues[_listIndex];
-						if (value === 1) {
-							_listResult.push(_listValues[_listIndex]);
-						}
-					}
-					return _listResult.length ? _listResult : undefined;
-				})();
-					if (!_listValues) {
-						return undefined;
-					}
-					const _listResult = [];
-					for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
-						const value = _listValues[_listIndex];
-						_listResult.push([value]);
-					}
-					return _listResult.length ? _listResult : undefined;
-				})())`);
+		let _listOut0;
+		_list0: {
+			const _listValues = xs;
+			if (!_listValues) {
+				_listOut0 = undefined;
+				break _list0;
+			}
+			const _listResult = [];
+			for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+				const value = _listValues[_listIndex];
+				if (value === 1) {
+					_listResult.push(_listValues[_listIndex]);
+				}
+			}
+			_listOut0 = _listResult.length ? _listResult : undefined;
+		}
+		let _listOut1;
+		_list1: {
+			const _listValues = _listOut0;
+			if (!_listValues) {
+				_listOut1 = undefined;
+				break _list1;
+			}
+			const _listResult = [];
+			for (let _listIndex = 0; _listIndex < _listValues.length; _listIndex++) {
+				const value = _listValues[_listIndex];
+				_listResult.push([value]);
+			}
+			_listOut1 = _listResult.length ? _listResult : undefined;
+		}
+		return log(_listOut1)`);
 	});
 	it('auf oberster Ebene steht die Deklaration am Anfang des Moduls', () => {
 		const parsed = parseCode('x = log((a) => a)', 'dummy.jul');

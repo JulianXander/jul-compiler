@@ -17,6 +17,7 @@ möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax, gemessen 
 | Listenschleife als Definition in einem Rumpf im benannten Block statt IIFE (`inlinedListDefinitionToJs`, zweiter Teil von Punkt 1) | Suche −6,0 % |
 | Branch-Arme als Anweisungen statt IIFE auch als Wert einer Definition und als Ergebnis eines Listen-Callbacks (`branchingDefinitionToJs`, dritter Teil von Punkt 1) | Suche −8,5 %, `games` −11,1 % |
 | Gemeinsamer Ausgang `Exit` für Rumpf, branching und Listenschleife, beliebig verschachtelt (vierter Teil von Punkt 1) | Suche −4,2 % |
+| Vorziehen aus Ausdrücken: einfache Arme direkt in der ?:-Kette, Sammelpunkt je Anweisung, and/or und ?: als Anweisungen (letzter Teil von Punkt 1) | Suche −9,4 %, `games` −6,4 % |
 | Stabile Objektformen: geschlossene Records, jedes Feld ohne `?` steht im Literal, nur `b?: X` darf fehlen (Migration mit `scripts/migrate-optional-fields.mjs`). Gewonnen hat die Migration selbst, weil `GameCard` und `GameState` immer alle Felder haben. Sortieren der Schlüssel und Ausschreiben der Spreads im Emitter brachten nichts (siehe „Gemessen, kein Gewinn“) | etwa −15 % (166 bis 175 s auf 144 bis 146 s) |
 | Integer als `number` im sicheren Bereich, sonst `bigint` ([integer-darstellung.md](../integer-darstellung.md), 08.11.2026) | Partie Greedy gegen Greedy −16,9 % |
 
@@ -50,6 +51,15 @@ möglichst schnelles JS aus unverändertem JUL-Code, ohne neue Syntax, gemessen 
 - **Umfang im yugioh-Such-Bundle:** IIFEs 438 → 393. Übrig: 175 Listenschleifen, 167 Branch-Arme und 51 Arrows um ein Branch-Argument, alle mitten in Ausdrücken (83 ?:-Ketten), dazu Definitionen auf oberster Ebene.
 - **yugioh-Suche** (`ab-search.js --base-bundle` gegen das Bundle des vorigen Schritts, 12 Runden): Suite −4,2 % (95 %: −6,7 bis −1,7), Menge `games` −2,8 % (−6,8 bis +1,4, nicht nachweisbar). `inputs_hash` gleich, Tests und Fuzz (Seeds 1–50) grün.
 - **Fixtures:** unverändert.
+
+**Vorziehen aus Ausdrücken** (20.12.2026), in drei Stufen:
+- **Stufe 1, einfache Arme:** Ein Arm aus einem einzigen Ausdruck ohne eigene Bindung (außer `_` oder dem Namen des Arguments selbst) steht direkt in der `?:`-Kette, ohne Arrow (`getExpressionArm`). Nicht im Coverage-Modus, und nur wenn der Ausdruck selbst nichts Vorzuziehendes enthält.
+- **Stufe 2, Sammelpunkt je Anweisung:** `functionBodyToJs` gibt jeder Anweisung, die etwas Vorzuziehendes enthält (`statementNeedsHoisting`), einen `HoistContext`. Darin wird in A-Normalform emittiert: Jeder Aufruf und jedes branching, das nicht selbst die Anweisung ist, kommt in Emissionsreihenfolge in `const _tN = …` davor, eine Listenschleife in `let _listOutN; _listN: {…}`, ein branching mit Anweisungs-Armen in `let _branchingOutN; _branchingN: {…}` (beide mit `assign`-Ausgang), das Argument einer `?:`-Kette in `const _tN`. Emissionsreihenfolge ist Auswertungsreihenfolge, also bleibt die Reihenfolge der Seiteneffekte. Eine Variable oder ein Literal bleibt stehen.
+- **Stufe 3, bedingte Positionen:** Der zweite Operand von `and`/`or` mit Vorzuziehendem wird zu `let _tN = a; if (_tN) { …; _tN = b; }` (bei `or` `!_tN`). Ein branching mit Vorzuziehendem in einem Arm wird als Ganzes zu if-Blöcken, das Vorgezogene steht dann im Block seines Arms. Was nicht vorgezogen wird (Funktionsliterale, `assert`, bedingte Teile ohne Vorzuziehendes), wird ohne Sammelpunkt emittiert.
+- **Umfang im yugioh-Such-Bundle:** IIFEs 393 → 3, alle auf oberster Ebene des Bench-Einstiegs (dort gibt es keinen Sammelpunkt, Definitionen werden exportiert). Bundle 3553 → 3534 kB.
+- **yugioh-Suche** (`ab-search.js --base-bundle` gegen das Bundle des vorigen Schritts, 12 Runden): Suite −9,4 % (95 %: −11,9 bis −7,3), Menge `games` −6,4 % (−7,7 bis −4,9). `inputs_hash` gleich, 697 Tests und Fuzz (Seeds 1–50) grün. `jul test` 5,1 → 4,9 s.
+- **Tests:** `hoisting.test.ts` führt den Code aus und prüft die Reihenfolge per protokollierendem Aufruf und dass bedingte Teile nur bei Bedarf laufen. Die Differenzprüfung des Dispatch läuft in Ausdrucksposition jetzt über beide Wege (?:-Kette und vorgezogen).
+- **Fixtures:** Compiler-Benches nach dem Schritt mit `--save` protokolliert. `bench-runtime` streute zwischen zwei Läufen auf demselben Stand bis 18 % (`attackRound`), die Ausschläge (auch bei `json`/`parsing`, die der Emitter nicht berührt) sind Drift.
 
 **Gemessen, kein Gewinn:**
 - `equal`, `not` und `getElement` direkt ausschreiben: V8 inlinet die Wrapper selbst.
@@ -89,16 +99,16 @@ Je Punkt erst die Fixture in `scripts/bench-runtime` auf dem ungeänderten Compi
 dass der Gewinn im echten Lauf ankommt. Gewinne unter etwa 5 % lassen sich dort nur mit mehreren
 abwechselnden Läufen nachweisen.
 
-1. **Branches ohne sofort aufgerufene Arrows: geschätzt 1 bis 3 %.**
+1. **Branches ohne sofort aufgerufene Arrows: geschätzt 1 bis 3 %, erledigt (zusammen −30 % Suche).**
    - Heute erzeugt jeder Branch `(() => { return x })()`, und ein Argument ohne Referenz wird zu `((_arg) => …)(y)`.
    - Besteht ein Branch nur aus einem Ausdruck, kommt dieser direkt in die `?:`-Kette. An Statement-Position wird daraus `if`/`else` mit Blöcken.
    - TurboFan inlinet die Arrows im optimierten Code meist ohnehin. Der Gewinn liegt in der Aufwärmphase, bei den Closure-Allokationen und in der Codegröße.
    - **Messung vom 01.12.2026** (Versuch mit benannten Funktionen, siehe [entscheidungen.md](../entscheidungen.md)): Die Closures dieser IIFEs entstehen in der yugioh-Suche wirklich je Aufruf. 8 Bytes mehr je Closure trieben die Scavenges um 4,5 %, grob geschätzt ist also rund ein Drittel der allokierten Bytes IIFE- und Callback-Closures. Dasselbe gilt für die IIFEs der Listenschleifen aus `inlinedListCallToJs`, die als Anweisung ebenfalls ohne Closure auskämen. Im Profil fiele ihre Zeit dann von selbst der umgebenden Funktion zu.
    - **Erster und zweiter Teil erledigt (12.12.2026):** Listenschleifen als Rückgabewert (Suche −6,8 %) und als Definition (−6,0 %), siehe Erledigt. Die Schätzung „1 bis 3 %“ war für Listenschleifen zu niedrig.
-   - **Offen, Listenschleifen mitten in Ausdrücken** (Zählung im yugioh-Such-Bundle nach dem zweiten Teil): 113 als Argument eines Aufrufs (`x.filter(…).length()`), 17 als Feld eines Records, 11 als Operand, 8 unter `!`, 16 als Liste einer weiteren Schleife (Kette), alle unbedingt ausgewertet; 40 bedingt (in `?:`, `&&`, `||`). Unbedingte ließen sich vor die Anweisung ziehen (`let _listN; _listN: {…}`, dann `f(_listN)`): Dafür braucht der Emitter einen Sammelpunkt für vorgezogene Anweisungen je Anweisung, und das Vorziehen ändert die Reihenfolge gegenüber Argumenten links davon (sichtbar nur bei Seiteneffekten wie `log`, `nowMs`). Bedingte bleiben IIFEs. Erst Labor am Bundle.
+   - **Listenschleifen mitten in Ausdrücken, inzwischen erledigt** (Zählung im yugioh-Such-Bundle nach dem zweiten Teil): 113 als Argument eines Aufrufs (`x.filter(…).length()`), 17 als Feld eines Records, 11 als Operand, 8 unter `!`, 16 als Liste einer weiteren Schleife (Kette), alle unbedingt ausgewertet; 40 bedingt (in `?:`, `&&`, `||`). Unbedingte ließen sich vor die Anweisung ziehen (`let _listN; _listN: {…}`, dann `f(_listN)`): Dafür braucht der Emitter einen Sammelpunkt für vorgezogene Anweisungen je Anweisung, und das Vorziehen ändert die Reihenfolge gegenüber Argumenten links davon (sichtbar nur bei Seiteneffekten wie `log`, `nowMs`). Bedingte bleiben IIFEs. Erst Labor am Bundle.
    - **Dritter Teil erledigt (20.12.2026):** Branch-Arme als Wert einer Definition und als Ergebnis eines Listen-Callbacks (Suche −8,5 %), siehe Erledigt.
-   - **Vierter Teil erledigt (20.12.2026):** gemeinsamer Ausgang `Exit` (Suche −4,2 %), siehe Erledigt. Das Vorziehen aus Ausdrücken (die beiden offenen Punkte hier) wird damit ein weiterer `assign`-Ausgang in eine Hilfsvariable, wie `_listOutN`. Es fehlt noch der Sammelpunkt für vorgezogene Anweisungen je Anweisung.
-   - **Offen, Branch-Arme mitten in Ausdrücken** (`c ? (() => { return x })() : …`, im yugioh-Such-Bundle noch 81 Ketten in Rümpfen: 43 als Record-Feld, 18 als Listenelement, 11 als Argument, 9 als Operand von `&&`/`||`). Besteht ein Arm nur aus einem Ausdruck, kann dieser direkt in die `?:`-Kette. Sonst wie bei den Listenschleifen vorziehen.
+   - **Vierter Teil erledigt (20.12.2026):** gemeinsamer Ausgang `Exit` (Suche −4,2 %), siehe Erledigt.
+   - **Letzter Teil erledigt (20.12.2026):** Vorziehen aus Ausdrücken samt bedingten Positionen (Suche −9,4 %), siehe Erledigt. Damit sind auch die beiden offenen Punkte oben (Listenschleifen und Branch-Arme mitten in Ausdrücken) erledigt. IIFEs gibt es nur noch auf oberster Ebene eines Moduls und ohne Typinformation.
    - Fixture: `branching`.
 2. **In-place für den Akkumulator von `aggregate`: geschätzt 1 bis 3 %.**
    - Den Startwert einmal kopieren, danach in-place weiterarbeiten. Das gilt, solange der Callback den Akkumulator nur als Quelle von `setElement`, `setField` oder Spread verwendet oder unverändert zurückgibt.

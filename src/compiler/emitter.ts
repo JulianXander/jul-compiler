@@ -76,6 +76,15 @@ let coverageIds: number[] = [];
  */
 let blockLabelCount = 0;
 /**
+ * Zähler für die Hilfsvariablen `_tN` vorgezogener Werte (siehe HoistContext). Je Datei ab 0.
+ */
+let temporaryCount = 0;
+/**
+ * Der Sammelpunkt der laufenden Anweisung, siehe HoistContext. undefined, wo nichts vorgezogen werden darf:
+ * außerhalb einer Anweisung, die etwas vorzieht, und in bedingt ausgewerteten Teilen.
+ */
+let hoistContext: HoistContext | undefined;
+/**
  * Vergebene Namen anonymer Funktionen je Präfix `<Definition>$<Art>`, siehe reserveFunctionName.
  * undefined außerhalb von syntaxTreeToJsWithMappings, also beim constant folding
  * (functionLiteralToEvaluableJs), dann bleiben anonyme Funktionen ohne Namen.
@@ -296,6 +305,8 @@ export function syntaxTreeToJsWithMappings(
 	emitCoverage = !!options.coverage;
 	coverageIds = [];
 	blockLabelCount = 0;
+	temporaryCount = 0;
+	hoistContext = undefined;
 	anonymousFunctionCounts = new Map();
 	try {
 		const { js: statementsJs, declarationJs } = withFunctionNameScope(() => expressions.flatMap((expression, index) => {
@@ -392,11 +403,203 @@ function getDefinitionJs(isExport: boolean, nameJs: string, valueJs: string): st
 	return `${isExport ? 'export ' : ''}const ${nameJs} = ${valueJs};`;
 }
 
+//#region Vorziehen aus Ausdrücken
+
+/**
+ * Der Sammelpunkt einer Anweisung: Was in einem Ausdruck Anweisungen braucht (Listenschleife, branching,
+ * and/or mit solchen Teilen, das Argument eines branchings), steht davor statt in einer IIFE, sein Wert in
+ * einer Hilfsvariable (`let _listOutN; _listN: {…}`, `const _tN = …`). Den Sammelpunkt bekommt nur eine
+ * Anweisung, die so etwas enthält (statementNeedsHoisting), alle anderen bleiben, wie sie sind.
+ *
+ * Reihenfolge: In einer solchen Anweisung kommt jeder Aufruf und jedes branching in eine Hilfsvariable, in der
+ * Reihenfolge, in der der Emitter sie erzeugt, und das ist die Auswertungsreihenfolge (expressionToJs). Was
+ * davor steht, ist damit schon ausgewertet, wenn ein späterer Teil vorgezogen wird. Referenzen, Literale und
+ * Feldzugriffe bleiben stehen: JUL-Werte und -Bindungen ändern sich nicht, sie liefern also zu jeder Zeit
+ * dasselbe.
+ *
+ * Bedingt ausgewertete Teile (die weiteren Operanden von and/or, die Arme einer ?:-Kette, die Meldung eines
+ * assert, ein Arrow) bekommen keinen Sammelpunkt: Was sie enthalten, käme sonst unbedingt davor. Enthält ein
+ * solcher Teil selbst etwas Vorzuziehendes, wird das Ganze zu Anweisungen (and/or zu if, branching zu
+ * if-Blöcken), deren Blöcke je einen eigenen Sammelpunkt haben.
+ */
+interface HoistContext {
+	/** Die Anweisungen vor der laufenden Anweisung, in Auswertungsreihenfolge, eingerückt mit indent */
+	readonly statements: string[];
+	readonly indent: number;
+	/** Die Ausdrücke, deren Wert die Anweisung selbst nimmt: ohne eigene Hilfsvariable */
+	readonly roots: ReadonlySet<ParseExpression>;
+	/**
+	 * Das JS schon emittierter Ausdrücke. Emittiert der Emitter einen Ausdruck zweimal (etwa das Präfix-Argument
+	 * bei benannten Argumenten), darf er ihn nicht ein zweites Mal vorziehen.
+	 */
+	readonly emitted: Map<ParseExpression, string>;
+}
+
+function createHoistContext(indent: number, roots: (ParseExpression | undefined)[]): HoistContext {
+	return {
+		statements: [],
+		indent: indent,
+		roots: new Set(roots.filter(isDefined)),
+		emitted: new Map(),
+	};
+}
+
+function withHoistContext<T>(context: HoistContext | undefined, emit: () => T): T {
+	const previous = hoistContext;
+	hoistContext = context;
+	try {
+		return emit();
+	}
+	finally {
+		hoistContext = previous;
+	}
+}
+
+/** Schiebt die Anweisung vor die laufende Anweisung, der Sammelpunkt muss bestehen */
+function pushHoistedStatement(statementJs: string): void {
+	hoistContext!.statements.push(statementJs);
+}
+
+/** Eine neue Hilfsvariable mit dem Wert valueJs vor der laufenden Anweisung */
+function hoistValueJs(valueJs: string): string {
+	const nameJs = `_t${temporaryCount++}`;
+	pushHoistedStatement(`const ${nameJs} = ${valueJs};`);
+	return nameJs;
+}
+
+/** Ein Name oder Literal ohne Auswertung: braucht keine Hilfsvariable */
+function isPlainJs(js: string): boolean {
+	return /^[\w$]+$/.test(js);
+}
+
 function expressionToJs(
 	checkResult: CheckResult,
 	expression: ParseExpression,
 	indent: number,
 	topLevel: boolean = false,
+): string {
+	const context = hoistContext;
+	if (!context) {
+		return expressionToJsUnhoisted(checkResult, expression, indent, topLevel);
+	}
+	const emittedJs = context.emitted.get(expression);
+	if (emittedJs !== undefined) {
+		return emittedJs;
+	}
+	let js = expressionToJsUnhoisted(checkResult, expression, indent, topLevel);
+	if ((expression.type === 'functionCall' || expression.type === 'branching')
+		&& !context.roots.has(expression)
+		&& !isPlainJs(js)) {
+		js = hoistValueJs(js);
+	}
+	context.emitted.set(expression, js);
+	return js;
+}
+
+/**
+ * Enthält der Ausdruck etwas, das der Emitter mit Sammelpunkt vorzieht? Muss nicht genau sein: Ohne Sammelpunkt
+ * zieht der Emitter nichts vor (dann bleiben IIFEs), mit Sammelpunkt ohne Bedarf entstehen nur überflüssige
+ * Hilfsvariablen. Funktionsliterale haben eigene Anweisungen und zählen nicht.
+ */
+function containsHoistable(checkResult: CheckResult, expression: PositionedExpression | ParseListValue | undefined): boolean {
+	if (!expression) {
+		return false;
+	}
+	switch (expression.type) {
+		case 'functionLiteral':
+			return false;
+		case 'functionCall': {
+			const functionExpression = expression.functionExpression;
+			if (functionExpression
+				&& (isNamedFunction(functionExpression, 'assert') || isNamedFunction(functionExpression, 'test'))) {
+				return false;
+			}
+			if (getInlinedListCall(expression)) {
+				return true;
+			}
+			break;
+		}
+		case 'branching': {
+			const dispatch = useTypeInfo
+				? getBranchDispatch(checkResult, expression)
+				: undefined;
+			if (!dispatch) {
+				break;
+			}
+			const argument = (expression.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
+			// Ein Argument ohne Referenz wird vorgezogen statt im umschließenden Arrow gebunden.
+			if (argument.type !== 'reference'
+				|| containsHoistable(checkResult, argument)) {
+				return true;
+			}
+			if (isSimpleBranching(checkResult, expression, dispatch)) {
+				return false;
+			}
+			return !!getInlinableDispatch(checkResult, expression);
+		}
+	}
+	return !!forEachChild(expression, child =>
+		containsHoistable(checkResult, child)
+			? true
+			: undefined);
+}
+
+/**
+ * Braucht die Anweisung einen Sammelpunkt? Eine Definition oder ein Ergebnis, das selbst schon als Anweisungen
+ * entsteht (Listenschleife, branching), zählt nur mit dem, was davor ausgewertet wird: der Liste und dem
+ * Startwert bzw. dem Argument.
+ */
+function statementNeedsHoisting(checkResult: CheckResult, statement: ParseExpression, isResult: boolean): boolean {
+	if (!useTypeInfo) {
+		return false;
+	}
+	const value = statement.type === 'definition' || statement.type === 'destructuring'
+		? statement.value
+		: statement;
+	if (!value) {
+		return false;
+	}
+	const isStatementForm = isResult
+		|| (statement.type === 'definition' && statement.name.name !== discardName);
+	if (isStatementForm) {
+		const listCall = value.type === 'functionCall'
+			? getInlinedListCall(value)
+			: undefined;
+		if (listCall) {
+			return listCall.inputs.some(input => containsHoistable(checkResult, input));
+		}
+		if (value.type === 'branching'
+			&& getInlinableDispatch(checkResult, value)) {
+			return containsHoistable(checkResult, (value.args as { values: ParseListValue[]; }).values[0]);
+		}
+	}
+	return containsHoistable(checkResult, value);
+}
+
+/**
+ * Die Ausdrücke, deren Wert eine Anweisung direkt nimmt: keine eigene Hilfsvariable (siehe HoistContext).
+ */
+function getStatementRoots(statement: ParseExpression): (ParseExpression | undefined)[] {
+	const value = statement.type === 'definition' || statement.type === 'destructuring'
+		? statement.value
+		: statement;
+	const roots: (ParseExpression | undefined)[] = [statement, value];
+	if (value?.type === 'branching') {
+		roots.push((value.args as { values: ParseListValue[]; } | undefined)?.values[0] as ParseValueExpression | undefined);
+	}
+	if (value?.type === 'functionCall') {
+		roots.push(...getInlinedListCall(value)?.inputs ?? []);
+	}
+	return roots;
+}
+
+//#endregion Vorziehen aus Ausdrücken
+
+function expressionToJsUnhoisted(
+	checkResult: CheckResult,
+	expression: ParseExpression,
+	indent: number,
+	topLevel: boolean,
 ): string {
 	switch (expression.type) {
 		case 'branching': {
@@ -408,7 +611,7 @@ function expressionToJs(
 				? getBranchDispatch(checkResult, expression)
 				: undefined;
 			if (dispatch) {
-				return branchDispatchToJs(checkResult, expression, dispatch, indent);
+				return branchingExpressionToJs(checkResult, expression, dispatch, indent);
 			}
 			const innerIndent = indent + 1;
 			const jsValues = [
@@ -922,39 +1125,50 @@ function functionBodyToJs(checkResult: CheckResult, expressions: ParseExpression
 			&& isRemovedAssert(expression)) {
 			return [];
 		}
-		const markerJs = sourcePositionMarkerJs(expression);
-		// Die letzte Expression ist der Rückgabewert
-		if (isLast) {
-			if (tail
-				&& (expression.type === 'functionCall' || expression.type === 'branching')
-				&& (tail.calls.has(expression as ParseFunctionCall) || tail.branchings.has(expression as ParseBranching))) {
-				return `${markerJs}${tailExpressionToJs(checkResult, expression, indent, tail)}`;
-			}
-			if (expression.type === 'branching') {
-				const dispatch = getInlinableDispatch(checkResult, expression);
-				if (dispatch) {
-					return `${markerJs}${branchingStatementsToJs(checkResult, expression, dispatch, indent, tail, exit)}`;
-				}
-			}
-			// Listenschleife als Anweisungen statt IIFE, siehe inlinedListCallToJs
-			if (expression.type === 'functionCall') {
-				const listJs = inlinedListToExitJs(checkResult, expression, indent, exit);
-				if (listJs !== undefined) {
-					return `${markerJs}${listJs}`;
-				}
-			}
-			if (expression.type === 'definition') {
-				return `${markerJs}${bodyStatementToJs(checkResult, expression, indent)}${delimiter}${exitToJs(exit, escapeReservedJsVariableName(expression.name.name), indent)}`;
-			}
-			const expressionJs = expressionToJs(checkResult, expression, indent);
-			// Der Rückgabewert eines Ausdrucks steht wie bisher ohne Semikolon.
-			return markerJs + (exit.kind === 'return'
-				? `return ${expressionJs}`
-				: exitToJs(exit, expressionJs, indent));
-		}
-		return markerJs + bodyStatementToJs(checkResult, expression, indent);
+		// Jede Anweisung hat ihren eigenen Sammelpunkt oder keinen, auch keinen von außen (siehe HoistContext).
+		const context = statementNeedsHoisting(checkResult, expression, isLast)
+			? createHoistContext(indent, getStatementRoots(expression))
+			: undefined;
+		const statementJs = withHoistContext(context, () => isLast
+			? resultStatementToJs(checkResult, expression, indent, tail, exit)
+			: bodyStatementToJs(checkResult, expression, indent));
+		return sourcePositionMarkerJs(expression)
+			+ [...context?.statements ?? [], statementJs].join(delimiter);
 	})).join(delimiter);
 	return js;
+}
+
+/**
+ * Die letzte Anweisung eines Rumpfs: Ihr Ergebnis geht an exit.
+ */
+function resultStatementToJs(checkResult: CheckResult, expression: ParseExpression, indent: number, tail: TailContext | undefined, exit: Exit): string {
+	const delimiter = getRowDelimiterJs(indent);
+	if (tail
+		&& (expression.type === 'functionCall' || expression.type === 'branching')
+		&& (tail.calls.has(expression as ParseFunctionCall) || tail.branchings.has(expression as ParseBranching))) {
+		return tailExpressionToJs(checkResult, expression, indent, tail);
+	}
+	if (expression.type === 'branching') {
+		const dispatch = getInlinableDispatch(checkResult, expression);
+		if (dispatch) {
+			return branchingStatementsToJs(checkResult, expression, dispatch, indent, tail, exit);
+		}
+	}
+	// Listenschleife als Anweisungen statt IIFE, siehe inlinedListCallToJs
+	if (expression.type === 'functionCall') {
+		const listJs = inlinedListToExitJs(checkResult, expression, indent, exit);
+		if (listJs !== undefined) {
+			return listJs;
+		}
+	}
+	if (expression.type === 'definition') {
+		return `${bodyStatementToJs(checkResult, expression, indent)}${delimiter}${exitToJs(exit, escapeReservedJsVariableName(expression.name.name), indent)}`;
+	}
+	const expressionJs = expressionToJs(checkResult, expression, indent);
+	// Der Rückgabewert eines Ausdrucks steht wie bisher ohne Semikolon.
+	return exit.kind === 'return'
+		? `return ${expressionJs}`
+		: exitToJs(exit, expressionJs, indent);
 }
 
 /**
@@ -970,6 +1184,16 @@ function functionLiteralToJsParts(
 	literal: ParseFunctionLiteral,
 	indent: number,
 	tail?: TailContext,
+): { functionJs: string; paramsJs: string; delimiterJs: string; } {
+	// Eine eigene Funktion: Nichts daraus darf vor die Anweisung, in der sie steht (siehe HoistContext).
+	return withHoistContext(undefined, () => functionLiteralToJsPartsWithoutHoisting(checkResult, literal, indent, tail));
+}
+
+function functionLiteralToJsPartsWithoutHoisting(
+	checkResult: CheckResult,
+	literal: ParseFunctionLiteral,
+	indent: number,
+	tail: TailContext | undefined,
 ): { functionJs: string; paramsJs: string; delimiterJs: string; } {
 	const { params, body } = literal;
 	let argsJs: string;
@@ -1136,7 +1360,8 @@ function withFunctionNameScope(emit: () => string): { js: string; declarationJs:
  * Mit Namen darin wird der Rumpf zum Block, der sie deklariert.
  */
 function expressionArrowJs(argsJs: string, emitBody: () => string, indent: number): string {
-	const { js, declarationJs } = withFunctionNameScope(emitBody);
+	// Der Rumpf läuft im Arrow, also später oder bedingt: kein Sammelpunkt (siehe HoistContext).
+	const { js, declarationJs } = withFunctionNameScope(() => withHoistContext(undefined, emitBody));
 	return declarationJs
 		? `(${argsJs}) => {${getRowDelimiterJs(indent + 1)}${declarationJs}${getRowDelimiterJs(indent + 1)}return ${js};${getRowDelimiterJs(indent)}}`
 		: `(${argsJs}) => ${js}`;
@@ -1423,28 +1648,93 @@ function branchingStatementsToJs(
 //#region branching mit Typinformation
 
 /**
- * Eine ?:-Kette statt _branch: je branch der Test aus getBranchDispatch, der branch selbst als
- * Arrow an Ort und Stelle aufgerufen, ohne _createFunction. Ein nicht-Referenz-Argument wird
- * über ein umschließendes Arrow genau einmal ausgewertet.
+ * Ein Arm, der ohne Arrow direkt in der ?:-Kette stehen kann: ein einzelner Ausdruck (keine Definition), der
+ * nichts vorzuziehen hat und nichts bindet, außer dem Argument unter dessen eigenem Namen. Mit Coverage nicht:
+ * Der Zähler ist eine Anweisung.
+ */
+function getExpressionArm(checkResult: CheckResult, branch: ParseValueExpression, argument: ParseValueExpression): ParseExpression | undefined {
+	if (emitCoverage
+		|| branch.type !== 'functionLiteral'
+		|| branch.body.length !== 1) {
+		return undefined;
+	}
+	const params = branch.params;
+	if (params.type === 'parameters') {
+		const field = params.singleFields[0];
+		if (params.rest
+			|| params.singleFields.length > 1
+			|| (field
+				&& field.name.name !== discardName
+				&& !(argument.type === 'reference' && field.name.name === argument.name.name))) {
+			return undefined;
+		}
+	}
+	const expression = branch.body[0]!;
+	return expression.type === 'definition'
+		|| expression.type === 'destructuring'
+		|| containsHoistable(checkResult, expression)
+		? undefined
+		: expression;
+}
+
+/** Stehen alle emittierten Arme direkt in der ?:-Kette (getExpressionArm)? */
+function isSimpleBranching(checkResult: CheckResult, branching: ParseBranching, dispatch: BranchDispatch): boolean {
+	const argument = (branching.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
+	return dispatch.tests.every((test, index) =>
+		test.kind === 'never'
+		|| !!getExpressionArm(checkResult, branching.branches[index]!, argument));
+}
+
+/**
+ * Ein branching mitten in einem Ausdruck. Mit Sammelpunkt (siehe HoistContext) als if-Blöcke davor, außer alle Arme
+ * stehen direkt in der ?:-Kette. Sonst die ?:-Kette aus branchDispatchToJs.
+ */
+function branchingExpressionToJs(checkResult: CheckResult, branching: ParseBranching, dispatch: BranchDispatch, indent: number): string {
+	const context = hoistContext;
+	if (context
+		&& !isSimpleBranching(checkResult, branching, dispatch)) {
+		const inlinableDispatch = getInlinableDispatch(checkResult, branching);
+		if (inlinableDispatch) {
+			const labelNumber = blockLabelCount++;
+			const nameJs = `_branchingOut${labelNumber}`;
+			// Erst emittieren, dann ablegen: Was das Argument vorzieht, steht davor.
+			const assignmentJs = branchingAssignmentJs(checkResult, branching, inlinableDispatch, nameJs, `_branching${labelNumber}`, context.indent);
+			pushHoistedStatement(assignmentJs);
+			return nameJs;
+		}
+	}
+	return branchDispatchToJs(checkResult, branching, dispatch, indent);
+}
+
+/**
+ * Eine ?:-Kette statt _branch: je branch der Test aus getBranchDispatch, der branch selbst direkt als Ausdruck
+ * (getExpressionArm) oder als Arrow an Ort und Stelle aufgerufen, ohne _createFunction. Ein nicht-Referenz-Argument
+ * wird genau einmal ausgewertet: mit Sammelpunkt in eine Hilfsvariable davor, sonst über ein umschließendes Arrow.
  */
 function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching, dispatch: BranchDispatch, indent: number): string {
 	// getBranchDispatch liefert nur für x ? mit genau einem Argument ohne Spread ein Ergebnis
 	const argument = (branching.args as { values: ParseListValue[]; }).values[0] as ParseValueExpression;
 	const isReference = argument.type === 'reference';
-	const argumentJs = isReference
-		? referenceToJs(argument)
-		: '_arg';
-	const chainIndent = isReference
-		? indent
-		: indent + 1;
 	// Argument und Name vor den branches, damit die Namen anonymer Funktionen in Quellreihenfolge zählen.
 	// Das Argument wird außerhalb des umschließenden Arrows ausgewertet, also in dessen Scope.
 	const argumentValueJs = isReference
 		? undefined
 		: expressionToJs(checkResult, argument, indent);
-	const reservedName = isReference
-		? undefined
-		: reserveFunctionName(branching, 'branching');
+	const hoistedArgumentJs = argumentValueJs !== undefined && hoistContext
+		? isPlainJs(argumentValueJs)
+			? argumentValueJs
+			: hoistValueJs(argumentValueJs)
+		: undefined;
+	const argumentJs = isReference
+		? referenceToJs(argument)
+		: hoistedArgumentJs ?? '_arg';
+	const inArrow = !isReference && hoistedArgumentJs === undefined;
+	const chainIndent = inArrow
+		? indent + 1
+		: indent;
+	const reservedName = inArrow
+		? reserveFunctionName(branching, 'branching')
+		: undefined;
 	const delimiterJs = getRowDelimiterJs(chainIndent + 1);
 	const emitChain = (): string => {
 		let chainJs = '';
@@ -1452,7 +1742,7 @@ function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching,
 			if (test.kind === 'never') {
 				return;
 			}
-			const callJs = branchCallToJs(checkResult, branching.branches[index]!, argumentJs, chainIndent);
+			const callJs = branchCallToJs(checkResult, branching.branches[index]!, argument, argumentJs, chainIndent);
 			if (test.kind === 'always') {
 				chainJs += callJs;
 				return;
@@ -1464,16 +1754,24 @@ function branchDispatchToJs(checkResult: CheckResult, branching: ParseBranching,
 		}
 		return chainJs;
 	};
-	if (isReference) {
+	if (!inArrow) {
 		return emitChain();
 	}
 	const arrowJs = expressionArrowJs(argumentJs, emitChain, chainIndent);
 	return `${reservedName ? assignFunctionNameJs(reservedName, arrowJs) : `(${arrowJs})`}(${argumentValueJs})`;
 }
 
-function branchCallToJs(checkResult: CheckResult, branch: ParseValueExpression, argumentJs: string, indent: number): string {
+function branchCallToJs(checkResult: CheckResult, branch: ParseValueExpression, argument: ParseValueExpression, argumentJs: string, indent: number): string {
 	if (branch.type !== 'functionLiteral') {
 		throw new Error('branch is not a functionLiteral');
+	}
+	// Bedingt ausgewertet: kein Sammelpunkt (siehe HoistContext)
+	const expressionArm = getExpressionArm(checkResult, branch, argument);
+	if (expressionArm) {
+		const expressionJs = withHoistContext(undefined, () => expressionToJs(checkResult, expressionArm, indent + 1));
+		return isPlainJs(expressionJs)
+			? expressionJs
+			: `(${expressionJs})`;
 	}
 	const reservedName = reserveFunctionName(branch, 'branch');
 	const { functionJs } = functionLiteralToJsParts(checkResult, branch, indent);
@@ -1707,6 +2005,14 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 	}
 	const args = expression.arguments;
 	const prefixArgument = expression.prefixArgument;
+	// assert und test emittieren ihre Argumente selbst. Vor dem Präfix-Argument: Mit Sammelpunkt wäre es sonst
+	// vorgezogen und ausgewertet, ohne dass sie es nehmen.
+	if (isNamedFunction(functionExpression, 'assert')) {
+		return assertCallToJs(checkResult, expression, indent);
+	}
+	if (isNamedFunction(functionExpression, 'test')) {
+		return testCallToJs(checkResult, expression, functionExpression, indent);
+	}
 	const prefixNamesStart = last(functionNameScopes)?.length ?? 0;
 	const prefixArgJs = prefixArgumentToJs(checkResult, expression, indent);
 	if (isNamedFunction(functionExpression, 'assume')) {
@@ -1725,12 +2031,6 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 				return 'undefined';
 		}
 	}
-	if (isNamedFunction(functionExpression, 'assert')) {
-		return assertCallToJs(checkResult, expression, indent);
-	}
-	if (isNamedFunction(functionExpression, 'test')) {
-		return testCallToJs(checkResult, expression, functionExpression, indent);
-	}
 	const shortCircuitJs = shortCircuitCallToJs(checkResult, expression, prefixArgJs, indent);
 	if (shortCircuitJs !== undefined) {
 		return shortCircuitJs;
@@ -1747,6 +2047,16 @@ function functionCallToJs(checkResult: CheckResult, expression: ParseFunctionCal
 	if (assertCallName !== undefined
 		&& (args?.type === 'list' || args?.type === 'empty' || !args)) {
 		return assertCallToInstrumentedJs(checkResult, assertCallName, functionJs, expression, indent);
+	}
+	// Mit Sammelpunkt steht die Schleife davor, ihr Ergebnis in einer Hilfsvariable (siehe HoistContext).
+	const context = hoistContext;
+	if (context) {
+		const nameJs = `_listOut${blockLabelCount}`;
+		const assignmentJs = inlinedListAssignmentJs(checkResult, expression, nameJs, context.indent, () => prefixArgJs);
+		if (assignmentJs !== undefined) {
+			pushHoistedStatement(assignmentJs);
+			return nameJs;
+		}
 	}
 	const inlinedListJs = inlinedListCallToJs(checkResult, expression, prefixArgJs, prefixNamesStart, indent);
 	if (inlinedListJs !== undefined) {
@@ -1831,13 +2141,55 @@ function shortCircuitCallToJs(checkResult: CheckResult, expression: ParseFunctio
 	if (!junction) {
 		return undefined;
 	}
-	return junction.operands
-		.map(operand => operandToJs(
-			operand,
-			operand === expression.prefixArgument
-				? prefixArgJs
-				: expressionToJs(checkResult, operand, indent)))
-		.join(` ${junction.jsOperator} `);
+	const [first, ...rest] = junction.operands;
+	if (!first) {
+		return undefined;
+	}
+	const firstJs = first === expression.prefixArgument
+		? prefixArgJs
+		: expressionToJs(checkResult, first, indent);
+	const context = hoistContext;
+	if (context
+		&& rest.some(operand => containsHoistable(checkResult, operand))) {
+		return junctionStatementsToJs(checkResult, firstJs, rest, junction.jsOperator, context);
+	}
+	// Die weiteren Operanden werden nur bedingt ausgewertet: kein Sammelpunkt (siehe HoistContext).
+	const restJs = withHoistContext(undefined, () => rest.map(operand => operandToJs(operand, expressionToJs(checkResult, operand, indent))));
+	return [operandToJs(first, firstJs), ...restJs].join(` ${junction.jsOperator} `);
+}
+
+/**
+ * and/or als Anweisungen vor der laufenden Anweisung, wenn ein weiterer Operand etwas vorzuziehen hat:
+ * ```js
+ * let _t0 = a;
+ * if (_t0) {        // or: if (!_t0)
+ * 	…vorgezogen aus b
+ * 	_t0 = b;
+ * }
+ * ```
+ * Gleichbedeutend mit `a && b`, jeder Block hat einen eigenen Sammelpunkt. Liefert den Namen der Hilfsvariable.
+ */
+function junctionStatementsToJs(
+	checkResult: CheckResult,
+	firstJs: string,
+	rest: ParseValueExpression[],
+	jsOperator: '&&' | '||',
+	context: HoistContext,
+): string {
+	const nameJs = `_t${temporaryCount++}`;
+	pushHoistedStatement(`let ${nameJs} = ${firstJs};`);
+	const blockIndent = context.indent + 1;
+	const blockDelimiterJs = getRowDelimiterJs(blockIndent);
+	for (const operand of rest) {
+		const blockContext = createHoistContext(blockIndent, [operand]);
+		const operandJs = withHoistContext(blockContext, () => expressionToJs(checkResult, operand, blockIndent));
+		const statementsJs = [...blockContext.statements, `${nameJs} = ${operandJs};`];
+		const conditionJs = jsOperator === '&&'
+			? nameJs
+			: `!${nameJs}`;
+		pushHoistedStatement(`if (${conditionJs}) {${blockDelimiterJs}${statementsJs.join(blockDelimiterJs)}${getRowDelimiterJs(context.indent)}}`);
+	}
+	return nameJs;
 }
 
 /**
@@ -2410,8 +2762,15 @@ function inlinedListCallToJs(checkResult: CheckResult, expression: ParseFunction
  * Gleichbedeutend mit `const x = (() => {…})()`, aber ohne Closure und Aufruf. Der Block hält `_listValues` und
  * die übrigen Hilfsnamen lokal. undefined, wenn der Aufruf nicht inline erzeugt wird.
  */
-function inlinedListAssignmentJs(checkResult: CheckResult, call: ParseFunctionCall, nameJs: string, indent: number): string | undefined {
-	if (call === instrumentedAssertCall) {
+function inlinedListAssignmentJs(
+	checkResult: CheckResult,
+	call: ParseFunctionCall,
+	nameJs: string,
+	indent: number,
+	getPrefixArgJs = (): string => prefixArgumentToJs(checkResult, call, indent),
+): string | undefined {
+	// Erst prüfen, dann das Label vergeben: Für einen anderen Aufruf soll der Zähler nicht weiterlaufen.
+	if (!getInlinedListCall(call)) {
 		return undefined;
 	}
 	// Nummer vorab vergeben: Verschachtelte Definitionen in den Callbacks entstehen beim Erzeugen der Schleife und
@@ -2420,7 +2779,7 @@ function inlinedListAssignmentJs(checkResult: CheckResult, call: ParseFunctionCa
 	const statements = inlinedListStatementsToJs(
 		checkResult,
 		call,
-		() => prefixArgumentToJs(checkResult, call, indent),
+		getPrefixArgJs,
 		indent + 1,
 		{ kind: 'assign', nameJs: nameJs, labelJs: labelJs, final: true },
 	);
@@ -2495,10 +2854,23 @@ function branchingDefinitionToJs(checkResult: CheckResult, expression: ParseExpr
 	if (!dispatch) {
 		return undefined;
 	}
-	const nameJs = escapeReservedJsVariableName(expression.name.name);
 	// Nummer vorab vergeben, wie in inlinedListAssignmentJs
-	const labelJs = `_branching${blockLabelCount++}`;
-	const statementsJs = branchingStatementsToJs(checkResult, value, dispatch, indent + 1, undefined, {
+	return branchingAssignmentJs(checkResult, value, dispatch, escapeReservedJsVariableName(expression.name.name), `_branching${blockLabelCount++}`, indent);
+}
+
+/**
+ * Ein branching, das sein Ergebnis in die Variable nameJs schreibt, als if-Blöcke im benannten Block labelJs
+ * (Beispiel bei branchingDefinitionToJs).
+ */
+function branchingAssignmentJs(
+	checkResult: CheckResult,
+	branching: ParseBranching,
+	dispatch: BranchDispatch,
+	nameJs: string,
+	labelJs: string,
+	indent: number,
+): string {
+	const statementsJs = branchingStatementsToJs(checkResult, branching, dispatch, indent + 1, undefined, {
 		kind: 'assign',
 		nameJs: nameJs,
 		labelJs: labelJs,
@@ -2530,10 +2902,24 @@ function bodyStatementToJs(checkResult: CheckResult, expression: ParseExpression
  * an einen step-Ausgang. undefined, wenn der Aufruf nicht inline erzeugt wird. getPrefixArgJs wird erst gerufen,
  * wenn das feststeht.
  */
-function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number, exit: ListExit): string[] | undefined {
+interface InlinedListCall {
+	readonly inlined: InlinedListFunction;
+	/** Die Liste: Präfix-Argument oder erstes Argument */
+	readonly list: ParseValueExpression;
+	readonly initialValue: ParseValueExpression | undefined;
+	readonly callback: ParseFunctionLiteral & { params: ParseParameterFields; };
+	/** Was vor der Schleife ausgewertet wird: Liste und Startwert */
+	readonly inputs: ParseValueExpression[];
+}
+
+/**
+ * Der Aufruf, wenn er als Schleife emittiert wird (inlinedListStatementsToJs), sonst undefined.
+ */
+function getInlinedListCall(expression: ParseFunctionCall): InlinedListCall | undefined {
 	const functionExpression = expression.functionExpression;
 	const args = expression.arguments;
-	if (functionExpression?.type !== 'reference'
+	if (expression === instrumentedAssertCall
+		|| functionExpression?.type !== 'reference'
 		|| args?.type !== 'list'
 		|| args.values.some(value => value.type === 'spread')) {
 		return undefined;
@@ -2542,9 +2928,9 @@ function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFu
 	if (inlined === undefined) {
 		return undefined;
 	}
-	const hasPrefix = !!expression.prefixArgument;
+	const prefixArgument = expression.prefixArgument;
 	const values = args.values as ParseValueExpression[];
-	if (values.length !== (hasPrefix ? 0 : 1) + inlined.extraArgumentCount + 1) {
+	if (values.length !== (prefixArgument ? 0 : 1) + inlined.extraArgumentCount + 1) {
 		return undefined;
 	}
 	const callback = values[values.length - 1]!;
@@ -2556,10 +2942,29 @@ function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFu
 		|| !callback.body.length) {
 		return undefined;
 	}
-	const listOffset = hasPrefix ? 0 : 1;
-	const valuesJs = hasPrefix
+	const listOffset = prefixArgument ? 0 : 1;
+	const list = (prefixArgument ?? values[0]) as ParseValueExpression;
+	const initialValue = inlined.initialValueArgument === undefined
+		? undefined
+		: values[listOffset + inlined.initialValueArgument]!;
+	return {
+		inlined: inlined,
+		list: list,
+		initialValue: initialValue,
+		callback: callback as InlinedListCall['callback'],
+		inputs: initialValue ? [list, initialValue] : [list],
+	};
+}
+
+function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFunctionCall, getPrefixArgJs: () => string, indent: number, exit: ListExit): string[] | undefined {
+	const listCall = getInlinedListCall(expression);
+	if (!listCall) {
+		return undefined;
+	}
+	const { inlined, callback } = listCall;
+	const valuesJs = expression.prefixArgument
 		? getPrefixArgJs()
-		: expressionToJs(checkResult, values[0]!, indent);
+		: expressionToJs(checkResult, listCall.list, indent);
 	const delimiterJs = getRowDelimiterJs(indent);
 	const bodyIndent = indent + 1;
 	const bodyDelimiterJs = getRowDelimiterJs(bodyIndent);
@@ -2578,9 +2983,8 @@ function inlinedListStatementsToJs(checkResult: CheckResult, expression: ParseFu
 		final: true,
 	});
 	const header = [`const _listValues = ${valuesJs};`];
-	if (inlined.initialValueArgument !== undefined) {
-		const initialValue = values[listOffset + inlined.initialValueArgument]!;
-		header.push(`let _listAccumulator = ${expressionToJs(checkResult, initialValue, indent)};`);
+	if (listCall.initialValue) {
+		header.push(`let _listAccumulator = ${expressionToJs(checkResult, listCall.initialValue, indent)};`);
 	}
 	header.push(`if (!_listValues) {${bodyDelimiterJs}${exitToJs(loopExit, inlined.emptyResult, bodyIndent)}${delimiterJs}}`, ...inlined.init);
 	const bindingsJs = bindings.map(binding => bodyDelimiterJs + binding).join('');
@@ -2850,6 +3254,12 @@ function assertCallToJs(checkResult: CheckResult, call: ParseFunctionCall, inden
 	if (!checkAssertions) {
 		return 'undefined';
 	}
+	// Die Meldung wird nur im Fehlerfall ausgewertet, und die Instrumentierung erkennt den Aufruf der Bedingung an
+	// ihrem JS: kein Sammelpunkt (siehe HoistContext). Asserts laufen nur unter jul test.
+	return withHoistContext(undefined, () => assertCallWithoutHoistingToJs(checkResult, call, indent));
+}
+
+function assertCallWithoutHoistingToJs(checkResult: CheckResult, call: ParseFunctionCall, indent: number): string {
 	const { message, condition } = getAssertCallArguments(call);
 	if (!message || !condition) {
 		return 'undefined';

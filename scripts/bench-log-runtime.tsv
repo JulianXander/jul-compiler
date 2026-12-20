@@ -2339,3 +2339,46 @@
 2026-12-20 10:17:50	d781993+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	21.86	25.77	25.77	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
 2026-12-20 10:17:50	d781993+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	102.21	105.40	105.40	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
 2026-12-20 10:17:50	d781993+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	54.62	57.78	57.78	nach gemeinsamem Ausgang (Exit) für Rumpf, branching und Listenschleife
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	deep-equal/lists	15	60.51	71.09	71.09	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	deep-equal/dictionaries	15	86.24	92.57	92.57	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	deep-equal/nested	15	345.92	370.79	370.79	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	recursion/sumTo	15	6013.45	8164.85	8164.85	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrComplex	15	6.12	6.35	6.35	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/textListOrDictionary	15	6.40	6.75	6.75	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/tagField	15	6.64	13.50	13.50	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/literalUnion	15	7.00	7.93	7.93	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrIntegerUnion	15	7.12	11.41	11.41	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/errorOrBoundState	15	6.51	11.32	11.32	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/notGuard	15	6.07	7.03	7.03	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/notRecordGuard	15	6.11	6.58	6.58	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/emptyOrBoundState	15	6.01	6.82	6.82	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/boundStateHead	15	6.13	6.64	6.64	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/boundHead	15	6.11	6.31	6.31	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/textOrBoundHead	15	6.47	9.12	9.12	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	branching/greaterCall	15	6.35	6.86	6.86	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	named-arguments/positional	15	5.63	6.18	6.18	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	named-arguments/namedInOrder	15	5.66	7.29	7.29	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	callbacks/countAbove	15	278.86	294.99	294.99	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	comparison/countEqual	15	85.93	105.74	105.74	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	comparison/countDifferent	15	250.14	283.71	283.71	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	callbacks/countSmall	15	27.46	29.78	29.78	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithIndex	15	140.04	154.73	154.73	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	callbacks/sumWithoutIndex	15	107.20	127.38	127.38	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	list-search/containsBoth	15	11.83	15.69	15.69	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	list-search/hasAnyOf	15	219.98	233.38	233.38	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	board-update/removeCards	15	245.17	260.33	260.33	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	list-search/removeIfPresent	15	172.06	181.22	181.22	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	list-concat/flattenShort	15	25.61	28.21	28.21	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	list-concat/concatLists	15	21.94	25.15	25.15	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	list-concat/mergeDictionaries	15	35.91	37.74	37.74	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	record-update/nextTurn	15	20.35	23.24	23.24	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	record-update/nextTwice	15	34.91	37.12	37.12	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	field-access/unitScore	15	6.56	9.61	9.61	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	object-shapes/sumAtk	15	64.93	72.52	72.52	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	object-shapes/attackRound	15	1040.26	1056.56	1056.56	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	json/small	15	3692.98	4162.16	4162.16	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	json/large	15	4147162.00	4310590.00	4310590.00	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	json/texts	15	485684.00	504546.00	504546.00	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	parsing/shortInteger	15	25.20	27.28	27.28	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	parsing/hugeInteger	15	114.86	123.25	123.25	-
+2026-12-20 10:49:19	4cd4239+	-	ADV-DEV-56627	bench-runtime	parsing/longInteger	15	62.35	65.37	65.37	-
