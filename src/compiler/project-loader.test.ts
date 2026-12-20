@@ -27,6 +27,7 @@ function createCountingHost(files: { [fileName: string]: string; }): { host: Pro
 				readCounts.set(filePath, (readCounts.get(filePath) ?? 0) + 1);
 				return inMemoryHost.readSource(filePath);
 			},
+			fileExists: inMemoryHost.fileExists,
 		},
 		readCounts: readCounts,
 	};
@@ -113,6 +114,7 @@ describe('project-loader', () => {
 		const files = { 'main.jul': '(count) = import(§./util.ts§)\nwrong: Text = count()' };
 		const inMemoryHost = createInMemoryHost({ [path('main.jul')]: files['main.jul'] });
 		const { main, documents } = loadMain(files, {
+			...inMemoryHost,
 			readSource: filePath => filePath === path('util.ts')
 				? { type: 'skipped' }
 				: inMemoryHost.readSource(filePath),
@@ -241,6 +243,7 @@ describe('project-loader', () => {
 		it('übersprungene Datei hat den angegebenen Typ ohne Fehler', () => {
 			const inMemoryHost = createInMemoryHost({ [path('main.jul')]: 'data = import(§./data.json§ List(Text))' });
 			const { main } = loadMain({}, {
+				...inMemoryHost,
 				readSource: filePath => filePath === path('data.json')
 					? { type: 'skipped' }
 					: inMemoryHost.readSource(filePath),

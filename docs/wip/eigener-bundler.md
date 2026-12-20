@@ -121,13 +121,14 @@ Grenzen der Modulfunktionen:
 
 Ein eigener Resolver bildet das Nötige von Node nach:
 
-- relative Pfade, mit und ohne Endung, `index.*` in Ordnern
+- relative Pfade, mit und ohne Endung, `index.*` in Ordnern, `.js` findet wie bei TypeScript auch die `.ts`-Datei
 - Paketnamen: `node_modules` von der importierenden Datei nach oben
 - `package.json`: `exports` mit Bedingungen je Ziel (`import`, `require`, `default`, dazu `node`
-  oder `browser`), sonst `module`, sonst `main`
+  oder `browser`). Ohne `exports` für `node` nur `main` wie in Node selbst, für `browser`
+  `browser`, `module`, `main` wie bei den Bundlern
 - `.json`-Importe
 
-Er liest nur über den `ProjectHost` (dafür braucht der Host eine Abfrage, ob eine Datei existiert).
+Er liest nur über den `ProjectHost`, der dafür `fileExists` hat.
 Die Bedingungen hängen an der Plattform, siehe Tabelle oben. Für `node` löst er ein Paket nur auf,
 damit ein fehlendes Paket gemeldet wird, ins Bundle kommt es nicht.
 
@@ -208,7 +209,13 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 - Bundler-Eigenheiten, die Pakete erwarten (`process.env.NODE_ENV`, `__dirname`, Importe von CSS
   oder Bildern): erst, wenn ein echtes Paket es braucht.
 - Native Binaries: eigenes Vorhaben, siehe „Ziele in der Config“.
+- Nicht im Resolver: das Feld `imports` (`#name`), Selbstimporte eines Pakets über seinen Namen,
+  die veralteten Ordnerangaben in `exports`. Erst, wenn ein echtes Paket sie braucht.
 
 ## Stand
 
 Schritt 1 umgesetzt: `targets` in der Config, `compileProject` baut je Ziel mit webpack (`target: 'web'` bzw. `'node'`), Configs in `jul-examples` und yugioh migriert, Abschnitt „Build“ im Handbuch.
+
+Schritt 2 umgesetzt: `compiler/module-resolver.ts`, `fileExists` am `ProjectHost`. Gegen Node an den
+Paketen in `jul-compiler/node_modules` verglichen (`import` und `require`): 208 von 210 gleich,
+die übrigen zwei sind `events`, das beide als Modul von Node auflösen.

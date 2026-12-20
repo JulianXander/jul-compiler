@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'fs';
+import { mkdirSync, readFileSync, statSync } from 'fs';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -16,6 +16,13 @@ export function readTextFile(path: string): string {
 	const file = readFileSync(path);
 	const text = file.toString();
 	return text;
+}
+
+/**
+ * Ob unter path eine Datei liegt, false auch bei einem Ordner.
+ */
+export function isFile(path: string): boolean {
+	return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
 export function tryCreateDirectory(path: string): void {

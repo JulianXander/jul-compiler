@@ -37,6 +37,11 @@ export type SourceReadResult =
 export interface ProjectHost extends CheckOptions {
 	readSource(filePath: string): SourceReadResult;
 	/**
+	 * Ob unter filePath eine Datei liegt (kein Ordner), ohne sie zu lesen. Für das Auflösen von
+	 * Importen in fremdem Code, das viele Kandidaten durchprobiert (module-resolver.ts).
+	 */
+	fileExists(filePath: string): boolean;
+	/**
 	 * Fehlt sie, gilt maxTypedFileSize. Nur für Tests, damit sie keine Megabyte-Quellen brauchen.
 	 */
 	maxTypedFileSize?: number;
@@ -222,6 +227,7 @@ export function createInMemoryHost(files: { [filePath: string]: string; }, optio
 				? { type: 'notFound' }
 				: { type: 'code', code: code };
 		},
+		fileExists: filePath => Object.hasOwn(files, filePath),
 		...options,
 	};
 }

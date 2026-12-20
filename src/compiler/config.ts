@@ -4,10 +4,9 @@ import { load } from 'js-yaml';
 import { dirname, join, resolve, sep } from 'path';
 import configSchema from './jul-config-schema.json' with { type: 'json' };
 import { readTextFile } from '../node-util.js';
+import type { Platform } from './module-resolver.js';
 
 export const configFileName = 'jul-config.yaml';
-
-export type Platform = 'node' | 'browser';
 
 /**
  * Eine Plattform samt Ausgabe. jul baut alle Ziele einer Config.

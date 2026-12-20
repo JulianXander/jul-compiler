@@ -13,7 +13,7 @@ import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, CompilerErrorSeverity, CompilerErrorType, ErrorCode, errorInfos, Positioned } from '../compiler-errors.js';
 import { hasBuildBlockingError, loadFile, ProjectHost } from './project-loader.js';
 import { createFileSystemHost } from './node-host.js';
-import type { Platform } from './config.js';
+import type { Platform } from './module-resolver.js';
 import { parseTodoComments, TodoComment } from '../parser/comment-directives.js';
 import { ParsedFile } from '../syntax-tree.js';
 import { changeExtension, Extension, isTestFilePath } from '../util.js';

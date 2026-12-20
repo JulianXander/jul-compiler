@@ -4,7 +4,7 @@ import { CheckOptions, initCoreLib } from '../checker/checker.js';
 import { coreLibFileName, parseCode } from '../parser/parser.js';
 import { ParsedFile } from '../syntax-tree.js';
 import { setTypeScript } from '../typescript-module.js';
-import { executingDirectory, readTextFile } from '../node-util.js';
+import { executingDirectory, isFile, readTextFile } from '../node-util.js';
 import { ProjectHost, SourceReadResult } from './project-loader.js';
 
 /**
@@ -54,6 +54,7 @@ function readSourceFile(filePath: string): SourceReadResult {
  */
 export function createFileSystemHost(options: CheckOptions = {}): ProjectHost {
 	const cache = new Map<string, SourceReadResult>();
+	const existsCache = new Map<string, boolean>();
 	return {
 		readSource: filePath => {
 			const cached = cache.get(filePath);
@@ -63,6 +64,15 @@ export function createFileSystemHost(options: CheckOptions = {}): ProjectHost {
 			const readResult = readSourceFile(filePath);
 			cache.set(filePath, readResult);
 			return readResult;
+		},
+		fileExists: filePath => {
+			const cached = existsCache.get(filePath);
+			if (cached !== undefined) {
+				return cached;
+			}
+			const exists = isFile(filePath);
+			existsCache.set(filePath, exists);
+			return exists;
 		},
 		...options,
 	};
