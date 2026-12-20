@@ -89,16 +89,25 @@ npm-Module laden.
 
 ### Zwei Arten von Modulen
 
-**JUL-Module** (`.jul`, `.json`, `.yaml`, die Runtime) werden per Scope Hoisting zusammengeführt:
-Alle stehen in Importreihenfolge in einem gemeinsamen Scope. Die Reihenfolge ist eindeutig, weil
-JUL-Imports keine Zyklen haben. Ein Zyklus hält den Build vorher auf (JUL3180), der Bundler darf
-einen zyklenfreien Graphen voraussetzen und prüft das nur als Zusicherung. Die Umbenennung braucht keine Scope-Analyse: Der Emitter kennt die
-Namen auf oberster Ebene jeder Datei und weiß, woher jeder Import kommt. In einem Bundle-Modus gibt
-er gleich eindeutige Namen aus, und ein Import wird zur direkten Bindung. Zugriffe kosten zur
-Laufzeit nichts extra.
+**JUL-Module** (`.jul`, `.json`, `.yaml`) werden per Scope Hoisting zusammengeführt, ohne
+Funktion je Modul: Die Runtime steht auf oberster Ebene, danach jedes JUL-Modul in
+Importreihenfolge in einem eigenen Block `{ … }`. Die Reihenfolge ist eindeutig, weil JUL-Imports
+keine Zyklen haben. Ein Zyklus hält den Build vorher auf (JUL3180), der Bundler darf einen
+zyklenfreien Graphen voraussetzen und prüft das nur als Zusicherung.
+
+Der Block macht `const`/`let` des Moduls lokal, deshalb wird nichts umbenannt, und im Debugger
+heißen die Namen wie im Quelltext. Nach außen geht je Modul eine Bindung, als `var`, die aus dem
+Block hinausreicht: `var $$m3 = { a, b }` mit allen Definitionen, bei einer Datei mit Wert dieser
+Wert. Ein Import wird am Anfang des Blocks einmal gebunden (`const a = $$m3.a`), danach ist jeder
+Zugriff direkt. Ein Namespace-Import ist ein Objekt mit Datenfeldern, webpack baut dafür eines mit
+Gettern. Die Runtime-Namen sieht jeder Block von außen. Das Präfix `$$` erzeugt der Emitter
+sonst nie (JUL-Namen beginnen mit einem Buchstaben, Hilfsnamen mit `_`, anonyme Funktionen mit `$`
+und einem Buchstaben), so verdeckt kein Name im Block eine Bindung. Verworfen: jeden Namen auf
+oberster Ebene je Modul umbenennen, wie webpack. Das bräuchte für jede Referenz die Unterscheidung
+zwischen oberster Ebene und lokal, und die Namen trügen im Debugger Präfixe.
 
 **Fremde Module** (alle `.ts`/`.js`-Dateien, lokale und beim Ziel `browser` auch die aus npm) stecken je in einer
-Modulfunktion, die ihre Exporte in ein Objekt schreibt. Eine kleine `__require(id)` ruft sie beim
+Modulfunktion, die ihre Exporte in ein Objekt schreibt. Eine kleine `$$require(id)` ruft sie beim
 ersten Zugriff auf und merkt sich das Ergebnis. Geschrieben wird weiter in ESM, die Modulfunktion
 ist nur die innere Form im Bundle, wie bei webpack (`__webpack_require__`) und esbuild
 (`__commonJS`/`__esm`).
@@ -191,11 +200,11 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
    aus der `jul-config.yaml` der Datei, Playground fest `browser`). Neue Fehlercodes im Bereich 3100
    für nicht auflösbare Imports, Node-Module bei `browser` und dynamische Imports in fremdem Code.
    Abschnitte in `error-codes.md`.
-4. **Emitter, Bundle-Modus:** Namen auf oberster Ebene eindeutig je Datei, Importe aus JUL-Modulen
-   als direkte Bindung, Importe aus fremden Modulen über `__require`. Die bisherige Ausgabe je Datei
+4. **Emitter, Bundle-Modus** (umgesetzt): `EmitOptions.bundle`, Block-Inhalt mit `var $$mN`, Importe
+   am Anfang des Blocks aus JUL-Modulen über ihre Bindung, aus fremden Modulen über `$$require`. Die bisherige Ausgabe je Datei
    (für `jul test`) bleibt.
 5. **Bundler** (`compiler/bundler.ts`): Module in Importreihenfolge, Modulfunktionen für fremden
-   Code, `__require`, externe Importe je Plattform, Form je Plattform (ES-Modul oder IIFE), Shebang,
+   Code, `$$require`, externe Importe je Plattform, Form je Plattform (ES-Modul oder IIFE), Shebang,
    Source Map. Tests ohne IO, mit Ausführung des Bundles in Tests, wo es billig ist.
 6. **CLI umstellen:** `compileProject` ruft je Ziel den Bundler statt webpack. `chmod` bleibt.
    Entscheiden, ob die Zwischendateien in `out` noch geschrieben werden (der Bundler braucht sie
@@ -218,6 +227,9 @@ Den Shebang (`cli: true`) schreibt der Bundler als erste Zeile, die Maps beginne
 - Bundler-Eigenheiten, die Pakete erwarten (`process.env.NODE_ENV`, `__dirname`, Importe von CSS
   oder Bildern): erst, wenn ein echtes Paket es braucht.
 - Native Binaries: eigenes Vorhaben, siehe „Ziele in der Config“.
+- `var $$mN = { … }` nennt alle Definitionen, ein Minifier könnte ungenutzte deshalb nicht
+  entfernen. Heute ohne Folgen (kein Minifier). Falls nötig: Der Bundler nennt dem Emitter nur die
+  Namen, die ein anderes Modul importiert.
 - Nicht im Resolver: das Feld `imports` (`#name`), Selbstimporte eines Pakets über seinen Namen,
   die veralteten Ordnerangaben in `exports`. Erst, wenn ein echtes Paket sie braucht.
 
@@ -234,3 +246,6 @@ ein berechneter Pfad ist JUL3130), der Loader löst sie je Plattform auf (`platf
 `ProjectHost`), JUL3181 bis JUL3184 halten den Build auf. Lokale fremde Abhängigkeiten werden
 mitgeladen und emittiert, damit baut ein `.ts`, das ein anderes lokales `.ts` importiert, jetzt
 auch mit webpack.
+
+Schritt 4 umgesetzt: `EmitOptions.bundle` im Emitter, `BundleFileOptions` in `emitToJs` (Pfade
+statt Importpfaden, fremd nach Endung). Alle 37 JUL-Module von yugioh ergeben gültige Blöcke.

@@ -6,7 +6,7 @@ import { ParsedDocuments } from '../checker/checker.js';
 import { ParsedFile } from '../syntax-tree.js';
 import { getTypeScript } from '../typescript-module.js';
 import { changeExtension, Extension } from '../util.js';
-import { EmitOptions, jsonValueToJs, SourceMapping, syntaxTreeToJsWithMappings } from './emitter.js';
+import { BundleEmitOptions, EmitOptions, jsonValueToJs, SourceMapping, syntaxTreeToJsWithMappings } from './emitter.js';
 
 /**
  * Der Emit einer einzelnen geladenen Datei, ohne Dateisystem: für die CLI (compiler.ts) und den
@@ -43,6 +43,20 @@ function getSourceMapSource(sourceFilePath: string, outFilePath: string): string
 }
 
 /**
+ * Der Bundle-Modus aus Sicht des Bundlers, der Module über ihren vollen Pfad kennt. Siehe
+ * EmitOptions.bundle.
+ */
+export interface BundleFileOptions {
+	moduleJs: string;
+	/**
+	 * Wie das Modul unter filePath im Bundle erreichbar ist: $$m3 für ein JUL-Modul, $$require(3)
+	 * für ein fremdes. Ob es fremd ist, weiß emitToJs aus der Endung. Zum Präfix $$ siehe
+	 * BundleEmitOptions.moduleJs.
+	 */
+	getModuleJs: (filePath: string) => string | undefined;
+}
+
+/**
  * Die Ausgabe einer geladenen, fehlerfreien Datei und wohin sie gehört, ohne zu schreiben.
  * sourceMap nur für .jul und .ts, das angehängte sourceMappingURL ist Sache des Aufrufers.
  * mappings nur für .jul: dieselben Zuordnungen wie in der sourceMap, aber unkodiert, für
@@ -55,7 +69,7 @@ export function emitToJs(
 	runtimeImportPath: string,
 	testRuntimeImportPath: string,
 	documents: ParsedDocuments,
-	options: Omit<EmitOptions, 'hasDefaultExport'> = {},
+	options: Omit<EmitOptions, 'hasDefaultExport' | 'bundle'> & { bundle?: BundleFileOptions; } = {},
 ): { outFilePath: string; compiled: string; sourceMap?: RawSourceMap; mappings?: SourceMapping[]; runtimeNames: string[]; coverageIds: number[]; } {
 	const sourceFilePath = parsed.filePath;
 	let compiled: string;
@@ -69,6 +83,7 @@ export function emitToJs(
 	const extension = parsed.extension;
 	switch (extension) {
 		case Extension.js: {
+			assertNotBundled(options.bundle, sourceFilePath);
 			// copy js file to output folder
 			compiled = sourceCode;
 			break;
@@ -79,7 +94,7 @@ export function emitToJs(
 			if (parsed.untyped
 				&& extension === Extension.json) {
 				// Kein Syntaxbaum, das JS entsteht direkt aus dem geparsten Wert.
-				compiled = jsonValueToJs(parsed.jsonValue);
+				compiled = jsonValueToJs(parsed.jsonValue, options.bundle?.moduleJs);
 				break;
 			}
 			// checkResult trägt die typeInfo, die der Emitter für billigere Laufzeittests braucht. Ohne
@@ -87,6 +102,7 @@ export function emitToJs(
 			const expressions = (parsed.checked ?? parsed.syntax).expressions ?? [];
 			const emitted = syntaxTreeToJsWithMappings(getFileCheckResult(parsed), expressions, runtimeImportPath, sourceFilePath, testRuntimeImportPath, {
 				...options,
+				bundle: options.bundle && getBundleEmitOptions(options.bundle, parsed, documents),
 				// Der Loader hat jede importierte Datei vor dem Emit geladen, unter demselben Pfad. Fehlt
 				// eine, hat er sie nicht gefunden und JUL3120 gemeldet.
 				hasDefaultExport: importedPath =>
@@ -102,6 +118,7 @@ export function emitToJs(
 			break;
 		}
 		case Extension.ts: {
+			assertNotBundled(options.bundle, sourceFilePath);
 			const { ModuleKind, transpileModule } = getTypeScript();
 			const js = transpileModule(sourceCode, {
 				compilerOptions: {
@@ -150,5 +167,36 @@ export function getOutFilePath(sourceFilePath: string, outputFolderPath: string)
 			return join(outputFolderPath, sourceFilePath + Extension.json);
 		default:
 			return join(outputFolderPath, changeExtension(sourceFilePath, Extension.js));
+	}
+}
+
+function getBundleEmitOptions(bundleOptions: BundleFileOptions, parsed: ParsedFile, documents: ParsedDocuments): BundleEmitOptions {
+	return {
+		moduleJs: bundleOptions.moduleJs,
+		getImportedModule: importedPath => {
+			const filePath = join(parsed.sourceFolder, importedPath);
+			const document = documents[filePath];
+			const js = document && bundleOptions.getModuleJs(filePath);
+			return js
+				? { js: js, foreign: isForeignModule(document.extension) }
+				: undefined;
+		},
+	};
+}
+
+/**
+ * .ts und .js: Im Bundle in einer Modulfunktion statt in einem Block.
+ */
+export function isForeignModule(extension: Extension): boolean {
+	return extension === Extension.ts
+		|| extension === Extension.js;
+}
+
+/**
+ * Fremde Module stehen im Bundle in einer Modulfunktion, die übersetzt der Bundler, nicht der Emitter.
+ */
+function assertNotBundled(bundleOptions: BundleFileOptions | undefined, sourceFilePath: string): void {
+	if (bundleOptions) {
+		throw new Error(`Bundle mode is only for JUL modules, not for ${sourceFilePath}`);
 	}
 }

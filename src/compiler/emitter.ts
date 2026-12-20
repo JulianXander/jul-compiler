@@ -62,6 +62,10 @@ let checkAssertions = false;
  */
 let hasDefaultExport: EmitOptions['hasDefaultExport'];
 /**
+ * Siehe EmitOptions.bundle.
+ */
+let bundle: BundleEmitOptions | undefined;
+/**
  * Siehe EmitOptions.coverage. Wie emitSourcePositions nur beim Emittieren einer ganzen Datei,
  * functionLiteralToEvaluableJs (constant folding) zählt nie.
  */
@@ -241,6 +245,31 @@ export interface EmitOptions {
 	 * (_coverageCounters). Die Ids der gezählten Literale liefert syntaxTreeToJsWithMappings.
 	 */
 	coverage?: boolean;
+	/**
+	 * Für das Bundle statt eines ES-Moduls (Bundler): Das Modul steht im Bundle in einem eigenen
+	 * Block, seine Namen bleiben darin lokal und brauchen keine Umbenennung. Nach außen geht nur
+	 * moduleJs, als var, die aus dem Block hinausreicht: der Wert einer Datei mit Wert, sonst ein
+	 * Objekt aller Definitionen. Statt import stehen Bindungen an die Module, die im Bundle davor
+	 * stehen, am Anfang des Blocks, wie ES-Module ihre Importe vor dem übrigen Code auswerten. Ohne
+	 * Import der Runtime: Sie steht im Bundle außerhalb der Blöcke. Nicht für Tests und Coverage.
+	 */
+	bundle?: BundleEmitOptions;
+}
+
+export interface BundleEmitOptions {
+	/**
+	 * Die Bindung, unter der das Modul seinen Wert ablegt. Muss mit $$ beginnen, so heißt kein Name,
+	 * den der Emitter erzeugt: Ein JUL-Name beginnt mit einem Buchstaben, ein Hilfsname mit _, eine
+	 * anonyme Funktion auf oberster Ebene mit $ und einem Buchstaben (reserveFunctionName). Damit
+	 * verdeckt kein Name im Block die Bindungen anderer Module.
+	 */
+	moduleJs: string;
+	/**
+	 * Zum Pfad wie im import: wie das Modul im Bundle erreichbar ist. Ein JUL-Modul über seine
+	 * Bindung (das Objekt seiner Definitionen bzw. sein Wert), ein fremdes Modul über seine Exporte
+	 * (foreign, der default-Export ist dann ein Feld). undefined, wenn die Datei nicht geladen wurde.
+	 */
+	getImportedModule: (importedPath: string) => { js: string; foreign: boolean; } | undefined;
 }
 
 /**
@@ -248,8 +277,11 @@ export interface EmitOptions {
  * der Baum aus jsonValueToParsedExpressions: Integer als bigint, Brüche und Dictionaries als
  * Objekte, null und leere Kollektionen als undefined.
  */
-export function jsonValueToJs(value: JsonValue): string {
-	return `export default ${jsonValueToJsExpression(value)}`;
+export function jsonValueToJs(value: JsonValue, bundleModuleJs?: string): string {
+	const valueJs = jsonValueToJsExpression(value);
+	return bundleModuleJs
+		? `var ${bundleModuleJs} = ${valueJs};`
+		: `export default ${valueJs}`;
 }
 
 function jsonValueToJsExpression(value: JsonValue | null): string {
@@ -302,6 +334,11 @@ export function syntaxTreeToJsWithMappings(
 	sourceFilePath = filePath;
 	checkAssertions = !!options.checkAssertions;
 	hasDefaultExport = options.hasDefaultExport;
+	if (options.bundle
+		&& !options.bundle.moduleJs.startsWith('$$')) {
+		throw new Error(`Bundle binding must start with $$: ${options.bundle.moduleJs}`);
+	}
+	bundle = options.bundle;
 	emitCoverage = !!options.coverage;
 	coverageIds = [];
 	blockLabelCount = 0;
@@ -309,8 +346,9 @@ export function syntaxTreeToJsWithMappings(
 	hoistContext = undefined;
 	anonymousFunctionCounts = new Map();
 	try {
-		const { js: statementsJs, declarationJs } = withFunctionNameScope(() => expressions.flatMap((expression, index) => {
-			const isDefaultExport = index === expressions.length - 1
+		const lastExpression = expressions.at(-1);
+		const { js: statementsJs, declarationJs } = withFunctionNameScope(() => orderStatements(expressions).flatMap(expression => {
+			const isDefaultExport = expression === lastExpression
 				&& isValueFile;
 			if (!isDefaultExport
 				&& isRemovedAssert(expression)) {
@@ -320,14 +358,20 @@ export function syntaxTreeToJsWithMappings(
 			const markerJs = sourcePositionMarkerJs(expression);
 			// default export = last expression
 			if (isDefaultExport) {
-				return [`${markerJs}export default ${expressionJs}`];
+				return [bundle
+					? `${markerJs}var ${bundle.moduleJs} = ${terminateStatementJs(expressionJs)}`
+					: `${markerJs}export default ${expressionJs}`];
 			}
-			const isLast = index === expressions.length - 1;
+			const isLast = expression === lastExpression
+				&& !bundle;
 			return [markerJs + (isLast ? expressionJs : terminateStatementJs(expressionJs))];
 		}).join('\n'));
-		const bodyJs = declarationJs
-			? `${declarationJs}\n${statementsJs}`
-			: statementsJs;
+		const bundleExportJs = bundle && !isValueFile
+			? bundleDefinitionsExportJs(bundle.moduleJs, expressions)
+			: '';
+		const bodyJs = [declarationJs, statementsJs, bundleExportJs]
+			.filter(js => js !== '')
+			.join('\n');
 		// Auch ohne Literale: Dass das Array angelegt wurde, zeigt, dass die Datei geladen wurde.
 		const coverageJs = emitCoverage
 			? `const _coverageCounts = _coverageCounters(${stringToJs(filePath)}, ${coverageIds.reduce((max, id) => Math.max(max, id), -1) + 1});\n`
@@ -336,8 +380,10 @@ export function syntaxTreeToJsWithMappings(
 		// Die Marker stehen erst nach dem Import im Text, extractSourceMappings zählt die Zeilen des
 		// Imports also mit.
 		const runtimeNames = getUsedRuntimeNames(moduleJs, runtimeKeys);
-		const runtimeImportJs = getRuntimeImportJs(runtimeImportPath, runtimeNames);
-		const testRuntimeImportJs = isTestFilePath(filePath) || emitCoverage
+		const runtimeImportJs = bundle
+			? ''
+			: getRuntimeImportJs(runtimeImportPath, runtimeNames);
+		const testRuntimeImportJs = !bundle && (isTestFilePath(filePath) || emitCoverage)
 			? getTestRuntimeImportJs(testRuntimeImportPath, getUsedRuntimeNames(moduleJs, testRuntimeKeys))
 			: '';
 		return {
@@ -352,10 +398,46 @@ export function syntaxTreeToJsWithMappings(
 		sourceFilePath = '';
 		checkAssertions = false;
 		hasDefaultExport = undefined;
+		bundle = undefined;
 		emitCoverage = false;
 		coverageIds = [];
 		anonymousFunctionCounts = undefined;
 	}
+}
+
+/**
+ * Im Bundle-Modus die Importe zuerst, sonst unverändert. Die Importe binden nur Werte von Modulen,
+ * die vorher stehen, das Vorziehen ändert also nichts an ihren Werten, nur dass ein fremdes Modul
+ * wie bei ES-Modulen vor dem übrigen Code der Datei läuft.
+ */
+function orderStatements(expressions: ParseExpression[]): ParseExpression[] {
+	if (!bundle) {
+		return expressions;
+	}
+	return [
+		...expressions.filter(isImportStatement),
+		...expressions.filter(expression => !isImportStatement(expression)),
+	];
+}
+
+function isImportStatement(expression: ParseExpression): boolean {
+	return (expression.type === 'definition' || expression.type === 'destructuring')
+		&& !!expression.value
+		&& isImportFunctionCall(expression.value);
+}
+
+/**
+ * Die Bindung einer Datei mit Definitionen: ein Objekt aller Definitionen auf oberster Ebene, unter
+ * ihrem maskierten Namen wie beim export.
+ */
+function bundleDefinitionsExportJs(moduleJs: string, expressions: ParseExpression[]): string {
+	const namesJs = expressions.flatMap(expression =>
+		expression.type === 'definition' && expression.name.name !== discardName
+			? [escapeReservedJsVariableName(expression.name.name)]
+			: []);
+	return namesJs.length
+		? `var ${moduleJs} = { ${namesJs.join(', ')} };`
+		: `var ${moduleJs} = {};`;
 }
 
 /**
@@ -399,8 +481,11 @@ export function functionLiteralToEvaluableJs(checkResult: CheckResult, literal: 
 	return `let ${nameJs} = ${functionJs};${delimiterJs}${nameJs} = _createFunction(${nameJs}, ${paramsJs});${delimiterJs}return ${nameJs};`;
 }
 
+/**
+ * Im Bundle-Modus ohne export, die Definitionen gehen dort über bundleDefinitionsExportJs hinaus.
+ */
 function getDefinitionJs(isExport: boolean, nameJs: string, valueJs: string): string {
-	return `${isExport ? 'export ' : ''}const ${nameJs} = ${valueJs};`;
+	return `${isExport && !bundle ? 'export ' : ''}const ${nameJs} = ${valueJs};`;
 }
 
 //#region Vorziehen aus Ausdrücken
@@ -628,6 +713,9 @@ function expressionToJsUnhoisted(
 				return getDefinitionJs(topLevel, nameJs, 'undefined');
 			}
 			if (isImportFunctionCall(value)) {
+				if (bundle) {
+					return getDefinitionJs(topLevel, nameJs, bundledImportValueJs(checkResult, value, bundle));
+				}
 				const importPath = getResolvedImportPath(value);
 				if (!importPath) {
 					return getDefinitionJs(topLevel, nameJs, 'undefined');
@@ -667,6 +755,9 @@ ${getDefinitionJs(topLevel, nameJs, valueJs)}`;
 				throw new Error('value missing in destructuring');
 			}
 			if (isImportFunctionCall(value)) {
+				if (bundle) {
+					return bundledImportFieldsJs(checkResult, value, fields, bundle, indent);
+				}
 				const importPath = getResolvedImportPath(value);
 				if (!importPath) {
 					return fields
@@ -898,6 +989,64 @@ function getResolvedImportPath(importExpression: ParseFunctionCall): string | un
 	return path && hasDefaultExport(path) !== undefined
 		? jsPath
 		: undefined;
+}
+
+/**
+ * Im Bundle-Modus der Wert eines Imports, der an einen Namen gebunden wird: das Modul selbst,
+ * bei einem Wertimport aus fremdem Code dessen default-Export. Aus TypeScript mit Umwandlung der
+ * Integer wie beim ES-Modul.
+ */
+function bundledImportValueJs(checkResult: CheckResult, importExpression: ParseFunctionCall, bundleOptions: BundleEmitOptions): string {
+	const module = getBundledModule(importExpression, bundleOptions);
+	if (!module) {
+		return 'undefined';
+	}
+	const moduleJs = module.foreign && isValueImport(importExpression)
+		? `${module.js}.default`
+		: module.js;
+	const typeInfo = useTypeInfo && isTsImport(importExpression)
+		? getTypeInfo(checkResult, importExpression)
+		: undefined;
+	const spec = typeInfo && getTsConversionSpec(typeInfo.type, new Set());
+	return spec
+		? `_fromTs(${moduleJs}, ${JSON.stringify(spec)})`
+		: moduleJs;
+}
+
+/**
+ * Im Bundle-Modus ein Destructuring-Import: je Feld eine Konstante aus dem Modul.
+ */
+function bundledImportFieldsJs(
+	checkResult: CheckResult,
+	importExpression: ParseFunctionCall,
+	fields: { name: { name: string; }; source?: { name: string; }; }[],
+	bundleOptions: BundleEmitOptions,
+	indent: number,
+): string {
+	const module = getBundledModule(importExpression, bundleOptions);
+	const moduleType = module && useTypeInfo && isTsImport(importExpression)
+		? getTypeInfo(checkResult, importExpression)?.type
+		: undefined;
+	return fields.map(field => {
+		const name = field.name.name;
+		const nameJs = escapeReservedJsVariableName(name);
+		if (!module) {
+			return getDefinitionJs(false, nameJs, 'undefined');
+		}
+		const sourceName = field.source?.name ?? name;
+		const fieldJs = `${module.js}.${escapeReservedJsVariableName(sourceName)}`;
+		const spec = moduleType && getTsConversionSpec(getModuleFieldType(moduleType, sourceName), new Set());
+		return getDefinitionJs(false, nameJs, spec
+			? `_fromTs(${fieldJs}, ${JSON.stringify(spec)})`
+			: fieldJs);
+	}).join(getRowDelimiterJs(indent));
+}
+
+function getBundledModule(importExpression: ParseFunctionCall, bundleOptions: BundleEmitOptions): { js: string; foreign: boolean; } | undefined {
+	const { path } = getImportedPath(importExpression, '');
+	return path === undefined
+		? undefined
+		: bundleOptions.getImportedModule(path);
 }
 
 function getImportJs(importedJs: string, path: string): string {

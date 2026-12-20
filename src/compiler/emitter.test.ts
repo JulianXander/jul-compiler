@@ -3,7 +3,7 @@ import { parseCode } from '../parser/parser.js';
 import { checkTypes } from '../checker/checker.js';
 import { getFileCheckResult } from '../checker/check-result.js';
 import { ErrorCode, errorInfos } from '../compiler-errors.js';
-import { EmitOptions, functionLiteralToEvaluableJs, getUsedRuntimeNames, jsonValueToJs, syntaxTreeToJs, syntaxTreeToJsWithMappings } from './emitter.js';
+import { EmitOptions, functionLiteralToEvaluableJs, getUsedRuntimeNames, jsonValueToJs, SourceMapping, syntaxTreeToJs, syntaxTreeToJsWithMappings } from './emitter.js';
 import { forEachChild, ParseFunctionLiteral, ParseSingleDefinition, PositionedExpression } from '../syntax-tree.js';
 import { reportAtCaller } from '../test-util.js';
 import * as runtime from '../runtime/runtime.js';
@@ -2515,6 +2515,127 @@ export const x = _x;`);
 export const x = _x;`);
 	});
 });
+
+//#region Bundle-Modus
+
+/**
+ * Im Bundle steht jedes JUL-Modul in einem eigenen Block und legt seinen Wert in einer Bindung ab
+ * (hier $$m1). Importierte Module sind über ihre Bindung erreichbar: JUL-Module als $$m2, fremde als
+ * $$require(3).
+ */
+const testBundleModules: { [importedPath: string]: { js: string; foreign: boolean; }; } = {
+	'./b.jul': { js: '$$m2', foreign: false },
+	'./data.json': { js: '$$m2', foreign: false },
+	'./util.ts': { js: '$$require(3)', foreign: true },
+};
+
+function emitBundled(code: string, hasDefaultExport = false): { js: string; runtimeNames: string[]; mappings: SourceMapping[]; } {
+	const parsed = parseCode(code, 'dummy.jul');
+	return syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, './runtime.js', 'dummy.jul', '', {
+		hasDefaultExport: () => hasDefaultExport,
+		bundle: {
+			moduleJs: '$$m1',
+			getImportedModule: importedPath => testBundleModules[importedPath],
+		},
+	});
+}
+
+const expectBundleEmit = reportAtCaller((code: string, result: string, hasDefaultExport?: boolean) => {
+	expect(emitBundled(code, hasDefaultExport).js).to.equal(result);
+});
+
+describe('Emitter Bundle-Modus', () => {
+	it('Definitionen gehen als Objekt in die Bindung des Moduls', () => {
+		expectBundleEmit('a = 1\nb = 2', 'const a = 1;\nconst b = 2;\nvar $$m1 = { a, b };');
+	});
+	it('Datei mit Wert legt den Wert ab', () => {
+		expectBundleEmit('§x§', 'var $$m1 = `x`;');
+	});
+	it('leere Datei legt ein leeres Objekt ab', () => {
+		expectBundleEmit('', 'var $$m1 = {};');
+	});
+	it('_ wird nicht exportiert', () => {
+		expectBundleEmit('a = 1\n_ = a', 'const a = 1;\na;\nvar $$m1 = { a };');
+	});
+	it('reservierter Name wird wie im Export maskiert', () => {
+		expectBundleEmit('class = 1', 'const _class = 1;\nvar $$m1 = { _class };');
+	});
+	it('ohne Import der Runtime', () => {
+		const { js, runtimeNames } = emitBundled('a = log(1)');
+		expect(js).to.equal('const a = log(1);\nvar $$m1 = { a };');
+		expect(runtimeNames).to.deep.equal(['log']);
+	});
+	it('Source Map beginnt in der ersten Zeile', () => {
+		const { mappings } = emitBundled('a = log(1)');
+		expect(mappings[0]).to.deep.include({ generatedLine: 0, generatedColumn: 0, sourceLine: 0, sourceColumn: 0 });
+	});
+	it('Wertimport bindet das Modul', () => {
+		expectBundleEmit('x = import(§./data.json§)', 'const x = $$m2;\nvar $$m1 = { x };', true);
+	});
+	it('Definitionsimport bindet das Modul', () => {
+		expectBundleEmit('x = import(§./b.jul§)', 'const x = $$m2;\nvar $$m1 = { x };');
+	});
+	it('Destructuring-Import bindet die Felder', () => {
+		expectBundleEmit('(a b) = import(§./b.jul§)\nc = [a b]', 'const a = $$m2.a;\nconst b = $$m2.b;\nconst c = [\n\ta,\n\tb,\n];\nvar $$m1 = { c };');
+	});
+	it('Destructuring-Import mit anderem Namen', () => {
+		expectBundleEmit('(c = a) = import(§./b.jul§)\nd = c', 'const c = $$m2.a;\nconst d = c;\nvar $$m1 = { d };');
+	});
+	it('Wertimport aus fremdem Code bindet den default-Export', () => {
+		expectBundleEmit('x = import(§./util.ts§)', 'const x = $$require(3).default;\nvar $$m1 = { x };', true);
+	});
+	it('Definitionsimport aus fremdem Code bindet das Modul', () => {
+		expectBundleEmit('x = import(§./util.ts§)', 'const x = $$require(3);\nvar $$m1 = { x };');
+	});
+	it('Destructuring-Import aus fremdem Code', () => {
+		expectBundleEmit('(count) = import(§./util.ts§)\nc = count', 'const count = $$require(3).count;\nconst c = count;\nvar $$m1 = { c };');
+	});
+	it('nicht geladene Datei wird undefined', () => {
+		expectBundleEmit('(a) = import(§./fehlt.jul§)\nc = a', 'const a = undefined;\nconst c = a;\nvar $$m1 = { c };');
+	});
+	// Wie bei ES-Modulen: Importe werden vor dem übrigen Code der Datei ausgewertet.
+	it('Importe stehen am Anfang', () => {
+		expectBundleEmit('x = 1\n(a) = import(§./b.jul§)\ny = a', 'const a = $$m2.a;\nconst x = 1;\nconst y = a;\nvar $$m1 = { x, y };');
+	});
+	it('Wertdatei mit Import davor', () => {
+		expectBundleEmit('(a) = import(§./b.jul§)\na', 'const a = $$m2.a;\nvar $$m1 = a;');
+	});
+	// Anonyme Funktionen auf oberster Ebene heißen $<Art><n>, ein $m1 könnte darauf treffen.
+	it('Bindung ohne $$ am Anfang wird abgelehnt', () => {
+		const parsed = parseCode('a = 1', 'dummy.jul');
+		expect(() => syntaxTreeToJsWithMappings(getFileCheckResult(parsed), parsed.syntax.expressions!, '', 'dummy.jul', '', {
+			bundle: { moduleJs: '$m1', getImportedModule: () => undefined },
+		})).to.throw('must start with $$');
+	});
+	it('untypisiertes JSON', () => {
+		expect(jsonValueToJs(5n, '$$m1')).to.equal('var $$m1 = 5;');
+	});
+	// Gleiche Namen in zwei Modulen stoßen sich nicht, jedes Modul hat seinen Block.
+	it('zwei Module im selben Scope', () => {
+		const imported = emitBundled('x = 1\na = x').js.split('$$m1').join('$$m2');
+		const importer = emitBundled('x = 2\n(a) = import(§./b.jul§)\nresult = [x a]').js;
+		const run = new Function(`{\n${imported}\n}\n{\n${importer}\n}\nreturn $$m1.result;`);
+		expect(run()).to.deep.equal([2, 1]);
+	});
+	it('Integer aus TypeScript wird an der Grenze umgewandelt', () => {
+		const root = resolve('/emitter-bundle-test');
+		const files = {
+			[join(root, 'main.jul')]: '(count) = import(§./util.ts§)\nc = count()',
+			[join(root, 'util.ts')]: 'export function count(): bigint { return 1n; }',
+		};
+		const documents: ParsedDocuments = {};
+		loadFile(join(root, 'main.jul'), documents, createInMemoryHost(files));
+		const { compiled } = emitToJs(documents[join(root, 'main.jul')]!, files[join(root, 'main.jul')]!, '', './runtime.js', './test-runtime.js', documents, {
+			bundle: {
+				moduleJs: '$$m1',
+				getModuleJs: filePath => filePath === join(root, 'util.ts') ? '$$require(2)' : undefined,
+			},
+		});
+		expect(compiled.split('\n')[0]).to.equal('const count = _fromTs($$require(2).count, ["f",[],null,"i"]);');
+	});
+});
+
+//#endregion Bundle-Modus
 
 //#region Fehler im Code
 
