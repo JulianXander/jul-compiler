@@ -392,6 +392,12 @@ export enum ErrorCode {
 interface ErrorInfo {
 	type: CompilerErrorType;
 	severity: CompilerErrorSeverity;
+	/**
+	 * Hält den Build auf (jul, jul test, Playground) wie ein Projektfehler. Sonst halten Fehler im
+	 * Code den Build nicht auf, und was das JS an der Fehlerstelle tut, ist offen. Für Fehler, nach
+	 * denen sich kein JS mit festgelegter Reihenfolge der Module erzeugen lässt.
+	 */
+	blocksBuild?: true;
 }
 
 /**
@@ -495,7 +501,7 @@ export const errorInfos: { [Code in ErrorCode]: ErrorInfo; } = {
 	[ErrorCode.testFileImportedOutsideTests]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.nullNotAllowedInTypeScriptType]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.importTypeMismatch]: { type: 'semantic', severity: 'error' },
-	[ErrorCode.importCycle]: { type: 'semantic', severity: 'error' },
+	[ErrorCode.importCycle]: { type: 'semantic', severity: 'error', blocksBuild: true },
 	[ErrorCode.alreadyDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.notDefined]: { type: 'semantic', severity: 'error' },
 	[ErrorCode.usedBeforeDefined]: { type: 'semantic', severity: 'error' },

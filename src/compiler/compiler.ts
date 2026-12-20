@@ -11,7 +11,7 @@ import { _getLoadFailure, _runTests, _takeCoverageCounters, TestLocation, TestRe
 import { CoverageTotals, FileCoverage, getCoverageTotals, getFileCoverage } from './coverage.js';
 import { ParsedDocuments } from '../checker/checker.js';
 import { CompilerError, CompilerErrorSeverity, CompilerErrorType, ErrorCode, errorInfos, Positioned } from '../compiler-errors.js';
-import { loadFile, ProjectHost } from './project-loader.js';
+import { hasBuildBlockingError, loadFile, ProjectHost } from './project-loader.js';
 import { createFileSystemHost } from './node-host.js';
 import { parseTodoComments, TodoComment } from '../parser/comment-directives.js';
 import { ParsedFile } from '../syntax-tree.js';
@@ -67,9 +67,9 @@ export function compileProject(
 	const { hasError, summary } = reportErrors(documents, projectErrors, host, renderer, [], hints);
 	// Fehler im Code halten den Build nicht auf, das Ergebnis tut an der Fehlerstelle irgendetwas.
 	// Projektfehler schon: Ohne Einstieg gibt es nichts zu bauen, und bei gleichen Ausgabepfaden
-	// überschriebe eine Datei die andere.
+	// überschriebe eine Datei die andere. Ebenso Fehler mit blocksBuild (zyklischer Import).
 	if (hasError
-		&& (checkOnly || projectErrors.length)) {
+		&& (checkOnly || projectErrors.length || hasBuildBlockingError(documents))) {
 		renderer.finish([`${colorize('compiling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
 		process.exitCode = 1;
 		return;
@@ -365,12 +365,14 @@ export async function testProject(
 	//#endregion load
 
 	//#region report errors
-	// Fehler im Code halten den Lauf nicht auf, nur Projektfehler (wie im Build). Ein statisch
+	// Fehler im Code halten den Lauf nicht auf, nur Projektfehler und Fehler mit blocksBuild (wie im
+	// Build). Ein statisch
 	// fehlschlagender Test (JUL5200) bleibt ungemeldet: Der Lauf führt ihn als fehlgeschlagen, samt
 	// Argumentwerten, die statische Meldung wäre daneben doppelt.
 	const projectErrors = getProjectErrors(documents, notFoundPaths);
 	const { hasError, errorCount, summary } = reportErrors(documents, projectErrors, host, renderer, [ErrorCode.testFails], hints);
-	if (projectErrors.length) {
+	if (projectErrors.length
+		|| hasBuildBlockingError(documents)) {
 		writeReport({ type: 'compileFailed', errors: getCompileErrors(documents, projectErrors, [ErrorCode.testFails]) });
 		renderer.finish([`${colorize('compiling failed', ConsoleColor.lightRed)} ${summary} ${durationSuffix(startTime)}`]);
 		process.exitCode = 1;

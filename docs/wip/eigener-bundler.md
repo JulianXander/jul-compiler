@@ -1,6 +1,6 @@
 # Eigener Bundler statt webpack
 
-Voraussetzung: [import-zyklen-verbieten.md](import-zyklen-verbieten.md).
+Voraussetzung: zyklische Imports sind verboten und halten den Build auf ([entscheidungen.md](../entscheidungen.md), „Zyklische Imports verboten“).
 
 ## Context
 

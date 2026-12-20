@@ -3,7 +3,7 @@ import { ReferenceIndex } from './checker/reference-index.js';
 import { CompilerError } from './compiler-errors.js';
 import { emitToJs } from './compiler/emit-file.js';
 import type { SourceMapping } from './compiler/emitter.js';
-import { createInMemoryHost, loadFile } from './compiler/project-loader.js';
+import { createInMemoryHost, hasBuildBlockingError, loadFile } from './compiler/project-loader.js';
 import { isTypeScriptLoaded, setTypeScript } from './typescript-module.js';
 import { Extension } from './util.js';
 
@@ -31,8 +31,11 @@ export interface CheckOutput {
 }
 
 export interface CompileOutput extends CheckOutput {
-	/** Auch bei Fehlern. Was das JS an einer fehlerhaften Stelle tut, ist offen. */
-	files: { [filePath: string]: EmittedFile; };
+	/**
+	 * Auch bei Fehlern. Was das JS an einer fehlerhaften Stelle tut, ist offen. undefined, wenn ein
+	 * Fehler den Build aufhält (ErrorInfo.blocksBuild).
+	 */
+	files?: { [filePath: string]: EmittedFile; };
 }
 
 export interface EmittedFile {
@@ -87,12 +90,16 @@ export async function check(files: SourceFiles, options: CheckOptions = {}): Pro
 }
 
 /**
- * Prüft alle Dateien und erzeugt JS, auch wenn sie Fehler haben.
+ * Prüft alle Dateien und erzeugt JS, auch wenn sie Fehler haben. Nur ein Fehler, der den Build
+ * aufhält, verhindert das.
  */
 export async function compile(files: SourceFiles, options: CompileOptions): Promise<CompileOutput> {
 	await loadTypeScriptIfNeeded(files);
 	const documents = loadAll(files, options);
 	const errors = getErrors(documents);
+	if (hasBuildBlockingError(documents)) {
+		return { documents: documents, errors: errors };
+	}
 	const emitted: { [filePath: string]: EmittedFile; } = {};
 	Object.values(documents).forEach(document => {
 		const { outFilePath, compiled, mappings } = emitToJs(

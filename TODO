@@ -3,6 +3,9 @@
 	-Teillauf (--file, --name): die Quote bezieht sich weiter aufs ganze Projekt und sinkt entsprechend, die Schlusszeile kennzeichnet das nicht
 	-Funktionsliterale in Typposition (Prädikat als Typ, needsRuntimeParams im Emitter) zählen mit, stört das im Bericht?
 	-Coverage-Profil der Extension von Hand in VSCode ausprobieren
+-zyklischer Import (JUL3180) von Hand ausprobieren:
+	-language server: import einfügen und wieder entfernen, der fehler muss in beiden dateien kommen und gehen. das recheck der importeure steht in server.ts und ist nur über den snapshot abgedeckt, project-loader.test.ts bildet den ablauf nach
+	-playground im browser: kein lauf, die fehler stehen über der ausgabe, "tests ausführen" ist gesperrt
 -immer emittieren: Playground im Browser mit fehlerhaftem Code ausprobieren. Gerät halbfertiger Code beim Tippen in eine Endlosschleife, startet der Lauf bei jeder Änderung neu und endet nach 3 s (wartet er auf Ereignisse, nach 10 s), reicht das?
 -homepage:
 	-tutorial im browser durchsehen

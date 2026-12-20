@@ -10,6 +10,30 @@ Abgrenzung: [design-principles.md](design-principles.md) sagt, *wie* entschieden
 Neue Einträge oben. Je Eintrag: Titel, Datum, Ergebnis (verworfen, angenommen), Idee, Begründung
 (bei Performance mit Messung), was stattdessen gilt, Verweise.
 
+## Zyklische Imports verboten
+
+- **20.12.2026, angenommen** (umgesetzt).
+- **Idee:** Eine Datei, die sich über ihre Importe selbst erreicht, ist ein Fehler (JUL3180), gemeldet in
+  jeder Datei des Zyklus am Import, der in den Zyklus führt. Bisher lieferte der Import im Zyklus
+  stillschweigend `Any`.
+- **Begründung:** Das stille `Any` schwächte die Typen, ohne dass es jemand merkte. Zur Laufzeit
+  wirft ein Modul im Zyklus einen `ReferenceError`, wenn es einen importierten Wert auf oberster Ebene
+  liest, bevor das andere Modul ihn initialisiert hat. Ohne Zyklen ist die Reihenfolge der Module
+  eindeutig, darauf baut Scope Hoisting im eigenen Bundler ([wip/eigener-bundler.md](wip/eigener-bundler.md)).
+  Der Playground lehnte Zyklen beim Verknüpfen schon ab. yugioh hatte keinen.
+- **Gemeldet an jedem Import im Zyklus**, nicht nur am schließenden: Welcher Import einen Zyklus
+  schließt, hängt von Einstiegsdatei und Ladereihenfolge ab, CLI und Editor meldeten sonst
+  verschiedenes. Erkannt wird auf den `dependencies` aller geladenen Dateien, nicht auf dem Ladeweg,
+  weil der Language Server Dateien im Cache hält und ein Zyklus über eine geladene Datei nicht durch
+  den Loader läuft.
+- **Hält den Build auf:** Eine Ausnahme zu „Immer emittieren“ (unten). Sonst müsste der Bundler
+  einen Zyklus aufbrechen können, nur um JS zu erzeugen, dessen Verhalten offen ist. Der Fehler bleibt
+  ein Fehler in der Datei, damit der Editor ihn zeigt. Dass er aufhält, ist eine Eigenschaft des Codes
+  (`blocksBuild` in `errorInfos`), nicht ein Sonderfall im Build.
+- **Messung:** `bench` vor und nach der Erkennung im Loader ohne Änderung über das Rauschen hinaus.
+- **Verweise:** Block „zyklischer Import“ in `project-loader.test.ts`, „liefert kein JS bei einem
+  zyklischen Import“ in `browser.test.ts`.
+
 ## Listenfunktionen der Runtime als Schleife statt Array-Methode
 
 - **19.12.2026, angenommen** (umgesetzt).

@@ -1,6 +1,6 @@
 import { CheckOptions, checkTypes, isCoreLibInitialized, ParsedDocuments } from '../checker/checker.js';
 import { clearTypeCaches } from '../checker/type-algebra.js';
-import { CompilerError, ErrorCode } from '../compiler-errors.js';
+import { CompilerError, ErrorCode, errorInfos } from '../compiler-errors.js';
 import { parseCode } from '../parser/parser.js';
 import { dirname, relative } from '../path-util.js';
 import { ParsedFile } from '../syntax-tree.js';
@@ -167,6 +167,15 @@ function loadDependencies(
 	});
 	loading.delete(file.filePath);
 	file.loadErrors = loadErrors;
+}
+
+/**
+ * Ob eine der geladenen Dateien einen Fehler hat, der den Build aufhält (ErrorInfo.blocksBuild).
+ * Dieselbe Abfrage für CLI und Playground.
+ */
+export function hasBuildBlockingError(documents: ParsedDocuments): boolean {
+	return Object.values(documents).some(document =>
+		(document.checked?.errors ?? document.syntax.errors).some(error => errorInfos[error.code].blocksBuild));
 }
 
 /**
